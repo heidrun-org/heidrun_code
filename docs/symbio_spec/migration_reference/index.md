@@ -17,3 +17,6 @@ This index lists the migration reference material.
 - [workspace_opening_conversion.md](workspace_opening_conversion.md): the five Workspace opening passages, their Symbiospec destinations, and their evidence.
 - [text_detection_conversion.md](text_detection_conversion.md): the 21 Text detection passages, their Symbiospec destinations, and their evidence.
 - [file_view_conversion.md](file_view_conversion.md): File view pane conversion record.
+- [composition_conversion.md](composition_conversion.md): Composition bar and Voice input conversion record.
+- [diff_pane_conversion.md](diff_pane_conversion.md): Diff pane conversion record.
+- [pane_controls_conversion.md](pane_controls_conversion.md): Pane controls conversion record.
