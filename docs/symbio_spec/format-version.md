@@ -5,4 +5,4 @@
 - Status: Maintained format version record
 - Related framing: [Project instructions](../../AGENTS.md)
 
-- Format version: 3.1.0
+- Format version: 3.1.1
