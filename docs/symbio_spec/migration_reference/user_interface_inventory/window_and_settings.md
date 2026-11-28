@@ -238,6 +238,8 @@ Related issues from the source, retained as evidence leads. [issue 857](https://
 
 ## 9. User interface of Heidrun Code: the text detection in the Settings window
 
+The [Text detection conversion record](../text_detection_conversion.md) maps this section and the three terminal detection sections to their Symbiospec destinations.
+
 [window/settings_text_detection.md](https://github.com/heidrun-org/heidrun_code/blob/de25f83b2e67e278ac3ac116216bd64f6a71edd7/docs/agents_rules/user_interface/window/settings_text_detection.md).
 
 Related issues from the source, retained as evidence leads. [issue 793](https://github.com/heidrun-org/heidrun/issues/793) · [issue 638](https://github.com/heidrun-org/heidrun/issues/638) · [issue 1083](https://github.com/heidrun-org/heidrun_code/issues/1083)
