@@ -11,3 +11,4 @@ This index lists the files and folders in this area.
 - [text_detection.md](text_detection.md): Settings switches, Terminal reference Information cards, and Input image previews.
 - [web_styling_layout.md](web_styling_layout.md): Placement and visible cues from the web styling migration.
 - [workspace_opening.md](workspace_opening.md): The Workspace status bar section menu, Git worktree and submodule lists, and the File explorer sidebar section action.
+- [file_view_pane.md](file_view_pane.md): File view pane controls.
