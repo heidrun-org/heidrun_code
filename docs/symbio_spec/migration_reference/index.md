@@ -11,3 +11,5 @@ This index lists the migration reference material.
 - [glossary_migration_inventory.md](glossary_migration_inventory.md): the source passages and the places proposed for them during the migration.
 - [glossary_migration_review.md](glossary_migration_review.md): the glossary review handoff and links to the original evidence.
 - [glossary_migration_sources/](glossary_migration_sources/index.md): the complete transferred source text.
+- [web_styling_sources.md](web_styling_sources.md): the complete source passages and their historical issue references.
+- [web_styling_migration_inventory.md](web_styling_migration_inventory.md): the 127 source passages, their conversion locations, and test evidence.

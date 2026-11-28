@@ -1,7 +1,7 @@
 # Architecture documentation index
 
 - Created: 13 October 2026
-- Last updated: 30 October 2026
+- Last updated: 28 November 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Project instructions](../../AGENTS.md)
 - Related issue: [issue 337](https://github.com/heidrun-org/heidrun/issues/337)
@@ -19,3 +19,4 @@ This file lists the files and the subfolders of this folder, for agents and tool
 - [technology.md](technology.md): the technology of Heidrun Code, the operating systems, the interface, and the installation.
 
 - [application_installations.md](application_installations.md): installed Heidrun Code, Heidrun Code Development, their separate resources, and the commands for using both.
+- [web_styling.md](web_styling.md): Bootstrap, shared colors, renderer exceptions, enforcement tests, and the visual review process.

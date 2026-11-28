@@ -10,4 +10,4 @@ This index lists proposals with questions awaiting a decision.
 
 - [README.md](README.md): the overview of Proposals.
 - [glossary_follow_up.md](glossary_follow_up.md): deferred questions about terminology, supported coding agents, chart and Voice input details, and where to maintain mixed engineering passages.
-- [web_styling_migration_inventory.md](web_styling_migration_inventory.md): open questions about the destination of shared appearances, engineering requirements, and visual verification.
+- [web_styling_follow_up.md](web_styling_follow_up.md): open questions about exact styling values, exceptions, and visual verification.
