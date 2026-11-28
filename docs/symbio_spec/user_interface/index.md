@@ -22,3 +22,6 @@ This index lists the files and folders in this area.
 - [code_hosting.md](code_hosting.md): Code hosting sidebar section and merge controls.
 - [files.md](files.md): File explorer and Search in files controls.
 - [source_control.md](source_control.md): Source control sidebar section controls.
+- [chat_information_cards.md](chat_information_cards.md): Chat Information cards.
+- [dynamic_topics.md](dynamic_topics.md): Dynamic topics controls.
+- [past_chats.md](past_chats.md): Past chats sidebar section controls.
