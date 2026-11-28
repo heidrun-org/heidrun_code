@@ -15,3 +15,7 @@ This index lists the files and folders in this area.
 - [composition_bar.md](composition_bar.md): Composition bar and Voice input behaviour.
 - [diff_pane.md](diff_pane.md): Diff pane behaviour.
 - [panes.md](panes.md): Pane behaviour.
+- [launchers.md](launchers.md): Launcher levels, ordering, and starting folders.
+- [sidebars.md](sidebars.md): Sidebar navigation, Workspace list, and Clipboard behaviour.
+- [tabs.md](tabs.md): Tab creation, switching, and closing.
+- [workspaces.md](workspaces.md): Workspace folder, order, and selection.

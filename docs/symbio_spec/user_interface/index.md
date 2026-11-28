@@ -15,3 +15,7 @@ This index lists the files and folders in this area.
 - [composition_bar.md](composition_bar.md): Composition bar and Voice input controls.
 - [diff_pane.md](diff_pane.md): Diff pane controls.
 - [panes.md](panes.md): Pane layout and controls.
+- [launchers.md](launchers.md): Launchers sidebar section and editing windows.
+- [sidebars.md](sidebars.md): Sidebar controls, Needs you, and Clipboard.
+- [tabs.md](tabs.md): Tab bar and new Tab controls.
+- [workspaces.md](workspaces.md): Workspace selection and controls.
