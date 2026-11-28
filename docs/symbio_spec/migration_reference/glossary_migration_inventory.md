@@ -2,7 +2,7 @@
 
 - Created: 28 November 2026
 - Last updated: 28 November 2026
-- Status: Proposal for joint review
+- Status: Migration reference inventory
 - Related framing: [Heidrun Code Symbiospec](../README.md)
 - Related issue: [issue 1127](https://github.com/heidrun-org/heidrun_code/issues/1127)
 
@@ -10,7 +10,7 @@
 
 ### 0.1. Scope
 
-This proposal inventories the [pinned /docs/agents_rules/glossary](glossary_migration_sources/index.md) for the [migration draft](https://github.com/heidrun-org/heidrun_code/issues/1124#issuecomment-7239190010). It covers 161 named entries across 20 topic files and includes the terminology rules and other substantive passages. The source [overview](glossary_migration_sources/source_overview.md) and [index](glossary_migration_sources/source_index.md) provide navigation and terminology guidance. The [Symbiospec Glossary index](../glossary/index.md) is the destination for definitions.
+This inventory records the [pinned /docs/agents_rules/glossary](glossary_migration_sources/index.md) for the [migration draft](https://github.com/heidrun-org/heidrun_code/issues/1124#issuecomment-7239190010). It covers 161 named entries across 20 topic files and includes the terminology rules and other substantive passages. The source [overview](glossary_migration_sources/source_overview.md) and [index](glossary_migration_sources/source_index.md) provide navigation and terminology guidance. The [Symbiospec Glossary index](../glossary/index.md) is the destination for definitions.
 
 ### 0.2. How to read the inventory
 
@@ -624,4 +624,4 @@ Each topic lists clear Glossary matches first. Mixed entries have separate rows 
 
 The [transferred source material](glossary_migration_sources/index.md) now preserves the original passages. Inventory links lead to the copied passages and retain the pinned revision as provenance.
 
-Review the clear matches together and the questions individually in [issue 1128](https://github.com/heidrun-org/heidrun_code/issues/1128). Keep the passages routed to other areas visible for later review. Retain the source text in /docs/agents_rules during this step.
+The [review handoff](glossary_migration_review.md) records the completed review. The [active proposal](../proposals/glossary_follow_up.md) lists the remaining questions. Use this inventory to trace the passages to the transferred source material and their proposed destinations.

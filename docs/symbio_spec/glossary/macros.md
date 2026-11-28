@@ -40,4 +40,4 @@ The following entries come from the glossary transfer. Individual approval links
 
 The command line tool for controlling Heidrun Code.
 
-[Transferred source](../proposals/glossary_migration_sources/macros.md#source-line-32).
+[Transferred source](../migration_reference/glossary_migration_sources/macros.md#source-line-32).

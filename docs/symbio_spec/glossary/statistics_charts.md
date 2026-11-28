@@ -12,12 +12,12 @@
 
 The labels that identify the colors of a chart in the Statistics window.
 
-[Transferred source](../proposals/glossary_migration_sources/statistics_charts.md#source-line-14).
+[Transferred source](../migration_reference/glossary_migration_sources/statistics_charts.md#source-line-14).
 
 ### 1.2. Chart information card
 
 The card that shows details for a bar in a chart in the Statistics window.
 
-[Transferred source](../proposals/glossary_migration_sources/statistics_charts.md#source-line-18).
+[Transferred source](../migration_reference/glossary_migration_sources/statistics_charts.md#source-line-18).
 
 Review note: Keep distinct from Information card and Information card tooltip. Review shared card terminology with Terminal text detection.

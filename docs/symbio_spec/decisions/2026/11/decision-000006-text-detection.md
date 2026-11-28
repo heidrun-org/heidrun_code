@@ -11,8 +11,8 @@
 - Outcome: Accepted
 - Scope: glossary wording for Text detection
 - Topics: glossary_migration
-- Source: [Glossary migration review](../../../proposals/glossary_migration_review.md#1-agreed-glossary-definitions)
-- Approval evidence: Jérôme Étienne’s response “yes” in the 28 November 2026 glossary review, recorded in the [review handoff](../../../proposals/glossary_migration_review.md).
+- Source: [Glossary migration review](../../../migration_reference/glossary_migration_review.md#1-agreed-glossary-definitions)
+- Approval evidence: Jérôme Étienne’s response “yes” in the 28 November 2026 glossary review, recorded in the [review handoff](../../../migration_reference/glossary_migration_review.md).
 - Affected specifications: [Information cards and Text detection](../../../glossary/information_cards_and_text_detection.md)
 - Related decisions: None recorded
 

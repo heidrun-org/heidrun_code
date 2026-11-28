@@ -12,13 +12,13 @@
 
 A saved conversation between the developer and a coding agent.
 
-[Transferred source](../proposals/glossary_migration_sources/chats.md#source-line-14).
+[Transferred source](../migration_reference/glossary_migration_sources/chats.md#source-line-14).
 
 ### 1.2. Chat session
 
 The term the data layer uses for a [Chat](#11-chat).
 
-[Transferred source](../proposals/glossary_migration_sources/chats.md#source-line-18).
+[Transferred source](../migration_reference/glossary_migration_sources/chats.md#source-line-18).
 
 Review note: Use one product definition for Chat and confirm where the technical alias belongs.
 
@@ -26,16 +26,16 @@ Review note: Use one product definition for Chat and confirm where the technical
 
 The estimated amount the tokens of a Chat would cost at the public price of the model used.
 
-[Transferred source](../proposals/glossary_migration_sources/chats.md#source-line-22).
+[Transferred source](../migration_reference/glossary_migration_sources/chats.md#source-line-22).
 
 ### 1.4. Past chats sidebar section
 
 The sidebar section that lists saved Chats for the selected Workspace.
 
-[Transferred source](../proposals/glossary_migration_sources/chats.md#source-line-26).
+[Transferred source](../migration_reference/glossary_migration_sources/chats.md#source-line-26).
 
 ### 1.5. Chats sort dropdown menu
 
 The control for selecting the sort key and direction of the Chats list.
 
-[Transferred source](../proposals/glossary_migration_sources/chats.md#source-line-30).
+[Transferred source](../migration_reference/glossary_migration_sources/chats.md#source-line-30).

@@ -10,9 +10,9 @@
 
 | Term | Definition |
 | --- | --- |
-| Heidrun Code Dashboard server | The server that makes the Heidrun Code Dashboard available on the local network. [Transferred definition](../proposals/glossary_migration_sources/heidrun_code_dashboard.md#source-line-28) |
-| Mobile server | The server that supplies the Mobile website and handles requests from Heidrun Code Mobile. [Transferred definition](../proposals/glossary_migration_sources/heidrun_code_mobile.md#source-line-20) |
-| User macro file | The file that stores User macros for the developer on the computer. [Transferred definition and storage details](../proposals/glossary_migration_sources/macros.md#source-line-22) |
+| Heidrun Code Dashboard server | The server that makes the Heidrun Code Dashboard available on the local network. [Transferred definition](../migration_reference/glossary_migration_sources/heidrun_code_dashboard.md#source-line-28) |
+| Mobile server | The server that supplies the Mobile website and handles requests from Heidrun Code Mobile. [Transferred definition](../migration_reference/glossary_migration_sources/heidrun_code_mobile.md#source-line-20) |
+| User macro file | The file that stores User macros for the developer on the computer. [Transferred definition and storage details](../migration_reference/glossary_migration_sources/macros.md#source-line-22) |
 
 ## 2. Issue Fix Workflow terms
 
@@ -20,14 +20,14 @@ The [Issue Fix Workflow skill](../../../.agents/skills/issue_fix_workflow/SKILL.
 
 | Term | Transferred definition |
 | --- | --- |
-| Issue Fix Workflow | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-14) |
-| Issue Fix Setup | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-18) |
-| Issue Fix Implementation | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-22) |
-| Issue Fix Review | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-26) |
-| Issue Fix Completion | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-30) |
-| Added request | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-36) |
-| Related added request | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-40) |
-| Unrelated added request | [Definition](../proposals/glossary_migration_sources/issue_fix_workflow.md#source-line-44) |
+| Issue Fix Workflow | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-14) |
+| Issue Fix Setup | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-18) |
+| Issue Fix Implementation | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-22) |
+| Issue Fix Review | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-26) |
+| Issue Fix Completion | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-30) |
+| Added request | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-36) |
+| Related added request | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-40) |
+| Unrelated added request | [Definition](../migration_reference/glossary_migration_sources/issue_fix_workflow.md#source-line-44) |
 
 ## 3. Test level terms
 
@@ -35,6 +35,6 @@ The [repository test instructions](../../../AGENTS.md#tests) describe the curren
 
 | Term | Transferred definition |
 | --- | --- |
-| Fast tests | [Definition](../proposals/glossary_migration_sources/test_levels.md#source-line-14) |
-| Slow tests | [Definition](../proposals/glossary_migration_sources/test_levels.md#source-line-18) |
-| Full tests | [Definition](../proposals/glossary_migration_sources/test_levels.md#source-line-22) |
+| Fast tests | [Definition](../migration_reference/glossary_migration_sources/test_levels.md#source-line-14) |
+| Slow tests | [Definition](../migration_reference/glossary_migration_sources/test_levels.md#source-line-18) |
+| Full tests | [Definition](../migration_reference/glossary_migration_sources/test_levels.md#source-line-22) |

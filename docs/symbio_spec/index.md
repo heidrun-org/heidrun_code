@@ -18,3 +18,4 @@ This index lists the files and folders in this area.
 - [decisions/](decisions/index.md): Original records of human decisions about the product.
 - [coverage/](coverage/index.md): Records of what was examined and what the examination found.
 - [proposals/](proposals/index.md): Draft material for human review.
+- [migration_reference/](migration_reference/index.md): source material and review records for the migration.

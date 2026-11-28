@@ -1,0 +1,13 @@
+# Symbiospec migration reference index
+
+- Created: 28 November 2026
+- Last updated: 28 November 2026
+- Status: Maintained index for agents and tools
+- Related framing: [Symbiospec](../README.md)
+
+This index lists the migration reference material.
+
+- [README.md](README.md): the overview of the migration reference.
+- [glossary_migration_inventory.md](glossary_migration_inventory.md): the source passages and the places proposed for them during the migration.
+- [glossary_migration_review.md](glossary_migration_review.md): the glossary review handoff and links to the original evidence.
+- [glossary_migration_sources/](glossary_migration_sources/index.md): the complete transferred source text.

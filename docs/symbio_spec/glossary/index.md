@@ -32,6 +32,6 @@ This index lists the files and folders in this area.
 
 ## Transferred source and engineering terminology
 
-- [Glossary migration sources](../proposals/glossary_migration_sources/index.md): every source topic and the related passages for Behaviour, User Interface, Styling, Platform Support, System Overview, or engineering documentation.
-- [Issue Fix Workflow terminology](../proposals/glossary_migration_sources/issue_fix_workflow.md) and [test level terminology](../proposals/glossary_migration_sources/test_levels.md): repository terminology preserved with the transferred source.
-- [Glossary migration inventory](../proposals/glossary_migration_inventory.md): the transfer map and questions retained for later review.
+- [Glossary migration sources](../migration_reference/glossary_migration_sources/index.md): every source topic and the related passages for Behaviour, User Interface, Styling, Platform Support, System Overview, or engineering documentation.
+- [Issue Fix Workflow terminology](../migration_reference/glossary_migration_sources/issue_fix_workflow.md) and [test level terminology](../migration_reference/glossary_migration_sources/test_levels.md): repository terminology preserved with the transferred source.
+- [Glossary migration inventory](../migration_reference/glossary_migration_inventory.md): the transfer map and questions retained for later review.

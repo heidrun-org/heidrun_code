@@ -34,52 +34,52 @@ The following entries come from the glossary transfer. Individual approval links
 
 The sidebar to the left of the Viewport.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-14).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-14).
 
 ### 2.2. Right sidebar
 
 The sidebar to the right of the Viewport.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-18).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-18).
 
 ### 2.3. Sidebar section
 
 One section shown within a sidebar.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-22).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-22).
 
 ### 2.4. Clipboard sidebar section
 
 The sidebar section that lists pinned notes and images from the Chat in the selected Pane.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-26).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-26).
 
 ### 2.5. Launchers sidebar section
 
 The sidebar section for the Launchers available in the selected Workspace.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-30).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-30).
 
 ### 2.6. Launcher
 
 A named command with an optional starting folder that the developer can run in its own Tab.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-34).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-34).
 
 ### 2.7. Code hosting sidebar section
 
 The sidebar section for issues, pull requests, and merge requests on the hosting service for the selected Workspace’s repository.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-42).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-42).
 
 ### 2.8. Search in files sidebar section
 
 The sidebar section for searching the contents of files in the selected Workspace’s Git repository.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-50).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-50).
 
 ### 2.9. Sidebar icon bar
 
 The row of icons along the outer edge of a sidebar for opening its Sidebar sections.
 
-[Transferred source](../proposals/glossary_migration_sources/sidebars.md#source-line-54).
+[Transferred source](../migration_reference/glossary_migration_sources/sidebars.md#source-line-54).

@@ -11,8 +11,8 @@
 - Outcome: Accepted
 - Scope: glossary wording for Guard action and User activity action
 - Topics: glossary_migration
-- Source: [Glossary migration review](../../../proposals/glossary_migration_review.md#1-agreed-glossary-definitions)
-- Approval evidence: Jérôme Étienne’s response “Okay, go ahead.” in the 28 November 2026 glossary review, recorded in the [review handoff](../../../proposals/glossary_migration_review.md).
+- Source: [Glossary migration review](../../../migration_reference/glossary_migration_review.md#1-agreed-glossary-definitions)
+- Approval evidence: Jérôme Étienne’s response “Okay, go ahead.” in the 28 November 2026 glossary review, recorded in the [review handoff](../../../migration_reference/glossary_migration_review.md).
 - Affected specifications: [Guards](../../../glossary/guards.md), [Statistics and User activity](../../../glossary/statistics.md)
 - Related decisions: None recorded
 

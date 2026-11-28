@@ -12,6 +12,8 @@
 
 This record captures the developer's decisions during the 28 November 2026 glossary review. It is the input to [the glossary conversion](https://github.com/heidrun-org/heidrun_code/issues/1129). The review established definitions and destinations. The inventory remains the record of source passages and implementation evidence.
 
+The [review handoff at the preserved Git revision](https://github.com/heidrun-org/heidrun_code/blob/ef4671d8a4509112ddf143e023ee89a883482e7b/docs/symbio_spec/proposals/glossary_migration_review.md) and [original inventory at that revision](https://github.com/heidrun-org/heidrun_code/blob/ef4671d8a4509112ddf143e023ee89a883482e7b/docs/symbio_spec/proposals/glossary_migration_inventory.md) preserve the material used in the review. The [active proposal](../proposals/glossary_follow_up.md) lists the remaining questions.
+
 ## 1. Agreed glossary definitions
 
 | Glossary entry | Agreed definition or wording | Treatment of related passages |
