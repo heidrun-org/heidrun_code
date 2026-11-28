@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const __dirname = import.meta.dirname;
 
 const repositoryPath = Path.resolve(__dirname, '..', '..', '..', '..');
-const rulePath = Path.join(repositoryPath, 'docs', 'agents_rules', 'data_layer_access.md');
+const rulePath = Path.join(repositoryPath, 'docs', 'architecture', 'data_layer_access.md');
 const desktopSourcePath = Path.join(repositoryPath, 'packages', 'apps', 'desktop_tauri', 'src');
 
 /**

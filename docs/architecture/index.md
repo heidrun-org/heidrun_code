@@ -20,3 +20,8 @@ This file lists the files and the subfolders of this folder, for agents and tool
 
 - [application_installations.md](application_installations.md): installed Heidrun Code, Heidrun Code Development, their separate resources, and the commands for using both.
 - [web_styling.md](web_styling.md): Bootstrap, shared colors, renderer exceptions, enforcement tests, and the visual review process.
+- [application_log.md](application_log.md): Application log events and how to read the log.
+- [data_layer_access.md](data_layer_access.md): Data layer boundary, commands, exceptions, and tests.
+- [data_layer_access_audit.md](data_layer_access_audit.md): Historical audit of data layer bypasses.
+- [github_and_gitlab_support.md](github_and_gitlab_support.md): GitHub and GitLab support, caching, and matching commands.
+- [test_levels.md](test_levels.md): Fast, slow, and full test commands and placement rules.
