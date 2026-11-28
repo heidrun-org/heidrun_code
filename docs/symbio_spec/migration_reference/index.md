@@ -34,3 +34,6 @@ This index lists the migration reference material.
 - [activity_conversion.md](activity_conversion.md): User activity conversion record.
 - [statistics_charts_conversion.md](statistics_charts_conversion.md): Statistics charts conversion record.
 - [statistics_data_conversion.md](statistics_data_conversion.md): Statistics data conversion record.
+- [dashboard_data_conversion.md](dashboard_data_conversion.md): Heidrun Code Dashboard data and local network conversion record.
+- [dashboard_view_conversion.md](dashboard_view_conversion.md): Heidrun Code Dashboard view conversion record.
+- [mobile_conversion.md](mobile_conversion.md): Heidrun Code Mobile conversion record.
