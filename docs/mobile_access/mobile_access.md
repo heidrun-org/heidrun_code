@@ -4,7 +4,7 @@
 - Last updated: 16 October 2026
 - Status: Maintained description of Heidrun Code Mobile
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Glossary of Heidrun Code: Heidrun Code Mobile](../agents_rules/glossary/heidrun_code_mobile.md), [User interface of Heidrun Code Mobile](../agents_rules/user_interface/heidrun_code_mobile/screens.md)
+- Related rules: [Glossary of Heidrun Code: Heidrun Code Mobile](../symbio_spec/glossary/heidrun_code_mobile.md), [User interface of Heidrun Code Mobile](../symbio_spec/user_interface/heidrun_code_mobile.md)
 - Related issue: [issue 274](https://github.com/heidrun-org/heidrun/issues/274), [issue 581](https://github.com/heidrun-org/heidrun/issues/581)
 
 Mobile access is a finished feature of Heidrun Code. The developer opens a mobile website on a phone, and keeps the coding agents working while away from the desk. The coding agents keep running on the computer. The phone is a remote control: it reads, answers, and starts things, and it keeps no work of its own. The product name of the feature is Heidrun Code Mobile. The idea comes from the meeting notes in [issue #274](https://github.com/heidrun-org/heidrun/issues/274).
@@ -29,7 +29,7 @@ The mobile server listens on the loopback address of the computer only, so nothi
 
 ## What the phone can do
 
-The rules of each screen are in [the user interface of Heidrun Code Mobile](../agents_rules/user_interface/heidrun_code_mobile/screens.md).
+The rules of each screen are in [the user interface of Heidrun Code Mobile](../symbio_spec/user_interface/heidrun_code_mobile.md).
 
 - The Dashboard shows how many coding agents need the developer, how many work, and the usage limits. Its gear button opens the settings window of the phone, with the notifications.
 - The Needs you screen lists the coding agents that wait for the developer, and the developer answers a menu, refuses, or interrupts.

@@ -4,14 +4,14 @@
 - Last updated: 8 November 2026
 - Status: Maintained description of the statistic of the tab "Work of one person"
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Glossary of Heidrun Code: work of one person](../agents_rules/glossary/person_work.md), [Tab "Work of one person"](../agents_rules/user_interface/window/statistics_person_work.md), [Slot length](../agents_rules/user_interface/window/statistics_person_work_slots.md), [Source "AI cost"](../agents_rules/user_interface/window/statistics_ai_cost.md), [Rule for GitHub and GitLab support](../agents_rules/github_and_gitlab_support.md)
+- Related rules: [Glossary of Heidrun Code: work of one person](../symbio_spec/glossary/person_work.md), [Tab "Work of one person"](../symbio_spec/user_interface/statistics_window.md), [Slot length](../symbio_spec/user_interface/statistics_window.md), [AI cost](../symbio_spec/behaviour/statistics_data.md#3-ai-cost), [Rule for GitHub and GitLab support](../architecture/github_and_gitlab_support.md)
 - Related issue: [issue 489](https://github.com/heidrun-org/heidrun/issues/489), [issue 482](https://github.com/heidrun-org/heidrun/issues/482), [issue 558](https://github.com/heidrun-org/heidrun/issues/558), [issue 616](https://github.com/heidrun-org/heidrun/issues/616)
 
-This file describes the statistic of the tab "Work of one person" of the Statistics window, and the data layers that it reads. The words are defined in the [glossary of the work of one person](../agents_rules/glossary/person_work.md). The rules of the tab are in [statistics_person_work.md](../agents_rules/user_interface/window/statistics_person_work.md). The data layers are explained in [the_four_data_layers.md](the_four_data_layers.md).
+This file describes the statistic of the tab "Work of one person" of the Statistics window, and the data layers that it reads. The words are defined in the [glossary of the work of one person](../symbio_spec/glossary/person_work.md). The rules of the tab are in [Work of one person controls](../symbio_spec/user_interface/statistics_window.md). The data layers are explained in [the_four_data_layers.md](the_four_data_layers.md).
 
 ## What the statistic shows
 
-One bar chart of the last 3, 7, 14, or 30 days, with one bar for each slot. A slot is 1 hour, 6 hours, or 1 day, as the developer chooses with the slot length ([statistics_person_work_slots.md](../agents_rules/user_interface/window/statistics_person_work_slots.md)). The developer chooses one of two sources:
+One bar chart of the last 3, 7, 14, or 30 days, with one bar for each slot. A slot is 1 hour, 6 hours, or 1 day, as the developer chooses with the slot length ([Slots and totals](../symbio_spec/behaviour/statistics_charts.md#3-work-of-one-person-slots-and-totals)). The developer chooses one of two sources:
 
 - Git history: for one person, the commits and the pull requests of each slot, and the number of issues of the time range.
 - AI cost: for each coding agent, the estimated cost in US dollars, or the tokens, of each slot. It is not about one person.
@@ -46,7 +46,7 @@ The first read of a repository reads every pull request and every issue from Git
 
 - A commit counts for its author, on the day of its commit date.
 - A pull request and an issue count for the login of their author, on the day of their creation date.
-- A commit knows its author by a name and an email. A pull request or an issue knows its author by a login on GitHub. The tab finds one person from two spellings with the rule of the [glossary](../agents_rules/glossary/person_work.md). A person with a different login and a different name is two people.
+- A commit knows its author by a name and an email. A pull request or an issue knows its author by a login on GitHub. The tab finds one person from two spellings with the rule of the [glossary](../symbio_spec/glossary/person_work.md). A person with a different login and a different name is two people.
 
 ## Source "AI cost"
 
@@ -60,7 +60,7 @@ The source "AI cost" reads the stored token usage of `data_layer_coding_agents`:
 2. The tab calls the command `ai_cost_in_range` with the same folders, the 30 days that end now, and the time zone of the computer. The command only reads the SQLite file. It gives the state of each workspace and one row for each hour and coding agent: the tokens, the cost, and the tokens with no known price.
 3. The tab puts each row in its slot, and adds the cost and the tokens. The pure class `AiCost` does the calculation.
 
-The tab runs these two steps again each time that the source or the chosen workspaces change. A change of the slot length runs nothing again: the rows are hours, and the tab adds them into the new slots. It shows the date of the last update, the version of the prices, the warning of the prices, and the cost that is not complete ([statistics_ai_cost.md](../agents_rules/user_interface/window/statistics_ai_cost.md)).
+The tab runs these two steps again each time that the source or the chosen workspaces change. A change of the slot length runs nothing again: the rows are hours, and the tab adds them into the new slots. It shows the date of the last update, the version of the prices, the warning of the prices, and the cost that is not complete ([AI cost data rules](../symbio_spec/behaviour/statistics_data.md#3-ai-cost)).
 
 ## Where the code is
 
@@ -73,7 +73,7 @@ The tab runs these two steps again each time that the source or the chosen works
 | The tab and the chart | `packages/apps/web_frontend/src/components/PersonWorkTab.vue` and `StackedBarChart.vue` |
 | The calculations | `packages/apps/web_frontend/src/lib/person_work.ts`, `ai_cost.ts`, `calendar_days.ts`, `calendar_slots.ts`, and `slot_text.ts` |
 
-The tests are listed in [statistics_person_work.md](../agents_rules/user_interface/window/statistics_person_work.md) and in [statistics_ai_cost.md](../agents_rules/user_interface/window/statistics_ai_cost.md), in the sections "Tests".
+See the [chart test evidence](../symbio_spec/migration_reference/statistics_charts_conversion.md#24-test-evidence) and [AI cost test evidence](../symbio_spec/migration_reference/statistics_data_conversion.md#22-ai-cost-implementation-and-tests).
 
 ## Open points
 

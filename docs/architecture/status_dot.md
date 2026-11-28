@@ -4,10 +4,10 @@
 - Last updated: 21 October 2026
 - Status: Maintained status dot rules, with status transition differences noted
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Glossary of Heidrun Code](../agents_rules/glossary/index.md)
+- Related rules: [Glossary of Heidrun Code](../symbio_spec/glossary/index.md)
 - Related issue: [issue 739](https://github.com/heidrun-org/heidrun/issues/739), [issue 767](https://github.com/heidrun-org/heidrun/issues/767)
 
-The status dot is a small colored indicator: a solid dot for Blocked, Finished, and Idle, and a spinning ring for Working. It shows the status of a pane, of a tab, of a workspace, and of the application, so that the developer sees at a glance which panes work, which pane waits for an answer, and which pane has finished. The three levels (workspace, tab, pane) have the definitions of [the glossary](../agents_rules/glossary/index.md).
+The status dot is a small colored indicator: a solid dot for Blocked, Finished, and Idle, and a spinning ring for Working. It shows the status of a pane, of a tab, of a workspace, and of the application, so that the developer sees at a glance which panes work, which pane waits for an answer, and which pane has finished. The three levels (workspace, tab, pane) have the definitions of [the glossary](../symbio_spec/glossary/index.md).
 
 ## The statuses
 

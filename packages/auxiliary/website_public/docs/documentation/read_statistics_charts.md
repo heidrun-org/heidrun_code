@@ -6,7 +6,8 @@ Open a chart in Statistics and point to a bar to read its values.
 
 ## Open a chart
 
-<!-- source: docs/agents_rules/user_interface/window/statistics_window.md -->
+<!-- source: docs/symbio_spec/user_interface/statistics_window.md -->
+<!-- source: docs/symbio_spec/behaviour/statistics_data.md -->
 <!-- source: packages/apps/web_frontend/src/components/MoreMenu.vue -->
 <!-- source: packages/apps/web_frontend/src/components/StatisticsModal.vue -->
 
@@ -14,8 +15,9 @@ Open the **More** menu and choose **Statistics**. Select **User activity** or **
 
 ## Read a bar
 
-<!-- source: docs/agents_rules/user_interface/window/statistics_charts.md -->
-<!-- source: docs/agents_rules/glossary/statistics_charts.md -->
+<!-- source: docs/symbio_spec/user_interface/statistics_window.md -->
+<!-- source: docs/symbio_spec/behaviour/statistics_charts.md -->
+<!-- source: docs/symbio_spec/glossary/statistics_charts.md -->
 <!-- source: packages/apps/web_frontend/src/components/UserActivityHistogram.vue -->
 <!-- source: packages/apps/web_frontend/src/components/StackedBarChart.vue -->
 <!-- source: packages/apps/web_frontend/src/components/ChartInformationCardPopover.vue -->

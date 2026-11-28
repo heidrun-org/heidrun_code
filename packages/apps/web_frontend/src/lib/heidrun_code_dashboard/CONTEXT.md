@@ -23,6 +23,6 @@ The pure model of the Heidrun Code Dashboard and the layout of its radial graph:
 - A name, a title, or a folder never links two items: only an explicit identifier does.
 
 ## Background
-- The rules of the transitions are in [heidrun_code_dashboard_animations.md](../../../../../../docs/agents_rules/user_interface/heidrun_code_dashboard/heidrun_code_dashboard_animations.md), from [issue 974](https://github.com/heidrun-org/heidrun_code/issues/974).
-- The rules of the data, the identities, and the statuses are in [heidrun_code_dashboard_data_and_statuses.md](../../../../../../docs/agents_rules/user_interface/heidrun_code_dashboard/heidrun_code_dashboard_data_and_statuses.md).
+- The rules of the transitions are in [heidrun_code_dashboard_animations.md](../../../../../../docs/symbio_spec/user_interface/heidrun_code_dashboard.md), from [issue 974](https://github.com/heidrun-org/heidrun_code/issues/974).
+- The rules of the data, the identities, and the statuses are in [heidrun_code_dashboard_data_and_statuses.md](../../../../../../docs/symbio_spec/behaviour/heidrun_code_dashboard.md).
 - The sources and their limits are in [heidrun_code_dashboard_live_information.md](../../../../../../docs/architecture/heidrun_code_dashboard_live_information.md), from [issue 966](https://github.com/heidrun-org/heidrun_code/issues/966). This folder comes from [issue 970](https://github.com/heidrun-org/heidrun_code/issues/970).

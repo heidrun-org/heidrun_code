@@ -6,18 +6,19 @@ Learn where Heidrun Code places its main controls and what the status bar report
 
 ## Window layout and startup
 
-<!-- source: docs/agents_rules/user_interface/window/layout.md -->
-<!-- source: docs/agents_rules/user_interface/window/window_state_and_start.md -->
-<!-- source: docs/agents_rules/glossary/sidebars.md -->
+<!-- source: docs/symbio_spec/user_interface/desktop_window.md -->
+<!-- source: docs/symbio_spec/behaviour/desktop_startup.md -->
+<!-- source: docs/symbio_spec/glossary/sidebars.md -->
 <!-- source: packages/apps/web_frontend/src/App.vue -->
 
 The main window places workspaces and panes between the sidebars. Heidrun Code remembers supported window state and option selections when it starts again.
 
 ## Read the status bar
 
-<!-- source: docs/agents_rules/user_interface/window/status_bar.md -->
-<!-- source: docs/agents_rules/user_interface/window/status_bar_git.md -->
-<!-- source: docs/agents_rules/glossary/status_bar.md -->
+<!-- source: docs/symbio_spec/user_interface/desktop_window.md -->
+<!-- source: docs/symbio_spec/user_interface/git_branch_status.md -->
+<!-- source: docs/symbio_spec/behaviour/git_branch_status.md -->
+<!-- source: docs/symbio_spec/glossary/status_bar.md -->
 <!-- source: packages/apps/web_frontend/src/components/WorkspaceStatusSummary.vue -->
 
 The status bar summarizes workspace and Git information. Select its Git branch section to inspect available branch actions and synchronization information.

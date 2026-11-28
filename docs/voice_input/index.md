@@ -4,7 +4,7 @@
 - Last updated: 7 November 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Voice input glossary](../agents_rules/glossary/voice_input.md), [Word replacement list](../agents_rules/user_interface/window/settings_voice_words.md)
+- Related rules: [Voice input glossary](../symbio_spec/glossary/voice_input.md), [Word replacement list](../symbio_spec/user_interface/voice_input.md)
 - Related issue: [issue 1018](https://github.com/heidrun-org/heidrun_code/issues/1018), [issue 1019](https://github.com/heidrun-org/heidrun_code/issues/1019)
 
 This file lists the files of this folder, for agents and tools.

@@ -38,3 +38,4 @@ This index lists the migration reference material.
 - [dashboard_view_conversion.md](dashboard_view_conversion.md): Heidrun Code Dashboard view conversion record.
 - [mobile_conversion.md](mobile_conversion.md): Heidrun Code Mobile conversion record.
 - [engineering_rules_conversion.md](engineering_rules_conversion.md): The engineering rule destinations and preserved enforcement.
+- [retirement.md](retirement.md): Source coverage, active readers, and the retirement of the original rules.

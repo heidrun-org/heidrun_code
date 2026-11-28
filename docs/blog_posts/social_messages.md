@@ -4,7 +4,7 @@
 - Last updated: 17 October 2026
 - Status: Draft social messages awaiting article review
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Project glossary](../agents_rules/glossary/index.md), [Marketing guidance](../marketing/README.md)
+- Related rules: [Project glossary](../symbio_spec/glossary/index.md), [Marketing guidance](../marketing/README.md)
 - Related issue: [issue #642](https://github.com/heidrun-org/heidrun/issues/642)
 
 These messages accompany the three draft articles. Use the named illustration as the attachment and add the final article URL only after a publication date and URL are agreed. These messages have not been posted or scheduled.

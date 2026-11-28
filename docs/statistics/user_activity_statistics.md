@@ -4,10 +4,10 @@
 - Last updated: 8 November 2026
 - Status: Maintained description of the statistic of the tab "User activity"
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Glossary of Heidrun Code: user activity](../agents_rules/glossary/user_activity.md), [Statistics window](../agents_rules/user_interface/window/statistics_window.md), [User activity sidebar section](../agents_rules/user_interface/sidebars/user_activity.md)
+- Related rules: [Glossary of Heidrun Code: user activity](../symbio_spec/glossary/user_activity.md), [Statistics window](../symbio_spec/user_interface/statistics_window.md), [User activity sidebar section](../symbio_spec/user_interface/user_activity.md)
 - Related issue: [issue 489](https://github.com/heidrun-org/heidrun/issues/489), [issue 440](https://github.com/heidrun-org/heidrun/issues/440), [issue 473](https://github.com/heidrun-org/heidrun/issues/473), [issue 474](https://github.com/heidrun-org/heidrun/issues/474), [issue 498](https://github.com/heidrun-org/heidrun/issues/498), [issue 552](https://github.com/heidrun-org/heidrun/issues/552)
 
-This file describes the statistic of the tab "User activity" of the Statistics window, and the data layer that it reads. The words are defined in the [glossary of the user activity](../agents_rules/glossary/user_activity.md). The rules of the window are in [statistics_window.md](../agents_rules/user_interface/window/statistics_window.md). The data layers are explained in [the_four_data_layers.md](the_four_data_layers.md).
+This file describes the statistic of the tab "User activity" of the Statistics window, and the data layer that it reads. The words are defined in the [glossary of the user activity](../symbio_spec/glossary/user_activity.md). The rules of the window are in [statistics_window.md](../symbio_spec/user_interface/statistics_window.md). The data layers are explained in [the_four_data_layers.md](the_four_data_layers.md).
 
 ## What the statistic shows
 
@@ -91,7 +91,7 @@ The [file `README.md` of the package](../../submodules/heidrun_data/packages/dat
 | The window and the chart | `packages/apps/web_frontend/src/components/StatisticsModal.vue` and `UserActivityHistogram.vue` |
 | The calculation of the slots | `packages/apps/web_frontend/src/lib/user_activity_slots.ts` |
 
-The tests are listed in [statistics_window.md](../agents_rules/user_interface/window/statistics_window.md), in the section "Tests". The tests of the data layer are in its own package: `cargo test --package data_layer_user_activity`.
+See the [histogram test evidence](../symbio_spec/migration_reference/activity_conversion.md#23-histogram-test-evidence). The tests of the data layer are in its own package: `cargo test --package data_layer_user_activity`.
 
 ## Open points
 

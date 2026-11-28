@@ -4,7 +4,7 @@
 - Last updated: 26 October 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Glossary of Heidrun Code: Heidrun Code Mobile](../agents_rules/glossary/heidrun_code_mobile.md), [User interface of Heidrun Code Mobile](../agents_rules/user_interface/heidrun_code_mobile/screens.md)
+- Related rules: [Glossary of Heidrun Code: Heidrun Code Mobile](../symbio_spec/glossary/heidrun_code_mobile.md), [User interface of Heidrun Code Mobile](../symbio_spec/user_interface/heidrun_code_mobile.md)
 - Related issue: [issue 581](https://github.com/heidrun-org/heidrun/issues/581), [issue 545](https://github.com/heidrun-org/heidrun_code/issues/545)
 
 This file lists the files of this folder, for agents and tools.

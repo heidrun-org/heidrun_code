@@ -6,7 +6,8 @@ Use the pane focus history to return to a pane you used earlier or move forward 
 
 ## Go back or forward
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/pane_focus_history.md -->
+<!-- source: docs/symbio_spec/user_interface/panes.md -->
+<!-- source: docs/symbio_spec/behaviour/panes.md -->
 <!-- source: packages/apps/web_frontend/src/components/TopBar.vue -->
 <!-- source: packages/apps/web_frontend/src/components/PaneFocusHistoryButton.vue -->
 <!-- source: packages/apps/web_frontend/src/stores/pane_focus_history.ts -->
@@ -21,7 +22,8 @@ The history records a pane after it keeps focus for 500 milliseconds. A quick pa
 
 ## Choose a pane from the history list
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/pane_focus_history.md -->
+<!-- source: docs/symbio_spec/user_interface/panes.md -->
+<!-- source: docs/symbio_spec/behaviour/panes.md -->
 <!-- source: packages/apps/web_frontend/src/components/PaneFocusHistoryButton.vue -->
 <!-- source: packages/apps/web_frontend/src/stores/pane_focus_history.ts -->
 
@@ -32,7 +34,8 @@ Heidrun Code focuses the chosen pane and closes the list. The list also closes w
 
 ## Use keyboard shortcuts
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/pane_focus_history.md -->
+<!-- source: docs/symbio_spec/user_interface/panes.md -->
+<!-- source: docs/symbio_spec/behaviour/panes.md -->
 <!-- source: packages/apps/web_frontend/src/App.vue -->
 
 1. Press **⌘[** to go back through the pane focus history.

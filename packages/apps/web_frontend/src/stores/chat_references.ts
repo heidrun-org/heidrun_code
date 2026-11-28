@@ -5,7 +5,7 @@
 // the issues and the pull requests of the repository into the file, and the Tauri command `chat_references_find` reads the
 // stored rows. A synchronization is kept for ten minutes. On GitLab the details are still read live by
 // `forge_reference_details.ts`, because the package `data_layer_code_hosting` reads GitHub only (issue 455); this is the only
-// exception that docs/agents_rules/data_layer_access.md allows for the Past chats sidebar section.
+// exception that docs/architecture/data_layer_access.md allows for the Past chats sidebar section.
 import { invoke } from "@tauri-apps/api/core";
 import { chatReferenceTimeOf, githubAvatarUrl, type ChatReference } from "../lib/chat_references";
 import type { Forge } from "../lib/refs";

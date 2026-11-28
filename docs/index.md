@@ -9,7 +9,6 @@
 This file lists the files and the subfolders of this folder, for agents and tools.
 
 - [README.md](README.md): the overview of this folder, for people.
-- [agents_rules/](agents_rules/index.md): the rules that every coding agent follows when it works on Heidrun Code.
 - [analytics/](analytics/index.md): the analytics of the code of a project.
 - [architecture/](architecture/index.md): how Heidrun Code is built.
 - [blog_posts/](blog_posts/index.md): the three-post Heidrun Code series, evidence, illustrations, and draft personal-blog import.

@@ -4,7 +4,7 @@
 - Last updated: 17 October 2026
 - Status: Maintained measurement of the cost of the data layer access
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Data layer access](../agents_rules/data_layer_access.md), [The four data layers](the_four_data_layers.md)
+- Related rules: [Data layer access](../architecture/data_layer_access.md), [The four data layers](the_four_data_layers.md)
 - Related issue: [issue 617](https://github.com/heidrun-org/heidrun/issues/617)
 
 This file gives the time that the Past chats sidebar section and the Statistics window spend when they get their data through the packages of the data layer. It reports the collection (the functions `refresh_*`, which read the sources and write the SQLite file) apart from the display queries (the functions `find_*`, which read the SQLite file only). The two costs are different: the collection runs when a part opens or after a delay, and a display query runs at each click on "Show more", at each change of the sort key, and at each change of the slot length.

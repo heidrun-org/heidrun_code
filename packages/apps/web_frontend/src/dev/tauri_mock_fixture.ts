@@ -335,7 +335,7 @@ export class TauriMockFixture {
 			files: [
 				{
 					status: 'M.',
-					path: 'docs/agents_rules/user_interface.md',
+					path: 'docs/symbio_spec/user_interface.md',
 				},
 				{
 					status: '.M',
@@ -642,7 +642,7 @@ export class TauriMockFixture {
 					'/Users/demo/webwork/heidrun/packages/apps/web_frontend/src/components/OldCard.vue',
 					'/Users/demo/webwork/heidrun/AGENTS.md',
 					'/Users/demo/webwork/heidrun/.claude/worktrees/removed-fix-info-card-252/AGENTS.md',
-					'/Users/demo/webwork/heidrun/docs/agents_rules/user_interface.md',
+					'/Users/demo/webwork/heidrun/docs/symbio_spec/user_interface.md',
 					'/Users/demo/webwork/heidrun/packages/apps/web_frontend/src/i18n/locales/fr/a_folder_with_many_levels/that_does_not_fit_in/the_information_card/at_all/notes.md',
 					'/Users/demo/notes/scratch.md',
 					'/private/tmp/claude-501/-Users-demo-webwork-heidrun/e957b92e-4848-4b5b-849e-6618a7a326fd/scratchpad/issue_31_comment.md',

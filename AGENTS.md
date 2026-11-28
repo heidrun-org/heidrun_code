@@ -20,7 +20,7 @@ Before every change of this repository, follow the skill [rules_of_the_repo](.ag
 The whole project is called Heidrun Organization. It has two applications: Heidrun Code, the application for coding agents that this repository holds, and Heidrun Notebook, the application for project management and note taking. The identifiers are `heidrun_code` and `heidrun_notebook`.
 
 - In a new text, write "Heidrun Code" for the application. Never write "HeidrunCode".
-- The glossary file [heidrun_names.md](docs/agents_rules/glossary/heidrun_names.md) gives the names, and the names that change in later steps ([issue 837](https://github.com/heidrun-org/heidrun_code/issues/837)).
+- The glossary file [heidrun_names.md](docs/symbio_spec/glossary/heidrun_names.md) gives the names, and the names that change in later steps ([issue 837](https://github.com/heidrun-org/heidrun_code/issues/837)).
 
 ## Installed Heidrun Code and Heidrun Code Development
 
@@ -109,18 +109,6 @@ The skill names no detail of this repository: it reads the values of this reposi
 
 - Documentation folder: `docs`
 - Files with no metadata header: `docs/release_notes/prefix.md`. The release script copies this file into the text of every GitHub release, so a header would appear in every release.
-
-## Agent rules
-
-The folder `docs/agents_rules` holds all the rules that every coding agent obeys. Before you change the code, read the glossary and the rule files that match the part that you change, as the skill [docs_folder_agents_rules_system](.agents/skills/docs_folder_agents_rules_system/SKILL.md) says. This skill needs the skill [docs_folder_system](.agents/skills/docs_folder_system/SKILL.md). Start at [docs/agents_rules/index.md](docs/agents_rules/index.md): each file `index.md` says what each rule file holds and when to read it ([issue 811](https://github.com/heidrun-org/heidrun/issues/811)).
-The skill names no detail of this repository: it reads the values of this repository in the section "Docs folder agents rules system values" below.
-
-### Docs folder agents rules system values
-
-- Agent rules folder: `docs/agents_rules`
-- Glossary folder: `docs/agents_rules/glossary`. The glossary also gives the official name "coding agent" for Claude Code, Codex, and Antigravity.
-- Maximum size of a file: 10000 bytes.
-- Size test command: `pnpm --filter agents_rules_checker test`
 
 ## Issue Fix Workflow
 
@@ -235,7 +223,7 @@ Always start Heidrun Code with the command line option `--no-splash-screen` when
 
 - In development, run `pnpm dev -- -- --no-splash-screen` at the root of the repository or of the worktree. The command `tauri dev` gives the arguments after its second `--` to the application.
 - For the built application on macOS, run `open -a "Heidrun Code" --args --no-splash-screen` while Heidrun Code is not running.
-- The rules of the splash screen are in [docs/agents_rules/user_interface/window/window_state_and_start.md](docs/agents_rules/user_interface/window/window_state_and_start.md), in the section "Splash screen".
+- See the [splash screen behaviour](docs/symbio_spec/behaviour/desktop_startup.md#3-splash-screen-and-missing-programs).
 
 ## Environment variables
 
@@ -277,7 +265,7 @@ Follow [HOW_TO_RELEASE.md](HOW_TO_RELEASE.md) for the operation, exact version t
 - `pnpm --filter worktree_tools test` runs the Vitest tests of the Cargo target cleanup commands, the folder copy used for the mobile website, the bundled command line tools build and source fingerprint, and repair of copied Tauri permission paths.
 - `pnpm --filter video_recorder test` runs the Vitest tests of the package `packages/dev_tools/video_recorder`: the calculation of the cut and of `clicks.json`, the command line `video:cut` with a real `ffmpeg`, and the click logger script. The test files sit in the folder `tests`.
 - `pnpm --filter install_script_tests test` runs the Vitest tests of the package `packages/dev_tools/install_script_tests`: the script `scripts/install.sh`, run with a fake `curl`, a fake `hdiutil`, a fake `ditto`, a fake `uname`, and a fake `pgrep`, in a temporary folder in place of `/Applications`. It checks the copy, the eject, the deletion of the temporary folder, and the message of each stop. The test files sit in the folder `tests`.
-- `pnpm --filter agents_rules_checker test` runs the Vitest tests of the package `packages/dev_tools/agents_rules_checker`: the maximum size of a file in the folder `docs/agents_rules` and in all its subfolders, as the section "Docs folder agents rules system values" gives it, and the skill `issue_fix_workflow` (it names no detail of this repository, it names every value, it has the four parts, its link in the folder `.claude/skills` works, and the section "Issue Fix Workflow values" of this file gives every value), the skill `context_md_system` (it names no detail of this repository, it has its rules and its template, this file points to it, and its link in the folder `.claude/skills` works), and the skills `docs_folder_system` and `docs_folder_agents_rules_system` (each names no detail of this repository, names every value, has its rules and its template, this file points to it and gives every value, and its link in the folder `.claude/skills` works, and the second skill names the first skill). The test files sit in the folder `tests`.
+- `pnpm --filter agents_rules_checker test` checks the setup of the retained repository rule skills.
 - `pnpm --filter data_layer_boundary_checker test` runs the Vitest tests of the package `packages/dev_tools/data_layer_boundary_checker`: the check that the Past chats sidebar section, the Statistics window, and the images of a chat in the Clipboard sidebar section get all their data through the packages of the folder `submodules/heidrun_data/packages` (the Rust files of the folders `past_chats`, `statistics`, and `chat_images` of the desktop application, the files outside these folders that name a package of the data layer, the manifest `Cargo.toml`, and the web page files of the two parts), run on the real repository, and the bypass tests that add each kind of forbidden code to a copy of the files and prove that the check fails. The test files sit in the folder `tests`.
 - `pnpm --filter multi_layer_graph test` runs the Vitest tests of the package `packages/experiments/multi_layer_graph`: the reading of a temporary SQLite file with the tables of the data layer packages, the finding of `#N` and `Fixes #N` in a text, the building of the multi-layer graph, the command line, and the degree, the neighbors, the search, and the markup of the panels of the page. The test files sit in the folder `tests`.
 - `pnpm --filter promotional_videos test` runs the Vitest tests of the package `packages/experiments/promotional_videos`: the scenario "the dinosaur hits a boulder" played with the rules of the game on a fixture of 40 commits, the keys of the commands, and the filter graph of `ffmpeg` (the comic words, the crossfade of the intro, the delay of the recorded sound, the fade-out of the intro music, the end of the outro music at its last silence, and the fade to the outro). The tests also read the reports of `ffmpeg` that find the last silence of a music file, and they compare the document `data/scenarios/video_game_first.scenario.md` with the scenario of the code. The tests start no browser. The test files sit in the folder `tests`.
