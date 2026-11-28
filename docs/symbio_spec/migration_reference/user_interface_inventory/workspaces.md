@@ -127,6 +127,8 @@ Related issues from the source, retained as evidence leads. [issue 657](https://
 
 ## 6. User interface of Heidrun Code: opening a workspace
 
+The [Workspace opening conversion record](../workspace_opening_conversion.md) maps the five passages below to their Symbiospec sections and evidence.
+
 [workspaces_tabs_and_panes/workspace_opening.md](https://github.com/heidrun-org/heidrun_code/blob/de25f83b2e67e278ac3ac116216bd64f6a71edd7/docs/agents_rules/user_interface/workspaces_tabs_and_panes/workspace_opening.md).
 
 Related issues from the source, retained as evidence leads. [issue 379](https://github.com/heidrun-org/heidrun/issues/379) · [issue 685](https://github.com/heidrun-org/heidrun/issues/685) · [issue 688](https://github.com/heidrun-org/heidrun/issues/688)

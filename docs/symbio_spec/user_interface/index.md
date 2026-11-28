@@ -9,3 +9,4 @@ This index lists the files and folders in this area.
 
 - [README.md](README.md): the overview of this area.
 - [web_styling_layout.md](web_styling_layout.md): Placement and visible cues from the web styling migration.
+- [workspace_opening.md](workspace_opening.md): The Workspace status bar section menu, Git worktree and submodule lists, and the File explorer sidebar section action.

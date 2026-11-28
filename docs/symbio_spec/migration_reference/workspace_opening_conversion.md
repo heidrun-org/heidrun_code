@@ -1,0 +1,30 @@
+# Workspace opening conversion record
+
+- Created: 28 November 2026
+- Last updated: 28 November 2026
+- Status: Migration reference
+- Related framing: [Symbiospec migration reference](README.md)
+- Related issue: [issue 1145](https://github.com/heidrun-org/heidrun_code/issues/1145)
+
+## 0. Introduction
+
+### 0.1. Scope
+
+The [Workspace opening inventory](user_interface_inventory/workspaces.md#6-user-interface-of-heidrun-code-opening-a-workspace) identifies five source passages from the [pinned inventory revision](https://github.com/heidrun-org/heidrun_code/commit/de25f83b2e67e278ac3ac116216bd64f6a71edd7). This record follows those passages into Symbiospec. The rest of the Workspace and Tab material is still tracked in the [User Interface migration inventory](user_interface_inventory/index.md).
+
+The migration review considered Workspace opening, Text detection, and Panes as starting points. The developer approved proceeding with Workspace opening, which has separate evidence for each opening path. See the [original review draft](https://github.com/heidrun-org/heidrun_code/blob/730dbd169b93b3555c11deddd286b9e386c51a07/docs/symbio_spec/proposals/user_interface_migration_review.md#1-questions-for-the-joint-review) and the [conversion issue](https://github.com/heidrun-org/heidrun_code/issues/1145).
+
+## 1. Passage destinations and evidence
+
+| Source passage | Symbiospec destination | Requests and test evidence |
+| --- | --- | --- |
+| Line 10. Open workspace row and submenu | [Workspace status bar section](../user_interface/workspace_opening.md#1-workspace-status-bar-section) and [Opening from the folder picker](../behaviour/workspace_opening.md#1-opening-from-the-folder-picker) | The [Git submodule change](https://github.com/heidrun-org/heidrun_code/pull/1123) records the later menu arrangement. [Workspace status bar tests](../../../packages/apps/web_frontend/src/components/WorkspaceStatusSummary.test.ts) check the single primary row, the submenu order, and opening the folder picker from the submenu. |
+| Line 14. Open workspace from folder | [Workspace status bar section](../user_interface/workspace_opening.md#1-workspace-status-bar-section) and [Opening from the folder picker](../behaviour/workspace_opening.md#1-opening-from-the-folder-picker) | [Workspace creation request](https://github.com/heidrun-org/heidrun_code/issues/379) and [Antigravity setting request](https://github.com/heidrun-org/heidrun_code/issues/688). [Workspace status bar tests](../../../packages/apps/web_frontend/src/components/WorkspaceStatusSummary.test.ts) check naming, selection, cancellation, and use of the default command. [New Pane tests](../../../packages/apps/web_frontend/src/stores/new_pane.test.ts) check startup using the first Pane. |
+| Line 18. Open workspace from this repo's worktrees | [Workspace status bar section](../user_interface/workspace_opening.md#1-workspace-status-bar-section), [Git worktree and submodule lists](../user_interface/workspace_opening.md#2-git-worktree-and-submodule-lists), and [Opening from a Git worktree or submodule](../behaviour/workspace_opening.md#2-opening-from-a-git-worktree-or-submodule) | [Git worktree request](https://github.com/heidrun-org/heidrun_code/issues/685). [Workspace folder component tests](../../../packages/apps/web_frontend/src/components/workspace_folder_components.test.ts) check reuse by the saved Workspace folder. |
+| Line 23. Open workspace from this repo's submodules | [Workspace status bar section](../user_interface/workspace_opening.md#1-workspace-status-bar-section), [Git worktree and submodule lists](../user_interface/workspace_opening.md#2-git-worktree-and-submodule-lists), and [Opening from a Git worktree or submodule](../behaviour/workspace_opening.md#2-opening-from-a-git-worktree-or-submodule) | [Git submodule request](https://github.com/heidrun-org/heidrun_code/issues/1115). [Workspace folder component tests](../../../packages/apps/web_frontend/src/components/workspace_folder_components.test.ts) check the relative path, disabled entry and explanation, refresh, opening, and reuse. |
+| Line 28. Open as workspace | [File explorer sidebar section](../user_interface/workspace_opening.md#3-file-explorer-sidebar-section) and [Opening from the File explorer sidebar section](../behaviour/workspace_opening.md#3-opening-from-the-file-explorer-sidebar-section) | [File explorer sidebar section request](https://github.com/heidrun-org/heidrun_code/issues/1131). [File explorer sidebar section tests](../../../packages/apps/web_frontend/src/components/FilesPanel.test.ts) check placement after **Open with VS Code**, the disabled file action, and opening the right-clicked folder. |
+
+## 2. Implementation and verification notes
+
+- The [Workspace status bar section](../../../packages/apps/web_frontend/src/components/WorkspaceStatusSummary.vue) passes the first Pane created by Herdr to the [default command launcher](../../../packages/apps/web_frontend/src/stores/new_pane.ts) when opening from the folder picker. The [Git picker](../../../packages/apps/web_frontend/src/components/GitWorkspacePicker.vue) and the [File explorer sidebar section](../../../packages/apps/web_frontend/src/components/FilesPanel.vue) use the [folder opening helper](../../../packages/apps/web_frontend/src/stores/session.ts) to create and select the Workspace. The helper leaves the first Pane running the shell supplied by Herdr. The transferred default command requirement is scoped to the folder picker.
+- The [Workspace status bar section](../../../packages/apps/web_frontend/src/components/WorkspaceStatusSummary.vue) sets the half-second delay. The [Git picker](../../../packages/apps/web_frontend/src/components/GitWorkspacePicker.vue) retains the current rows during refresh and sets the two-second copy confirmation. The [desktop Git commands](../../../packages/apps/desktop_tauri/src/git.rs) check for missing worktree folders and locate direct submodules. Timing, sorting order, and the exact window appearance were checked by reading the implementation. Desktop visual verification is still open.
