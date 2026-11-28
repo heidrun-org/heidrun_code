@@ -133,7 +133,7 @@ The skill names no detail of this repository: it reads the values of this reposi
 - Worktree creation command: `pnpm worktree:create <name>`, run at the root of the main checkout. The name is also the name of the temporary branch. Build the main checkout first so the pinned Faster Rust Work Trees tool can clone its Cargo target folder. The command initializes submodules recursively at their recorded commits and runs `pnpm install --frozen-lockfile` in the new worktree. When Cargo output is cloned, Heidrun Code also copies the built mobile website if present. Use `--without-optimization` to skip both copies. If initialization or installation fails, the worktree stays and the command exits with an error. The [worktree tools README](packages/dev_tools/worktree_tools/README.md) gives the recovery commands.
 - Worktree folder: `.claude/worktrees/<name>`, inside the main checkout.
 - Launch command: `cd <path of the temporary worktree> && pnpm dev`.
-- Issue tracker commands: this repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab, as [github_and_gitlab_support.md](docs/agents_rules/github_and_gitlab_support.md) says.
+- Issue tracker commands: this repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab, as [github_and_gitlab_support.md](docs/architecture/github_and_gitlab_support.md) says.
   - Read an issue: `gh issue view <number> --comments`. On GitLab: `glab issue view <number> --comments`.
   - Comment on an issue: `gh issue comment <number> --body "<comment>"`. On GitLab: `glab issue note <number> --message "<comment>"`.
   - Create an issue: see the section "GitHub and GitLab".
@@ -202,7 +202,7 @@ Before you edit or add a file in a folder, read the nearest file `CONTEXT.md` in
 
 ## GitHub and GitLab
 
-Every command for GitHub in this section has a matching command for GitLab, as [docs/agents_rules/github_and_gitlab_support.md](docs/agents_rules/github_and_gitlab_support.md) requires. This repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab.
+Every command for GitHub in this section has a matching command for GitLab, as [docs/architecture/github_and_gitlab_support.md](docs/architecture/github_and_gitlab_support.md) requires. This repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab.
 
 ### Creating an issue
 
@@ -253,7 +253,7 @@ Follow [HOW_TO_RELEASE.md](HOW_TO_RELEASE.md) for the operation, exact version t
 
 ## Tests
 
-- The tests have two levels, the fast tests and the slow tests, and the rule is in [test_levels.md](docs/agents_rules/test_levels.md): read it before you add a test, a package that has tests, or a test command. `pnpm test` at the repository root runs the fast tests only. It is the same command as `pnpm test:fast`. It exits with a non-zero code when a test fails.
+- The tests have two levels, the fast tests and the slow tests, and the rule is in [test_levels.md](docs/architecture/test_levels.md): read it before you add a test, a package that has tests, or a test command. `pnpm test` at the repository root runs the fast tests only. It is the same command as `pnpm test:fast`. It exits with a non-zero code when a test fails.
 - `pnpm test:fast` runs the fast tests of every package.
 - `pnpm test:slow` runs the slow tests: `pnpm --filter voice_input test:slow`.
 - `pnpm test:full` runs `pnpm test:fast`, then `pnpm test:slow`. Run it before a release, as [HOW_TO_RELEASE.md](HOW_TO_RELEASE.md) says.
