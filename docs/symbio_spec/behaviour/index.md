@@ -33,3 +33,5 @@ This index lists the files and folders in this area.
 - [statistics_charts.md](statistics_charts.md): Statistics chart behaviour and saved selections.
 - [statistics_data.md](statistics_data.md): Statistics data and source behaviour.
 - [user_activity.md](user_activity.md): User activity behaviour.
+- [heidrun_code_dashboard.md](heidrun_code_dashboard.md): Heidrun Code Dashboard model and statuses.
+- [heidrun_code_mobile.md](heidrun_code_mobile.md): Heidrun Code Mobile behaviour.

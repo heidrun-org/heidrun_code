@@ -32,3 +32,5 @@ This index lists the files and folders in this area.
 - [voice_input.md](voice_input.md): Desktop Voice input controls.
 - [statistics_window.md](statistics_window.md): Statistics window and charts.
 - [user_activity.md](user_activity.md): User activity interface.
+- [heidrun_code_dashboard.md](heidrun_code_dashboard.md): Heidrun Code Dashboard controls and display.
+- [heidrun_code_mobile.md](heidrun_code_mobile.md): Heidrun Code Mobile screens and controls.
