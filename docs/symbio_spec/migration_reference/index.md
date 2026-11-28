@@ -31,3 +31,6 @@ This index lists the migration reference material.
 - [settings_conversion.md](settings_conversion.md): Settings conversion record.
 - [voice_conversion.md](voice_conversion.md): Voice conversion record.
 - [window_conversion.md](window_conversion.md): Window conversion record.
+- [activity_conversion.md](activity_conversion.md): User activity conversion record.
+- [statistics_charts_conversion.md](statistics_charts_conversion.md): Statistics charts conversion record.
+- [statistics_data_conversion.md](statistics_data_conversion.md): Statistics data conversion record.

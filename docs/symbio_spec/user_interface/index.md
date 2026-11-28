@@ -30,3 +30,5 @@ This index lists the files and folders in this area.
 - [git_branch_status.md](git_branch_status.md): Git branch section of the Status bar.
 - [settings_window.md](settings_window.md): Settings Information cards, Guards, and Notifications.
 - [voice_input.md](voice_input.md): Desktop Voice input controls.
+- [statistics_window.md](statistics_window.md): Statistics window and charts.
+- [user_activity.md](user_activity.md): User activity interface.

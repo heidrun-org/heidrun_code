@@ -30,3 +30,6 @@ This index lists the files and folders in this area.
 - [settings_controls.md](settings_controls.md): Guard settings and notification delivery.
 - [skill_search_and_installation.md](skill_search_and_installation.md): Skill search and installation.
 - [voice_input.md](voice_input.md): Desktop Voice input and word replacement.
+- [statistics_charts.md](statistics_charts.md): Statistics chart behaviour and saved selections.
+- [statistics_data.md](statistics_data.md): Statistics data and source behaviour.
+- [user_activity.md](user_activity.md): User activity behaviour.
