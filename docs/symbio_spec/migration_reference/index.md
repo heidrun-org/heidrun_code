@@ -23,3 +23,5 @@ This index lists the migration reference material.
 - [sidebar_conversion.md](sidebar_conversion.md): Sidebar conversion record.
 - [tabs_conversion.md](tabs_conversion.md): Tab conversion record.
 - [workspace_conversion.md](workspace_conversion.md): Workspace conversion record.
+- [code_hosting_conversion.md](code_hosting_conversion.md): Code hosting and Source control conversion.
+- [files_conversion.md](files_conversion.md): File explorer and Search in files conversion.

@@ -19,3 +19,6 @@ This index lists the files and folders in this area.
 - [sidebars.md](sidebars.md): Sidebar controls, Needs you, and Clipboard.
 - [tabs.md](tabs.md): Tab bar and new Tab controls.
 - [workspaces.md](workspaces.md): Workspace selection and controls.
+- [code_hosting.md](code_hosting.md): Code hosting sidebar section and merge controls.
+- [files.md](files.md): File explorer and Search in files controls.
+- [source_control.md](source_control.md): Source control sidebar section controls.
