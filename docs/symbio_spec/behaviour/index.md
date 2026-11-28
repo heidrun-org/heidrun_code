@@ -12,3 +12,6 @@ This index lists the files and folders in this area.
 - [text_detection.md](text_detection.md): Switch effects and saved choices, recognized Terminal references, and Information card timing.
 - [workspace_opening.md](workspace_opening.md): Folder selection, the first Tab and Pane, Git checkout requirements, refresh, and Workspace reuse.
 - [file_view_pane.md](file_view_pane.md): File view pane behaviour.
+- [composition_bar.md](composition_bar.md): Composition bar and Voice input behaviour.
+- [diff_pane.md](diff_pane.md): Diff pane behaviour.
+- [panes.md](panes.md): Pane behaviour.

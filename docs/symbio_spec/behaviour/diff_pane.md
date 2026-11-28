@@ -1,0 +1,31 @@
+# Diff pane behaviour
+
+- Created: 28 November 2026
+- Last updated: 28 November 2026
+- Status: Transferred rules with source evidence
+- Related framing: [Behaviour](README.md)
+- Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
+
+## 0. Introduction
+
+### 0.1. Scope
+
+See the [Diff pane definition](../glossary/workspaces_tabs_and_panes.md#15-diff-pane), the [Diff pane controls](../user_interface/diff_pane.md), and the [conversion record](../migration_reference/diff_pane_conversion.md).
+
+## 1. Opening and restoration
+
+Selecting a changed file from Source control creates a new Tab in the selected Workspace. Heidrun Code names the new Tab after the file and focuses the new Tab when the Diff pane is ready. The original Tab keeps its layout. When opening fails, Heidrun Code shows an error and attempts to close any Pane created for the failed opening. A Diff pane comes back after a restart when Herdr has kept its Pane. [New Tab behaviour](https://github.com/heidrun-org/heidrun_code/issues/1074) · [Diff pane opening tests](../../../packages/apps/web_frontend/src/stores/diff_panes.test.ts).
+
+**Open the file** opens the file in a new focused Tab in the Workspace that owns the Diff pane, including when another Workspace is selected. The Diff pane and its Tab layout stay in place. [File opening tests](../../../packages/apps/web_frontend/src/components/DiffPane.test.ts).
+
+## 2. Reading the comparison
+
+The comparison is read-only. The Diff pane offers no editing, staging, or committing actions. The comparison uses the last commit of the current branch, called `HEAD` in Git. The comparison includes staged and unstaged content together, whichever sidebar group opened the Diff pane. A text file absent from the last commit is shown as entirely added. [Original Diff pane design](https://github.com/heidrun-org/heidrun_code/issues/885) · [Desktop Git comparison](../../../packages/apps/desktop_tauri/src/git.rs).
+
+Heidrun Code reads the comparison when the Diff pane opens and when its file or repository root changes. If Git status has yet to arrive, the first status starts the read. A routine Git status check with the same repository root leaves the comparison in place. **Refresh** reads both the comparison and Git status for the Workspace of the Diff pane. An earlier result that arrives after the file changes cannot replace the current comparison. [Diff pane component and refresh logic](../../../packages/apps/web_frontend/src/components/DiffPane.vue).
+
+A comparison with no text change shows a message. Examples include an unchanged committed file, a binary file with no text comparison, and a rename with no text changes in the comparison. If the Workspace has no Git repository or the file lies outside its Git repository, the Diff pane shows an error. The display stops at 6,000 parsed lines and indicates when more lines are available in the comparison than are shown. The card counts additions and removals from the displayed lines. [Diff pane tests](../../../packages/apps/web_frontend/src/components/DiffPane.test.ts) · [Change details component](../../../packages/apps/web_frontend/src/components/DiffPaneInformationCard.vue).
+
+## 3. Display settings
+
+The saved `diffMode` values are `unified` for **Diff**, the default, and `split` for **Side by side**. The old values `file`, `preview`, and `read` fall back to `unified`. **Wrap lines** uses the shared `codeWrap` setting, off by default. [Settings and migration tests](../../../packages/apps/web_frontend/src/stores/settings.test.ts) · [Settings defaults](../../../packages/apps/web_frontend/src/stores/settings.ts).
