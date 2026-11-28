@@ -25,3 +25,6 @@ This index lists the migration reference material.
 - [workspace_conversion.md](workspace_conversion.md): Workspace conversion record.
 - [code_hosting_conversion.md](code_hosting_conversion.md): Code hosting and Source control conversion.
 - [files_conversion.md](files_conversion.md): File explorer and Search in files conversion.
+- [chat_cards_conversion.md](chat_cards_conversion.md): Chat Information cards conversion record.
+- [dynamic_topics_conversion.md](dynamic_topics_conversion.md): Dynamic topics conversion record.
+- [past_chats_conversion.md](past_chats_conversion.md): Past chats sidebar section conversion record.
