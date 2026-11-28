@@ -12,7 +12,7 @@ The sections of the homepage of the public website, under the hero: the problem,
 - Command to test this folder: `pnpm --filter website_public test`
 
 ## Rules
-- The texts use the words of the glossary (`docs/agents_rules/glossary`): "coding agent" in full, and the full name of each sidebar section. The test `tests/home_content.test.ts` fails on "agent" alone.
+- The texts use the words of the glossary (`docs/symbio_spec/glossary`): "coding agent" in full, and the full name of each sidebar section. The test `tests/home_content.test.ts` fails on "agent" alone.
 - The title, the motto, and the description of Heidrun Code come from `data/identity.json`, through the hero. No text of this folder repeats them.
 - Each section first says what Heidrun Code does, then makes one joke, as `docs/marketing/jokes.md` asks.
 - A screenshot is a real capture of the Heidrun Code window, saved in `docs/public/screenshots/`, never a generated image. The width and the height in `home_content.ts` equal the size of the file. A feature section without a real capture has no screenshot and shows its text alone. How to make a capture is in `docs/marketing/images.md`.

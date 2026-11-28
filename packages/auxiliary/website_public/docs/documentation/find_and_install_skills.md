@@ -6,7 +6,8 @@ Find a skill from skills.sh, a local folder, or a public GitHub or GitLab folder
 
 ## Open Find new skills
 
-<!-- source: docs/agents_rules/user_interface/window/find_new_skills_window.md -->
+<!-- source: docs/symbio_spec/user_interface/find_new_skills.md -->
+<!-- source: docs/symbio_spec/behaviour/skill_search_and_installation.md -->
 <!-- source: packages/apps/web_frontend/src/components/MoreMenu.vue -->
 <!-- source: packages/apps/web_frontend/src/components/FindNewSkillsModal.vue -->
 
@@ -14,7 +15,8 @@ Open the **More** menu and choose **Find new skills**. Choose **User** to make t
 
 ## Choose a source and find a skill
 
-<!-- source: docs/agents_rules/user_interface/window/find_new_skills_window.md -->
+<!-- source: docs/symbio_spec/user_interface/find_new_skills.md -->
+<!-- source: docs/symbio_spec/behaviour/skill_search_and_installation.md -->
 <!-- source: packages/apps/web_frontend/src/components/skills/SkillsSourceSwitch.vue -->
 <!-- source: packages/apps/web_frontend/src/components/skills/FindSkills.vue -->
 
@@ -25,7 +27,8 @@ Open the **More** menu and choose **Find new skills**. Choose **User** to make t
 
 ## Install a result
 
-<!-- source: docs/agents_rules/user_interface/window/find_new_skills_window.md -->
+<!-- source: docs/symbio_spec/user_interface/find_new_skills.md -->
+<!-- source: docs/symbio_spec/behaviour/skill_search_and_installation.md -->
 <!-- source: packages/apps/web_frontend/src/components/skills/SkillSearchResultRow.vue -->
 <!-- source: packages/apps/web_frontend/src/stores/skills.ts -->
 

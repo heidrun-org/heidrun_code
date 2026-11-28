@@ -40,20 +40,6 @@ const DOCS_FOLDER_SKILLS: readonly DocsFolderSkill[] = [
 			'The template',
 		],
 	},
-	{
-		skillName: 'docs_folder_agents_rules_system',
-		valuesHeading: '### Docs folder agents rules system values',
-		valueNames: ['Agent rules folder', 'Glossary folder', 'Maximum size of a file', 'Size test command'],
-		headingNames: [
-			'This skill needs the skill docs_folder_system',
-			'The values of the repository',
-			'Read the rules',
-			'Use the words of the glossary',
-			'Keep the rules up to date',
-			'Keep each file small',
-			'The template',
-		],
-	},
 ];
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -113,13 +99,6 @@ for (const docsFolderSkill of DOCS_FOLDER_SKILLS) {
 	});
 }
 
-describe('the dependency between the two skills of the folder docs', () => {
-	it('makes the skill of the agent rules name the skill of the folder docs', () => {
-		const skillFilePath = Path.join(repositoryPath, '.agents', 'skills', 'docs_folder_agents_rules_system', 'SKILL.md');
-		const skillText = Fs.readFileSync(skillFilePath, 'utf8');
-		expect(skillText).toContain('needs the skill docs_folder_system');
-	});
-});
 
 describe('SkillValues', () => {
 	it('finds the values that the section does not give, and stops at the next heading', () => {

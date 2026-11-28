@@ -4,7 +4,7 @@
 - Last updated: 16 October 2026
 - Status: Maintained reference of the guards
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [The Guards section of the Settings window](../agents_rules/user_interface/window/settings_guards.md)
+- Related rules: [The Guards section of the Settings window](../symbio_spec/user_interface/settings_window.md#21-guards-section)
 - Related issue: [issue 589](https://github.com/heidrun-org/heidrun/issues/589), [issue 596](https://github.com/heidrun-org/heidrun/issues/596)
 
 Heidrun Code checks a command before it types the command in a terminal. This check is called the guards. A command that a guard stops is never sent on a single click: Heidrun Code opens a confirmation window that shows the command and the reason, and the developer confirms or cancels. The confirmation window also has a button "Change this guard", which opens the Guards section of the Settings window on the guard that stopped the command. See the section "The Guards section of the Settings window" below.
@@ -100,7 +100,7 @@ So a project guard that forbids wins over a project guard that confirms, and bot
 
 ## The Guards section of the Settings window
 
-The developer sees and changes the guards of one project in the section "Guards" of the Settings window, without a hand edit of the file. The section shows the guards of the project of the selected workspace. A guard is never changed for all projects at once. The rules of the section are in [settings_guards.md](../agents_rules/user_interface/window/settings_guards.md).
+The developer sees and changes the guards of one project in the section "Guards" of the Settings window, without a hand edit of the file. The section shows the guards of the project of the selected workspace. A guard is never changed for all projects at once. See [Guards settings and controls](../symbio_spec/user_interface/settings_window.md#2-guards).
 
 - One list shows the project guards first, then the built-in guards, in the same way: the name, the action, the description, and the lines. A built-in guard also has the label "Hardcoded". Its description is the text of the third column of the table above, and its line is its regular expression.
 - A project guard has a button to edit and a button to remove. The button "Add a guard" opens the guard window. A built-in guard has a button to read, which opens the same window with every field read only, and a switch. A switch that is off adds the key of the guard to the list `disabled`. A switch that is on removes it.

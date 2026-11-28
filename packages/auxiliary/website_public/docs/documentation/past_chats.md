@@ -6,9 +6,8 @@ Find a previous coding agent chat and inspect its files, dates, references, work
 
 ## Find a chat
 
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/chats_header_and_sort.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/chats_list.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/past_chats_settings_section.md -->
+<!-- source: docs/symbio_spec/user_interface/past_chats.md -->
+<!-- source: docs/symbio_spec/behaviour/past_chats.md -->
 <!-- source: packages/apps/web_frontend/src/components/ChatsPanel.vue -->
 <!-- source: packages/apps/web_frontend/src/components/ChatsSortMenu.vue -->
 
@@ -18,11 +17,9 @@ Open **Past chats** in the sidebar and use its search and sort controls to find 
 
 ## Inspect chat details
 
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/chat_summary.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/information_cards/dates_line.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/information_cards/files_line.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/information_cards/references_line.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/information_cards/worktrees_line.md -->
+<!-- source: docs/symbio_spec/user_interface/past_chats.md -->
+<!-- source: docs/symbio_spec/behaviour/chat_information_cards.md -->
+<!-- source: docs/symbio_spec/user_interface/chat_information_cards.md -->
 <!-- source: packages/apps/web_frontend/src/components/ChatDatesLine.vue -->
 <!-- source: packages/apps/web_frontend/src/components/ChatFilesLine.vue -->
 <!-- source: packages/apps/web_frontend/src/components/ChatReferencesLine.vue -->
@@ -32,11 +29,9 @@ Select a dates, files, references, or worktrees line in a chat summary to open i
 
 ## Explore chat topics
 
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/dynamic_topics/clusters.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/dynamic_topics/display.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/dynamic_topics/extraction_methods.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/chats/dynamic_topics/settings_section.md -->
-<!-- source: docs/agents_rules/glossary/dynamic_topics.md -->
+<!-- source: docs/symbio_spec/user_interface/dynamic_topics.md -->
+<!-- source: docs/symbio_spec/behaviour/dynamic_topics.md -->
+<!-- source: docs/symbio_spec/glossary/dynamic_topics.md -->
 <!-- source: packages/apps/web_frontend/src/components/settings/SettingsDynamicTopicsSection.vue -->
 
 Use the dynamic topics controls in Settings to choose how topics are found and shown for past chats. Keyword extraction stays on this computer; language model extraction uses the installed coding agent.

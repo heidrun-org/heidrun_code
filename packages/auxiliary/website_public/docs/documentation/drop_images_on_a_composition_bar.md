@@ -6,15 +6,16 @@ Drop image files onto an open composition bar to add them to the pane that owns 
 
 ## Prepare the destination
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/composition_bar_drop.md -->
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/composition_bar.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
 <!-- source: packages/apps/web_frontend/src/components/CompositionBar.vue -->
 
 Open the composition bar in the pane that should receive the images. You can drop images there even when another pane has focus; the drop does not change focus.
 
 ## Drop the image files
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/composition_bar_drop.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
 
 1. Drag image files over the open composition bar. A colored layer over the bar shows where the drop is accepted.
 2. Release the drag while the layer is over the intended composition bar.

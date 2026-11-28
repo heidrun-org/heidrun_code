@@ -4,7 +4,7 @@
 - Last updated: 26 October 2026
 - Status: Maintained installation and development guide
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Window startup](../agents_rules/user_interface/window/window_state_and_start.md), [Data layer access](../agents_rules/data_layer_access.md)
+- Related rules: [Desktop startup](../symbio_spec/behaviour/desktop_startup.md), [Data layer access](data_layer_access.md)
 - Related issue: [issue 640](https://github.com/heidrun-org/heidrun/issues/640), [issue 772](https://github.com/heidrun-org/heidrun/issues/772)
 
 Use installed Heidrun Code for daily work, and Heidrun Code Development to test source changes. The applications can open the same repository. A development reload or restart affects Heidrun Code Development only.

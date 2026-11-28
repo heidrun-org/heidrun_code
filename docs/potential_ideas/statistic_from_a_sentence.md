@@ -4,7 +4,7 @@
 - Last updated: 15 October 2026
 - Status: Idea that nobody has decided to build yet, and that the developer judges far-fetched
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Glossary of Heidrun Code](../agents_rules/glossary/index.md)
+- Related rules: [Glossary of Heidrun Code](../symbio_spec/glossary/index.md)
 - Related issue: [issue 450](https://github.com/heidrun-org/heidrun/issues/450)
 
 Statistic from a sentence is an idea for Heidrun Code to let the developer describe a statistic in plain words, and to let a language model write the query and the view. This file keeps the content of the issue above, which is closed.

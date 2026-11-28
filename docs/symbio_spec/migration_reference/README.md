@@ -5,6 +5,6 @@
 - Status: Maintained overview for people
 - Related framing: [Symbiospec](../README.md)
 
-This folder preserves the glossary migration source passages, inventory, and review handoff. Use the [reference index](index.md) to find them. The [Glossary](../glossary/index.md) holds the resulting definitions. The [Proposals index](../proposals/index.md) lists questions that still need a decision.
+This folder preserves the Symbiospec migration evidence. Use the [reference index](index.md) to find the pinned inventories, source snapshots, and conversion records. The [retirement record](retirement.md) explains the final source coverage and current rule locations.
 
-Keep this folder until /docs/agents_rules is fully migrated. At that point, review which references still need to stay and update the affected links before removing any files. [Migration issue #1124](https://github.com/heidrun-org/heidrun_code/issues/1124)
+The [Symbiospec index](../index.md) leads to the maintained specification. The [Proposals index](../proposals/index.md) lists questions still awaiting a product decision.

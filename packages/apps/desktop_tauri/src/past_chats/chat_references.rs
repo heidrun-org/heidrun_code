@@ -7,7 +7,7 @@
 //!   with the package `data_layer_code_hosting`.
 //! - `chat_references_find` reads the SQLite file only and gives the stored rows of the numbers asked.
 //!
-//! The package reads GitHub only. A repository on GitLab keeps its own path: see `docs/agents_rules/data_layer_access.md`.
+//! The package reads GitHub only. A repository on GitLab keeps its own path: see `docs/architecture/data_layer_access.md`.
 
 use crate::application_log::{data_layer_call, github_points_details, no_details, row_count};
 use data_layer_code_hosting::{

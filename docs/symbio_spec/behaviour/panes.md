@@ -49,3 +49,11 @@ The Needs you sidebar section shows one card per Pane with a coding agent that i
 Hiding a Finished card or selecting its Pane acknowledges that completion and changes the displayed Pane status to Idle. Tab, Workspace, and application indicators then reflect the remaining Pane statuses. Acknowledgement itself leaves Herdr focus in place. A Finished status also becomes Idle when its configured delay expires, unless the delay is set to **Never** or a detected question is still present. The default is 15 minutes. Each completion has its own delay, so a previous completion or delay cannot replace a newer Working or Blocked status. [Finished status tests](../../../packages/apps/web_frontend/src/stores/session_finished_status.test.ts).
 
 The **Workspaces** list below the cards is controlled by `showWorkspacesInNeedsYou`, on by default. [Workspace list request](https://github.com/heidrun-org/heidrun/issues/417) · [Sidebar setting](../../../packages/apps/web_frontend/src/components/settings/SettingsSidebarsSection.vue).
+
+## 7. Copying terminal text
+
+Copy first writes the text displayed in the selection, so an immediate paste has the selected text. When Herdr can confirm the original text of those cells, the original replaces the first copy. Original text joins visual line wraps and preserves explicit line breaks. Copying does not estimate line breaks from the display width.
+
+The selection belongs to the currently visible terminal rows, including older output reached by scrolling. Heidrun Code checks that those rows match the rows Herdr sees. Herdr validates the content revision. Heidrun Code also checks that the returned text matches the selected text apart from spacing and line breaks.
+
+If output, scrolling, size, or selection changes while the original text is read, or if the selected cells cannot be verified, the clipboard keeps the initial displayed text. A different selection made during the operation stays selected. A newer copy keeps its clipboard result. [Original copy request](https://github.com/heidrun-org/heidrun/issues/803) · [Selection and context menu request](https://github.com/heidrun-org/heidrun/issues/805)

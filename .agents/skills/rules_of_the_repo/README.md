@@ -84,7 +84,6 @@ Selected rule skills are required only when the receiving rules list calls for t
 - [context_md_system](../context_md_system/README.md): agent-maintained folder notes.
 - [symbio_spec](../symbio_spec/README.md): product specification and its approval boundaries.
 - [jerome-typescript-javascript-style](../jerome-typescript-javascript-style/README.md): personal coding style, when adopted by the project.
-- [docs_folder_agents_rules_system](../docs_folder_agents_rules_system/README.md): **obsolete**, superseded by `symbio_spec`; retained for existing projects. New adoption should use `symbio_spec`. No automatic migration is implied.
 
 ## Instructions and references
 

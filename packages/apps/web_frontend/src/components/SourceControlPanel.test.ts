@@ -33,7 +33,7 @@ function makeStatus(): GitStatus {
     changed: 2,
     untracked: 0,
     files: [
-      { path: "docs/agents_rules/user_interface.md", status: "M." },
+      { path: "docs/symbio_spec/user_interface.md", status: "M." },
       { path: "CHANGELOG.md", status: ".M" },
     ],
     last_sha: null,
@@ -136,7 +136,7 @@ describe("SourceControlPanel", () => {
   it("shows the file name, the folder in grey, and the status letter, with no folder for a file at the root", () => {
     const files = mountPanel().findAll(".file");
     expect(files[0].get(".name").text()).toBe("user_interface.md");
-    expect(files[0].get(".folder").text()).toBe("docs/agents_rules");
+    expect(files[0].get(".folder").text()).toBe("docs/symbio_spec");
     expect(files[0].get(".letter").text()).toBe("M");
     expect(files[1].get(".name").text()).toBe("CHANGELOG.md");
     expect(files[1].find(".folder").exists()).toBe(false);
@@ -232,7 +232,7 @@ describe("SourceControlPanel", () => {
     await files[1].get('button[aria-label="Discard the changes"]').trigger("click");
     expect(discardFiles).toHaveBeenCalledWith(["CHANGELOG.md"]);
     await files[0].get('button[aria-label="Unstage the changes"]').trigger("click");
-    expect(unstageFiles).toHaveBeenCalledWith(["docs/agents_rules/user_interface.md"]);
+    expect(unstageFiles).toHaveBeenCalledWith(["docs/symbio_spec/user_interface.md"]);
   });
 
 	it('opens diffs from Changes and Staged Changes in new tabs (issue #1074)', async () => {
@@ -242,7 +242,7 @@ describe("SourceControlPanel", () => {
 		await files[0].get('.file-main').trigger('click');
 		expect(openDiffMock.mock.calls).toEqual([
 			['w1', '/work/heidrun/CHANGELOG.md'],
-			['w1', '/work/heidrun/docs/agents_rules/user_interface.md'],
+			['w1', '/work/heidrun/docs/symbio_spec/user_interface.md'],
 		]);
 	});
 
@@ -263,7 +263,7 @@ describe("SourceControlPanel", () => {
 
 			await staged.get('.file-main').trigger('contextmenu');
 			document.querySelector<HTMLButtonElement>('[role="menuitem"]')?.click();
-			expect(openDiffMock).toHaveBeenCalledWith('w1', '/work/heidrun/docs/agents_rules/user_interface.md');
+			expect(openDiffMock).toHaveBeenCalledWith('w1', '/work/heidrun/docs/symbio_spec/user_interface.md');
 
 			await changed.get('.file-main').trigger('contextmenu');
 			document.dispatchEvent(new KeyboardEvent('keydown', {

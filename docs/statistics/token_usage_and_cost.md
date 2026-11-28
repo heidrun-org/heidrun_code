@@ -4,7 +4,7 @@
 - Last updated: 8 November 2026
 - Status: Maintained description of the stored token usage and of the estimated cost
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Source "AI cost"](../agents_rules/user_interface/window/statistics_ai_cost.md), [Workspace selector](../agents_rules/user_interface/window/statistics_person_work_workspace.md), [Glossary of Heidrun Code: work of one person](../agents_rules/glossary/person_work.md)
+- Related rules: [AI cost](../symbio_spec/behaviour/statistics_data.md#3-ai-cost), [Workspace selection](../symbio_spec/behaviour/statistics_charts.md#2-work-of-one-person-workspace-selection), [Glossary of Heidrun Code: work of one person](../symbio_spec/glossary/person_work.md)
 - Related issue: [issue 616](https://github.com/heidrun-org/heidrun/issues/616), [issue 482](https://github.com/heidrun-org/heidrun/issues/482), [issue 559](https://github.com/heidrun-org/heidrun/issues/559)
 
 This file says how Heidrun Code stores the tokens that the coding agents used, how it turns them into an estimated cost in US dollars, and how to ask for them. The package [`data_layer_coding_agents`](../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/README.md) owns the tables. The command `usage` of [`heidrun_data`](../../submodules/heidrun_data/packages/apps/heidrun_data/README.md) and the source "AI cost" of the Statistics window read them. The general rules of the data layers are in [the_four_data_layers.md](the_four_data_layers.md).
@@ -161,7 +161,7 @@ Run a SQL example with `pnpm --silent data_layer:heidrun_data query --format tab
 
 ## The Statistics window
 
-The source "AI cost" of the tab "Work of one person" reads these tables ([statistics_ai_cost.md](../agents_rules/user_interface/window/statistics_ai_cost.md)).
+The source "AI cost" of the tab "Work of one person" reads these tables ([AI cost data rules](../symbio_spec/behaviour/statistics_data.md#3-ai-cost)).
 
 - It never opens a chat session file by itself. The first import of a workspace opens every chat session file of the workspace once, and it only starts when the developer clicks the button "Import the history". Until then the tab says that the history is not imported, and the chart does not hold the workspace.
 - A workspace that was imported is brought up to date each time that the tab reads it: the command `ai_cost_synchronize` calls the function `refresh_ai_cost`, with the scan cache next to the SQLite file. This opens only the files that changed.

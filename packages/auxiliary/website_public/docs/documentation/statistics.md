@@ -6,20 +6,20 @@ Open the Statistics window to review user activity, Git history, and estimated A
 
 ## Open Statistics
 
-<!-- source: docs/agents_rules/user_interface/window/statistics_window.md -->
+<!-- source: docs/symbio_spec/user_interface/statistics_window.md -->
+<!-- source: docs/symbio_spec/behaviour/statistics_data.md -->
 <!-- source: packages/apps/web_frontend/src/components/StatisticsModal.vue -->
 
 Open the **More** menu and choose **Statistics**. Select a tab in the window to view its data.
 
 ## Explore user activity
 
-<!-- source: docs/agents_rules/user_interface/window/statistics_user_activity.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_user_activity_stacked_bars.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_user_activity_vertical_axis.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_totals.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_remembered_selections.md -->
-<!-- source: docs/agents_rules/user_interface/window/abbreviated_times.md -->
-<!-- source: docs/agents_rules/glossary/user_activity.md -->
+<!-- source: docs/symbio_spec/user_interface/user_activity.md -->
+<!-- source: docs/symbio_spec/behaviour/user_activity.md -->
+<!-- source: docs/symbio_spec/user_interface/statistics_window.md -->
+<!-- source: docs/symbio_spec/behaviour/statistics_charts.md -->
+<!-- source: docs/symbio_spec/user_interface/desktop_window.md -->
+<!-- source: docs/symbio_spec/glossary/user_activity.md -->
 <!-- source: packages/apps/web_frontend/src/components/UserActivityTab.vue -->
 <!-- source: packages/apps/web_frontend/src/components/UserActivityHistogram.vue -->
 
@@ -29,14 +29,9 @@ Choose the time range and workspaces shown in the **User activity** tab. Read th
 
 ## Explore one person's work
 
-<!-- source: docs/agents_rules/user_interface/window/statistics_person_work.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_person_work_inputs.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_person_work_legend_filter.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_person_work_slots.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_person_work_workspace.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_git_history.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_ai_cost.md -->
-<!-- source: docs/agents_rules/user_interface/window/statistics_update_stages.md -->
+<!-- source: docs/symbio_spec/user_interface/statistics_window.md -->
+<!-- source: docs/symbio_spec/behaviour/statistics_charts.md -->
+<!-- source: docs/symbio_spec/behaviour/statistics_data.md -->
 <!-- source: packages/apps/web_frontend/src/components/StatisticsModal.vue -->
 
 In **Work of one person**, choose a person, source, time range, and workspace. Select chart legend entries to filter the chart; each chart keeps its own filter. Git history and AI cost are separate sources, and the values are summaries rather than direct measures of all work.

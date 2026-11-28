@@ -53,3 +53,7 @@ Command with `[` or `]` moves back or forward and still works in Zen Mode. Heidr
 ## 5. Needs you cards and Pane actions
 
 The right sidebar section puts **Needs you** above the cards and, when empty, above **No agent is blocked, no agent has finished, and no agent asks a question.** The sidebar button shows the card count in red when an agent is blocked. Click a card to show its Pane. The card also provides pin and hide buttons and, when choices are available for a Blocked agent, the choices for answering the agent. The **Workspaces** list sits below the cards when the setting [shows the list](../behaviour/panes.md#6-needs-you-and-pane-status). [Needs you appearance](../styling/sidebars_status_and_settings.md#1-sidebars) · [Needs you component](../../../packages/apps/web_frontend/src/components/ToHandlePanel.vue).
+
+## 6. Copying terminal text
+
+With text selected, use Command+C or **Copy** above the terminal. A right click keeps the selection available for **Copy** in the context menu. If there is no text to copy or the clipboard write fails, Heidrun Code asks the developer to select the text again and retry. See [terminal selection behaviour](../behaviour/panes.md#7-copying-terminal-text).
