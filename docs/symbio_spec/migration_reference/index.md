@@ -16,3 +16,4 @@ This index lists the migration reference material.
 - [user_interface_inventory/index.md](user_interface_inventory/index.md): the pinned source and passage maps for the User Interface migration.
 - [workspace_opening_conversion.md](workspace_opening_conversion.md): the five Workspace opening passages, their Symbiospec destinations, and their evidence.
 - [text_detection_conversion.md](text_detection_conversion.md): the 21 Text detection passages, their Symbiospec destinations, and their evidence.
+- [file_view_conversion.md](file_view_conversion.md): File view pane conversion record.

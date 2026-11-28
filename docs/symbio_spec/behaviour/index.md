@@ -11,3 +11,4 @@ This index lists the files and folders in this area.
 - [appearance_states.md](appearance_states.md): State changes from the styling source, with links to their visual treatments.
 - [text_detection.md](text_detection.md): Switch effects and saved choices, recognized Terminal references, and Information card timing.
 - [workspace_opening.md](workspace_opening.md): Folder selection, the first Tab and Pane, Git checkout requirements, refresh, and Workspace reuse.
+- [file_view_pane.md](file_view_pane.md): File view pane behaviour.

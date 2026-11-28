@@ -96,6 +96,8 @@ Related issues from the source, retained as evidence leads. [issue 885](https://
 
 ## 4. User interface of Heidrun Code: file view pane
 
+The [File view pane conversion record](../file_view_conversion.md) covers the four File view pane source sections.
+
 [workspaces_tabs_and_panes/file_view_pane.md](https://github.com/heidrun-org/heidrun_code/blob/de25f83b2e67e278ac3ac116216bd64f6a71edd7/docs/agents_rules/user_interface/workspaces_tabs_and_panes/file_view_pane.md).
 
 Related issues from the source, retained as evidence leads. [issue 714](https://github.com/heidrun-org/heidrun/issues/714) · [issue 784](https://github.com/heidrun-org/heidrun/issues/784) · [issue 886](https://github.com/heidrun-org/heidrun_code/issues/886) · [issue 897](https://github.com/heidrun-org/heidrun_code/issues/897) · [issue 898](https://github.com/heidrun-org/heidrun_code/issues/898) · [issue 925](https://github.com/heidrun-org/heidrun_code/issues/925) · [issue 928](https://github.com/heidrun-org/heidrun_code/issues/928)
