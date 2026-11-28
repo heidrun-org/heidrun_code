@@ -19,3 +19,6 @@ This index lists the files and folders in this area.
 - [sidebars.md](sidebars.md): Sidebar navigation, Workspace list, and Clipboard behaviour.
 - [tabs.md](tabs.md): Tab creation, switching, and closing.
 - [workspaces.md](workspaces.md): Workspace folder, order, and selection.
+- [code_hosting.md](code_hosting.md): Code hosting searches, requests, and merge behaviour.
+- [files.md](files.md): File explorer and Search in files behaviour.
+- [source_control.md](source_control.md): Source control sidebar section behaviour.
