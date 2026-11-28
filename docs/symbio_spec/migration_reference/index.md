@@ -28,3 +28,6 @@ This index lists the migration reference material.
 - [chat_cards_conversion.md](chat_cards_conversion.md): Chat Information cards conversion record.
 - [dynamic_topics_conversion.md](dynamic_topics_conversion.md): Dynamic topics conversion record.
 - [past_chats_conversion.md](past_chats_conversion.md): Past chats sidebar section conversion record.
+- [settings_conversion.md](settings_conversion.md): Settings conversion record.
+- [voice_conversion.md](voice_conversion.md): Voice conversion record.
+- [window_conversion.md](window_conversion.md): Window conversion record.

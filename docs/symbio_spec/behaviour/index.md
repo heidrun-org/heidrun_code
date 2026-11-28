@@ -25,3 +25,8 @@ This index lists the files and folders in this area.
 - [chat_information_cards.md](chat_information_cards.md): Chat Information card behaviour.
 - [dynamic_topics.md](dynamic_topics.md): Dynamic topics behaviour.
 - [past_chats.md](past_chats.md): Past chats sidebar section behaviour.
+- [desktop_startup.md](desktop_startup.md): Desktop startup and saved settings.
+- [git_branch_status.md](git_branch_status.md): Git branch status and synchronization.
+- [settings_controls.md](settings_controls.md): Guard settings and notification delivery.
+- [skill_search_and_installation.md](skill_search_and_installation.md): Skill search and installation.
+- [voice_input.md](voice_input.md): Desktop Voice input and word replacement.
