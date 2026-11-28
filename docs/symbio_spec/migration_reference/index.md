@@ -20,3 +20,6 @@ This index lists the migration reference material.
 - [composition_conversion.md](composition_conversion.md): Composition bar and Voice input conversion record.
 - [diff_pane_conversion.md](diff_pane_conversion.md): Diff pane conversion record.
 - [pane_controls_conversion.md](pane_controls_conversion.md): Pane controls conversion record.
+- [sidebar_conversion.md](sidebar_conversion.md): Sidebar conversion record.
+- [tabs_conversion.md](tabs_conversion.md): Tab conversion record.
+- [workspace_conversion.md](workspace_conversion.md): Workspace conversion record.
