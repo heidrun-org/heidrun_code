@@ -8,3 +8,4 @@
 This index lists the files and folders in this area.
 
 - [README.md](README.md): the overview of this area.
+- [appearance.md](appearance.md): Scope of desktop styling, shared mobile status, and renderer constraints.

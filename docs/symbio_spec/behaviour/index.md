@@ -8,3 +8,4 @@
 This index lists the files and folders in this area.
 
 - [README.md](README.md): the overview of this area.
+- [appearance_states.md](appearance_states.md): State changes from the styling source, with links to their visual treatments.
