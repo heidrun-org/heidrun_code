@@ -1,7 +1,7 @@
 # Sidebar sections
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Glossary definitions with individually recorded approvals
 - Related framing: [Glossary](README.md)
 - Related issue: [issue 1129](https://github.com/heidrun-org/heidrun_code/issues/1129)
@@ -10,15 +10,15 @@
 
 ### 0.1. Scope
 
-File explorer sidebar section and Source control sidebar section.
+Workspace Explorer and Source control sidebar section.
 
 ## 1. Definitions
 
-### 1.1. File explorer sidebar section
+### 1.1. Workspace Explorer
 
-The File explorer sidebar section shows the files and folders of the selected [Workspace](workspaces_tabs_and_panes.md#11-workspace) and lets you open files in a [File view pane](workspaces_tabs_and_panes.md#14-file-view-pane).
+Workspace Explorer is the sidebar section for the selected [Workspace](workspaces_tabs_and_panes.md#11-workspace). It contains **Tab Explorer** for open tabs and **File explorer** for the file tree.
 
-Approval: [decision 000007](../decisions/2026/11/decision-000007-file-explorer-sidebar-section.md).
+Approval: [decision 000013](../decisions/2026/11/decision-000013-workspace-explorer.md).
 
 ### 1.2. Source control sidebar section
 

@@ -1,4 +1,4 @@
-# File explorer and Search in files controls
+# Workspace Explorer and Search in files controls
 
 - Created: 28 November 2026
 - Last updated: 29 November 2026
@@ -10,9 +10,9 @@
 
 ### 0.1. Scope
 
-The [File explorer sidebar section](../glossary/sidebars.md#11-file-explorer-sidebar-section) is first in the [Left sidebar](../glossary/sidebars.md#21-left-sidebar), with a folder icon. The [Search in files sidebar section](../glossary/sidebars.md#28-search-in-files-sidebar-section) is second, with a magnifying glass icon. Neither icon has a count. See [Files behaviour](../behaviour/files.md) and the [files migration record](../migration_reference/files_conversion.md).
+The [Workspace Explorer](../glossary/sidebars.md#11-workspace-explorer) is first in the [Left sidebar](../glossary/sidebars.md#21-left-sidebar), with a folder icon. The sidebar button and its tooltip use the name **Workspace Explorer**. The [Search in files sidebar section](../glossary/sidebars.md#28-search-in-files-sidebar-section) is second, with a magnifying glass icon. Neither icon has a count. See [Files behaviour](../behaviour/files.md) and the [files migration record](../migration_reference/files_conversion.md).
 
-## 1. File explorer sidebar section
+## 1. Workspace Explorer
 
 ### 1.1. Header and options
 
@@ -41,9 +41,9 @@ Click a folder to select and fold or unfold it. Click a file to select and open 
 
 ### 1.4. Context menu
 
-Right-click a row to open its context menu at the pointer, within the application window. The File explorer sidebar section uses this menu for file and folder rows. Escape, clicking outside, or choosing an action closes the menu.
+Right-click a row to open its context menu at the pointer, within the application window. File explorer uses this menu for file and folder rows. Escape, clicking outside, or choosing an action closes the menu.
 
-The first group has **Copy absolute path** and **Copy relative path**. The second group has **Chat about this file**. The third group has **Reveal in Finder**, **Open with VS Code**, and [Open as workspace](workspace_opening.md#3-file-explorer-sidebar-section). A copy shows a short notification with the copied path.
+The first group has **Copy absolute path** and **Copy relative path**. The second group has **Chat about this file**. The third group has **Reveal in Finder**, **Open with VS Code**, and [Open as workspace](workspace_opening.md#3-file-explorer). A copy shows a short notification with the copied path.
 
 For an eligible file, a final group shows **Open GitHub permalink** and **Open GitHub headlink**, with **GitLab** in the labels for GitLab. A detached checkout leaves the headlink visible and disabled. See [context menu behaviour](../behaviour/files.md#15-context-menu-and-hosting-links).
 

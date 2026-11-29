@@ -1,4 +1,4 @@
-# File explorer and Search in files behaviour
+# Workspace Explorer and Search in files behaviour
 
 - Created: 28 November 2026
 - Last updated: 29 November 2026
@@ -10,13 +10,13 @@
 
 ### 0.1. Scope
 
-This page describes browsing, creating and opening files, and searching their contents. See [File explorer and Search in files controls](../user_interface/files.md) and the [files migration record](../migration_reference/files_conversion.md). The [File view pane](../glossary/workspaces_tabs_and_panes.md#14-file-view-pane) owns file rendering and editing.
+This page describes browsing, creating and opening files, and searching their contents. See [Workspace Explorer and Search in files controls](../user_interface/files.md) and the [files migration record](../migration_reference/files_conversion.md). The [File view pane](../glossary/workspaces_tabs_and_panes.md#14-file-view-pane) owns file rendering and editing.
 
-## 1. File explorer sidebar section
+## 1. Workspace Explorer
 
 ### 1.1. What the tree reads
 
-The [File explorer sidebar section](../glossary/sidebars.md#11-file-explorer-sidebar-section) starts at the selected Workspace folder, including when that folder is smaller than the Git repository. Within Git it lists tracked and untracked entries. **Ignored files** adds entries that Git ignores. Outside Git the tree reads the Workspace folder from disk. The internal `.git` directory never appears. An ignored folder appears once even when Git also reports an entry inside it. The folder's contents come from [a disk read](#14-folders-read-from-disk).
+The **File explorer** tree in [Workspace Explorer](../glossary/sidebars.md#11-workspace-explorer) starts at the selected Workspace folder, including when that folder is smaller than the Git repository. Within Git it lists tracked and untracked entries. **Ignored files** adds entries that Git ignores. Outside Git the tree reads the Workspace folder from disk. The internal `.git` directory never appears. An ignored folder appears once even when Git also reports an entry inside it. The folder's contents come from [a disk read](#14-folders-read-from-disk).
 
 The tree reloads after a Workspace change, a change to the Git counts for changed or untracked files, a change to **Ignored files**, or **Refresh**. Refresh also rereads submodules and open folders read from disk, preserving folds. Browsing an initialized submodule uses the submodule's own ignore rules. Browsing an uninitialized submodule leaves it empty and never initializes it. Folders and files within initialized submodules can be browsed and opened normally.
 
@@ -30,7 +30,7 @@ Clicking a file selects the row before opening the file in a new focused tab. If
 
 **New file** and **New folder** create empty entries in the selected folder, in the containing folder of the selected file, or at the Workspace root when no row is selected. Enter accepts a name, and Escape or leaving the name box cancels. Names cannot contain `/`. If the name already exists or creation fails, Heidrun Code shows an error and keeps the name box open. A successful creation selects the new row. A new file opens in a File view pane.
 
-The File explorer sidebar section offers no rename, move, delete, or edit action. Because Git omits empty folders, Heidrun Code remembers newly created empty folders for the session. Each tree read checks that the remembered folders still exist and removes entries for folders that have been removed. Folders whose contents are read from disk follow the rule below.
+File explorer offers no rename, move, delete, or edit action. Because Git omits empty folders, Heidrun Code remembers newly created empty folders for the session. Each tree read checks that the remembered folders still exist and removes entries for folders that have been removed. Folders whose contents are read from disk follow the rule below.
 
 ### 1.4. Folders read from disk
 

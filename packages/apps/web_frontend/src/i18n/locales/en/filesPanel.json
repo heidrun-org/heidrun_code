@@ -2,7 +2,7 @@
   "selectWorkspace": "Select a workspace.",
   "chooseWorkspaceFolder": "Choose the workspace folder.",
   "title": "File explorer",
-  "sidebarSection": "File explorer",
+  "sidebarSection": "Workspace Explorer",
   "tabExplorer": "Tab Explorer",
   "closeAllTabs": "Close All",
   "closeAllQuestion": "Close all tabs in this workspace except the active tab?",

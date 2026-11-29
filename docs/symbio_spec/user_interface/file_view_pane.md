@@ -1,7 +1,7 @@
 # File view pane controls
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -14,7 +14,7 @@ These controls open and use a [File view pane](../glossary/workspaces_tabs_and_p
 
 ## 1. Opening a file
 
-The File view pane opens when the developer selects a file or finishes creating one with **New file** in the [File explorer sidebar section](../glossary/sidebars.md#11-file-explorer-sidebar-section). **Open the file** on a file row in the [Source control sidebar section](../glossary/sidebars.md#12-source-control-sidebar-section) or in the [Diff pane](../glossary/workspaces_tabs_and_panes.md#15-diff-pane) menu also opens a File view pane. A result in the [Search in files sidebar section](../glossary/sidebars.md#28-search-in-files-sidebar-section) opens the file at the result line. A link to another file in Markdown Preview also opens a File view pane. See [opening files and Markdown links](../behaviour/file_view_pane.md#1-opening-files-and-following-markdown-links).
+The File view pane opens when the developer selects a file or finishes creating one with **New file** in the [File explorer section of Workspace Explorer](files.md#12-tree-rows). **Open the file** on a file row in the [Source control sidebar section](../glossary/sidebars.md#12-source-control-sidebar-section) or in the [Diff pane](../glossary/workspaces_tabs_and_panes.md#15-diff-pane) menu also opens a File view pane. A result in the [Search in files sidebar section](../glossary/sidebars.md#28-search-in-files-sidebar-section) opens the file at the result line. A link to another file in Markdown Preview also opens a File view pane. See [opening files and Markdown links](../behaviour/file_view_pane.md#1-opening-files-and-following-markdown-links).
 
 ### 1.1. Opening a project file by name
 

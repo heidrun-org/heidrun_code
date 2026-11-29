@@ -20,3 +20,4 @@ This index lists the decision records or folders available for this period.
 - [Decision 000010](decision-000010-diff-pane-highlights.md): diff_pane · Highlights within a line. History order 10.
 - [Decision 000011](decision-000011-tab-explorer.md): Tab Explorer controls. History order 11.
 - [Decision 000012](decision-000012-selectable-list-rows.md): Shared selectable list row appearance. History order 12.
+- [Decision 000013](decision-000013-workspace-explorer.md): Workspace Explorer name. History order 13.

@@ -1,7 +1,7 @@
 # User Interface index
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Project instructions](../../../AGENTS.md)
 
@@ -10,7 +10,7 @@ This index lists the files and folders in this area.
 - [README.md](README.md): the overview of this area.
 - [text_detection.md](text_detection.md): Settings switches, Terminal reference Information cards, and Input image previews.
 - [web_styling_layout.md](web_styling_layout.md): Placement and visible cues from the web styling migration.
-- [workspace_opening.md](workspace_opening.md): The Workspace status bar section menu, Git worktree and submodule lists, and the File explorer sidebar section action.
+- [workspace_opening.md](workspace_opening.md): The Workspace status bar section menu, Git worktree and submodule lists, and the File explorer context menu action.
 - [file_view_pane.md](file_view_pane.md): File view pane controls.
 - [composition_bar.md](composition_bar.md): Composition bar and Voice input controls.
 - [diff_pane.md](diff_pane.md): Diff pane controls.
@@ -20,7 +20,7 @@ This index lists the files and folders in this area.
 - [tabs.md](tabs.md): Tab bar and new Tab controls.
 - [workspaces.md](workspaces.md): Workspace selection and controls.
 - [code_hosting.md](code_hosting.md): Code hosting sidebar section and merge controls.
-- [files.md](files.md): File explorer and Search in files controls.
+- [files.md](files.md): Workspace Explorer and Search in files controls.
 - [source_control.md](source_control.md): Source control sidebar section controls.
 - [chat_information_cards.md](chat_information_cards.md): Chat Information cards.
 - [dynamic_topics.md](dynamic_topics.md): Dynamic topics controls.

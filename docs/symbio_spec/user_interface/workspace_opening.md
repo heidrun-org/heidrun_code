@@ -1,7 +1,7 @@
 # Workspace opening controls
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1145](https://github.com/heidrun-org/heidrun_code/issues/1145)
@@ -30,6 +30,6 @@ Both lists open in a centered window titled with the name of the menu action. Th
 - A Git submodule row shows the name and the path relative to the selected repository. A submodule without a checkout has a disabled opening action and an explanation that the submodule must be initialized first.
 - Rows show folder creation time and latest commit time when available. An available row has a **Copy folder path** button in its top right corner. A check mark confirms a successful copy for two seconds.
 
-## 3. File explorer sidebar section
+## 3. File explorer
 
-The context menu of a row in the [File explorer sidebar section](../glossary/sidebars.md#11-file-explorer-sidebar-section) shows **Open as workspace** immediately after **Open with VS Code**. The command is enabled for a folder and stays visible and disabled for a file. See [opening the folder from the File explorer sidebar section](../behaviour/workspace_opening.md#3-opening-from-the-file-explorer-sidebar-section).
+The context menu of a row in the [File explorer section of Workspace Explorer](files.md#12-tree-rows) shows **Open as workspace** immediately after **Open with VS Code**. The command is enabled for a folder and stays visible and disabled for a file. See [opening the folder from File explorer](../behaviour/workspace_opening.md#3-opening-from-file-explorer).

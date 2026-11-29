@@ -1,7 +1,7 @@
 # Sidebar sections source material
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred source material
 - Related framing: [Glossary migration sources](README.md)
 - Related issue: [issue 1135](https://github.com/heidrun-org/heidrun_code/issues/1135)
@@ -91,7 +91,7 @@ The sidebar section of the left sidebar that shows what lives on GitHub or on Gi
 
 ### Source line 46
 
-- Glossary entry: [File explorer sidebar section](../../glossary/sidebars.md#11-file-explorer-sidebar-section).
+- Glossary entry: [File explorer sidebar section](../../glossary/sidebars.md#11-workspace-explorer).
 - Proposed destinations: Glossary, User Interface, Behaviour.
 - Inventory notes: Check the Git repository wording against the rule that reads from disk.
 
