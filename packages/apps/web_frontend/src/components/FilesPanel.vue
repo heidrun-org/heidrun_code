@@ -639,7 +639,7 @@ function letterClass(letter: string): string {
         >
           <button
             type="button"
-            class="tab-explorer-tab d-flex align-items-center text-start"
+            class="tab-explorer-tab list-action d-flex align-items-center text-start"
             :aria-current="tab.tab_id === state.selectedTabId ? 'true' : undefined"
             :title="tabLabel(tab.tab_id)"
             @click="selectTab(tab.tab_id)"
@@ -825,6 +825,7 @@ function letterClass(letter: string): string {
 .section-toggle, .tab-explorer-tab { flex: 1; min-width: 0; align-self: stretch; color: inherit; border: 0; background: transparent; }
 .section-toggle { padding: 0 0 0 8px; gap: 6px; }
 .tab-explorer-tab { padding: 0; }
+.tab-explorer-tab:hover:not(:disabled) { background: transparent; }
 .tab-explorer-row { padding-left: 30px; }
 .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .files-panel :deep(.icon-button) { height: 22px; padding: 0 5px; color: var(--muted); border: none; }
