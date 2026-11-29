@@ -16,11 +16,11 @@ vi.mock("../lib/refs", async (importOriginal) => {
 
 import CodeHostingPanel from "./CodeHostingPanel.vue";
 import { refContext } from "../lib/refs";
-import { codeHosting, CODE_HOSTING_LIMIT } from "../stores/code_hosting";
+import { codeHosting } from '../stores/code_hosting';
 import { git, type GitStatus } from "../stores/git";
 import { state } from "../stores/session";
 import { savedSearchModal } from "../stores/saved_search_modal";
-import { settings } from "../stores/settings";
+import { CODE_HOSTING_LIST_DEFAULT_LIMIT, settings } from '../stores/settings';
 
 function makeStatus(): GitStatus {
   return {
@@ -108,6 +108,7 @@ beforeEach(() => {
   codeHosting.folded.issues = false;
   codeHosting.folded.requests = false;
   codeHosting.search = { issues: "", requests: "" };
+  settings.codeHostingListLimit = CODE_HOSTING_LIST_DEFAULT_LIMIT;
   settings.codeHostingSavedSearches = { issues: [], requests: [] };
   settings.codeHostingWorkspaceSavedSearches = {};
   savedSearchModal.open = false;
@@ -510,19 +511,42 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(wrapper.findAll(".empty").map((text) => text.text())).toEqual(["No open issue.", "No open pull request."]);
   });
 
-  it("warns that a list may hold more items when it reaches the limit", async () => {
-    vi.mocked(refContext).mockResolvedValue(contextOf("github"));
-    const many = Array.from({ length: CODE_HOSTING_LIMIT }, (_, index) => ({
-      number: index + 1,
-      title: `Issue ${index + 1}`,
-      url: `https://github.com/o/r/issues/${index + 1}`,
-    }));
-    vi.mocked(invoke).mockImplementation(async (_command, payload) =>
-      JSON.stringify((payload as { args: string[] }).args[0] === "issue" ? many : []),
-    );
-    const wrapper = await mountPanel();
-    expect(wrapper.text()).toContain("The list is too long: only the first 30 are shown.");
-  });
+	it('shows the limit used for the displayed rows until the list is loaded again', async () => {
+		vi.mocked(refContext).mockResolvedValue(contextOf('github'));
+		settings.codeHostingListLimit = 50;
+		const issues = Array.from({
+			length: 50,
+		}, (_, index) => ({
+			number: index + 1,
+			title: `Issue ${index + 1}`,
+			url: `https://github.com/o/r/issues/${index + 1}`,
+		}));
+		vi.mocked(invoke).mockImplementation(async (command, payload) => {
+			const { args } = payload as { args: string[] };
+			const limit = Number(args[args.indexOf('--limit') + 1]);
+			const output = JSON.stringify(args[0] === 'issue' ? issues.slice(0, limit) : []);
+			if (command === 'forge_cli_cached_with_source') {
+				return {
+					output,
+					failure: null,
+					keptAt: null,
+				};
+			}
+			return output;
+		});
+		const wrapper = await mountPanel();
+		expect(wrapper.findAll('.item')).toHaveLength(50);
+		expect(wrapper.text()).toContain('The list is too long: only the first 50 are shown.');
+
+		settings.codeHostingListLimit = 20;
+		await flushPromises();
+		expect(wrapper.text()).toContain('The list is too long: only the first 50 are shown.');
+		await wrapper.get('button[aria-label="Refresh"]').trigger('click');
+		await flushPromises();
+
+		expect(wrapper.findAll('.item')).toHaveLength(20);
+		expect(wrapper.text()).toContain('The list is too long: only the first 20 are shown.');
+	});
 });
 
 describe("CodeHostingPanel on GitLab", () => {

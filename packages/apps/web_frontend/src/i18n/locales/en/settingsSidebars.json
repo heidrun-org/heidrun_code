@@ -3,5 +3,6 @@
   "pastChatsTitle": "Past chats",
   "sourceControlTitle": "Source control",
   "codeHostingTitle": "Code hosting",
+  "codeHostingListLimit": "Maximum results per list",
   "mergePermanentBranches": "Permanent branches, never deleted by a merge"
 }

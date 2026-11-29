@@ -4,7 +4,7 @@
 - Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
-- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183)
+- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183), [issue 1189](https://github.com/heidrun-org/heidrun_code/issues/1189)
 
 ## 0. Introduction
 
@@ -18,7 +18,7 @@ The sidebar icon shows the GitHub or GitLab logo when the remote address identif
 
 **Issues** is above **Pull requests** on GitHub or **Merge requests** on GitLab. Each list header has a folding arrow, title, a smaller circled question mark, and an item count. Clicking the header, including empty space or the count, folds or unfolds that list. The arrow and title share a button for keyboard use. The separate question mark stays visible when folded. An unfolded list shows the search line, any saved searches, a separator, then the results. Folding hides these together.
 
-When a list reaches 30 items, a line below the list says there may be more. A search shows **Loading…** below its own search line. Each list shows its own empty, error, or outdated results notice. Empty default results say **No open issue.**, **No open pull request.**, or **No open merge request.** A filtered list without results says that no issue, pull request, or merge request matches the search. A failed refresh that reuses old results shows the error and a line giving the age and time of the results above the rows. See [list and refresh behaviour](../behaviour/code_hosting.md#1-lists-and-refresh).
+When a list reaches the result limit used to load the list, a line below the list shows that limit. A search shows **Loading…** below its own search line. Each list shows its own empty, error, or outdated results notice. Empty default results say **No open issue.**, **No open pull request.**, or **No open merge request.** A filtered list without results says that no issue, pull request, or merge request matches the search. A failed refresh that reuses old results shows the error and a line giving the age and time of the results above the rows. See [list and refresh behaviour](../behaviour/code_hosting.md#1-lists-and-refresh).
 
 ## 2. Rows and Information cards
 
@@ -65,3 +65,7 @@ The Merge window loads the current request state. It shows the source and target
 On GitHub, the window lists the allowed methods in this order. **Create a merge commit**, **Squash and merge**, **Rebase and merge**. On GitLab, the project method appears as text and the window has a **Squash the commits** checkbox. The **Delete the source branch {branch} after the merge** checkbox reflects the repository or request settings and [permanent branch rules](../behaviour/code_hosting.md#53-permanent-branches).
 
 The confirmation button names the request, for example **Merge #12**. **Cancel**, Escape, or a click outside dismisses the window unless the merge is running. Selecting Merge in the Merge bar only opens the window. The confirmation button starts the merge.
+
+## 5. Settings
+
+In **Settings**, open **Sidebars** and find **Code hosting**. **Maximum results per list** is a number field above **Permanent branches, never deleted by a merge**. The question mark explains the [result limit](../behaviour/code_hosting.md#1-lists-and-refresh).

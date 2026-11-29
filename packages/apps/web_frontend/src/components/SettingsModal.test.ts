@@ -71,6 +71,28 @@ describe("SettingsModal: section Sidebars (issues #442 and #556)", () => {
     wrapper.unmount();
   });
 
+	it('saves the Code hosting list limit and restores it on the next application startup', async () => {
+		localStorage.setItem('heidrun.settings', JSON.stringify({
+			ownedAgentsConfigured: true,
+		}));
+		const { settingsModal } = await import('../stores/settings');
+		settingsModal.section = 'sidebars';
+		const wrapper = await mountSettings();
+		const field = wrapper.get<HTMLInputElement>('#code-hosting-list-limit');
+		expect(wrapper.get('label[for="code-hosting-list-limit"]').text()).toBe('Maximum results per list');
+		expect(field.element.value).toBe('30');
+		await field.setValue('50');
+		for (const invalid of ['', '0', '101', '50.5']) {
+			await field.setValue(invalid);
+			expect(field.element.value).toBe('50');
+		}
+		wrapper.unmount();
+
+		vi.resetModules();
+		const { settings } = await import('../stores/settings');
+		expect(settings.codeHostingListLimit).toBe(50);
+	});
+
   it("opens the section Guards when the confirmation window asks for the section by its identifier guards (issue #596)", async () => {
     const { openSettings, settingsModal } = await import("../stores/settings");
     openSettings("guards");

@@ -27,12 +27,7 @@ import {
 } from "../lib/code_hosting_search";
 import { refContext, type Forge, type RefContext } from "../lib/refs";
 import type { ChatReferenceLabel } from "./chat_references";
-
-/**
- * The most items that one list reads from GitHub or GitLab. A list that reaches it may hold more items. The sidebar
- * section shows about 30 rows, and a smaller list takes fewer points of the GitHub rate limit (issue #910).
- */
-export const CODE_HOSTING_LIMIT = 30;
+import { CODE_HOSTING_LIST_DEFAULT_LIMIT, settings } from './settings';
 
 /** The two lists of the Code hosting sidebar section: the issues, and the pull requests or merge requests. */
 export type CodeHostingGroup = "issues" | "requests";
@@ -90,6 +85,11 @@ export const codeHosting = reactive({
   status: "idle" as CodeHostingStatus,
   /** What each list shows. */
   listStatus: { issues: "idle", requests: "idle" } as Record<CodeHostingGroup, CodeHostingListStatus>,
+  /** The maximum number of results requested for the rows currently shown in each list. */
+  loadedListLimit: {
+    issues: CODE_HOSTING_LIST_DEFAULT_LIMIT,
+    requests: CODE_HOSTING_LIST_DEFAULT_LIMIT,
+  } satisfies Record<CodeHostingGroup, number>,
   /** The first line of the failure of `gh` or `glab` for the remote address, or an empty text. */
   error: "",
   /** The first line of the failure of `gh` or `glab` for each list, or an empty text. */
@@ -297,6 +297,7 @@ async function runForge(
  * @param group - the list to read
  * @param isRefresh - true to ask GitHub again even when a fresh answer is kept
  * @param search - the search of this list, or an empty text for no search
+ * @param limit - the maximum number of results to fetch for the list
  * @param keptFailures - receives each kept answer that replaced a failure
  * @returns the items of the list
  */
@@ -305,13 +306,14 @@ async function readGithubList(
   group: CodeHostingGroup,
   isRefresh: boolean,
   search: string,
+  limit: number,
   keptFailures: KeptAfterFailure[],
 ): Promise<CodeHostingItem[]> {
   const common = [
     "--state",
     githubState(search),
     "--limit",
-    String(CODE_HOSTING_LIMIT),
+    String(limit),
     ...githubSearchArguments(search),
     "--json",
   ];
@@ -406,6 +408,7 @@ export async function codeHostingSearchUrl(folder: string, group: CodeHostingGro
  * @param isRefresh - true to ask GitLab again even when a fresh answer is kept
  * @param path - the part of the address after the project: "issues" or "merge_requests"
  * @param translation - the filters of the search for this list
+ * @param limit - the maximum number of results to fetch for the list
  * @param keptFailures - receives each kept answer that replaced a failure
  * @returns the items, none when the search leaves nothing in this list
  */
@@ -414,12 +417,13 @@ async function readGitlabList(
   isRefresh: boolean,
   path: "issues" | "merge_requests",
   translation: GitlabTranslation,
+  limit: number,
   keptFailures: KeptAfterFailure[],
 ): Promise<CodeHostingItem[]> {
   if (translation.kind !== "filters") {
     return [];
   }
-  const parameters = [...translation.parameters, `per_page=${CODE_HOSTING_LIMIT}`];
+  const parameters = [...translation.parameters, `per_page=${limit}`];
   if (path === "issues") {
     parameters.push("with_labels_details=true");
   }
@@ -435,6 +439,7 @@ async function readGitlabList(
  * @param group - the list to read
  * @param isRefresh - true to ask GitLab again even when a fresh answer is kept
  * @param search - the search of this list, or an empty text for no search
+ * @param limit - the maximum number of results to fetch for the list
  * @param keptFailures - receives each kept answer that replaced a failure
  * @returns the items of the list
  */
@@ -443,6 +448,7 @@ async function readGitlabGroup(
   group: CodeHostingGroup,
   isRefresh: boolean,
   search: string,
+  limit: number,
   keptFailures: KeptAfterFailure[],
 ): Promise<CodeHostingItem[]> {
   // A first translation with a made-up login finds a word that GitLab cannot do before `glab` is asked for the login.
@@ -453,7 +459,7 @@ async function readGitlabGroup(
   const login = usesCurrentUser(search) ? await readGitlabLogin(folder, isRefresh, keptFailures) : null;
   const translation = translateForGitlab(group, search, login);
   const path = group === "issues" ? "issues" : "merge_requests";
-  return readGitlabList(folder, isRefresh, path, translation, keptFailures);
+  return readGitlabList(folder, isRefresh, path, translation, limit, keptFailures);
 }
 
 /**
@@ -546,16 +552,18 @@ async function loadCodeHostingList(folder: string, group: CodeHostingGroup, isRe
   codeHosting.listStatus[group] = "loading";
   try {
     const search = codeHosting.search[group];
+    const limit = settings.codeHostingListLimit;
     const keptFailures: KeptAfterFailure[] = [];
     const items =
       forge === "github"
-        ? await readGithubList(folder, group, isRefresh, search, keptFailures)
-        : await readGitlabGroup(folder, group, isRefresh, search, keptFailures);
+        ? await readGithubList(folder, group, isRefresh, search, limit, keptFailures)
+        : await readGitlabGroup(folder, group, isRefresh, search, limit, keptFailures);
     const notice = keptFailures.length === 0 ? "" : await keptAfterFailureNotice(folder, forge, keptFailures);
     if (thisLoad !== lastListLoad[group]) {
       return;
     }
     codeHosting[group] = items;
+    codeHosting.loadedListLimit[group] = limit;
     codeHosting.listNotice[group] = notice;
     codeHosting.listStatus[group] = "ready";
   } catch (failure) {

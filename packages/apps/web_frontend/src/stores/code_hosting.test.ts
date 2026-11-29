@@ -9,6 +9,7 @@ vi.mock("../lib/refs", async (importOriginal) => {
 });
 
 import { refContext } from "../lib/refs";
+import { CODE_HOSTING_LIST_DEFAULT_LIMIT, settings } from './settings';
 import {
   codeHosting,
   codeHostingGroupTitle,
@@ -42,6 +43,7 @@ function itemOf(number: number, title: string, url: string): CodeHostingItem {
 beforeEach(() => {
   vi.mocked(invoke).mockReset();
   vi.mocked(refContext).mockReset();
+  settings.codeHostingListLimit = CODE_HOSTING_LIST_DEFAULT_LIMIT;
   codeHosting.issues = [];
   codeHosting.requests = [];
   codeHosting.forge = null;
@@ -409,14 +411,15 @@ describe("searchCodeHosting on GitHub", () => {
     ]);
   });
 
-  it("keeps the search of each list when the lists load again, for a refresh or for another repository", async () => {
+  it('keeps both searches and uses the saved limit for each list on refresh', async () => {
     await searchCodeHosting("/work/heidrun", "issues", "label:bug");
     await searchCodeHosting("/work/heidrun", "requests", "review-requested:@me");
     vi.mocked(invoke).mockClear();
+    settings.codeHostingListLimit = 50;
     await loadCodeHosting("/work/other", true);
     expect(forgeCalls().map((call) => call.args.slice(0, 8))).toEqual([
-      ["issue", "list", "--state", "open", "--limit", "30", "--search", "label:bug"],
-      ["pr", "list", "--state", "open", "--limit", "30", "--search", "review-requested:@me"],
+      ['issue', 'list', '--state', 'open', '--limit', '50', '--search', 'label:bug'],
+      ['pr', 'list', '--state', 'open', '--limit', '50', '--search', 'review-requested:@me'],
     ]);
   });
 
@@ -559,13 +562,14 @@ describe("searchCodeHosting on GitLab", () => {
 
   it("translates the search into the filters of GitLab, for the list of issues only", async () => {
     await answerGitlab();
+    settings.codeHostingListLimit = 50;
     await searchCodeHosting("/work/app", "issues", "label:bug -author:eric");
     expect(forgeCalls()).toEqual([
       {
         tool: "glab",
         args: [
           "api",
-          "projects/:fullpath/issues?state=opened&not%5Bauthor_username%5D=eric&labels=bug&per_page=30&with_labels_details=true",
+          'projects/:fullpath/issues?state=opened&not%5Bauthor_username%5D=eric&labels=bug&per_page=50&with_labels_details=true',
         ],
       },
     ]);
@@ -574,9 +578,13 @@ describe("searchCodeHosting on GitLab", () => {
 
   it("translates the search into the filters of GitLab, for the list of merge requests only", async () => {
     await answerGitlab();
+    settings.codeHostingListLimit = 50;
     await searchCodeHosting("/work/app", "requests", "label:bug");
     expect(forgeCalls()).toEqual([
-      { tool: "glab", args: ["api", "projects/:fullpath/merge_requests?state=opened&labels=bug&per_page=30"] },
+      {
+        tool: 'glab',
+        args: ['api', 'projects/:fullpath/merge_requests?state=opened&labels=bug&per_page=50'],
+      },
     ]);
   });
 

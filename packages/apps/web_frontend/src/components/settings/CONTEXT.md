@@ -15,7 +15,7 @@ The content of each section of the Settings window. The Settings window itself i
 - `SettingsConfirmationsSection.vue`: closing and deletion confirmations, and `filesOutsideWorkspace` (Ask, Open in Heidrun Code, Open in the default app, Never open).
 - `SettingsGuardsSection.vue`: project and built-in guards, edited through `../../stores/guard_window.ts` and `../../stores/project.ts`.
 - `SettingsNotificationsSection.vue`: notification types, sound selection and testing, and `showStatusItem`. See [the rules](../../../../../../docs/symbio_spec/user_interface/settings_window.md).
-- `SettingsSidebarsSection.vue`: one heading for each sidebar section: "Needs you", "Past chats", "Source control", and "Code hosting" (the permanent branches of the merge, `mergePermanentBranches`, issue #570).
+- `SettingsSidebarsSection.vue`: one heading each for "Needs you", "Past chats", "Source control", and "Code hosting". See [Code hosting settings](../../../../../../docs/symbio_spec/user_interface/code_hosting.md#5-settings).
 - `SettingsDynamicTopicsSection.vue`: the switches `dynamicTopics` and `clusteredDynamicTopics`, the extraction method, and the button "Rebuild the clusters".
 - `SettingsMobileAccessSection.vue`: the mobile access switch, the switch `mobileTerminalTyping`, the QR code, and the paired devices.
 - `SettingsVoiceInputSection.vue`: the switch `voiceInput`, the language, the Whisper model with the state of its download, and the word replacement list.

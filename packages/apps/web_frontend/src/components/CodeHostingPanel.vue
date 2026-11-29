@@ -33,7 +33,6 @@ import { currentGit } from "../stores/git";
 import { selectedWorkspace, state } from "../stores/session";
 import {
   CODE_HOSTING_GROUPS,
-  CODE_HOSTING_LIMIT,
   codeHosting,
   codeHostingGroupTitle,
   codeHostingSearchUrl,
@@ -532,8 +531,12 @@ watch(
                 </li>
               </ul>
               <div v-else class="muted empty">{{ emptyText(section.group) }}</div>
-              <div v-if="section.rows.length >= CODE_HOSTING_LIMIT && codeHosting.listStatus[section.group] === 'ready'" class="muted empty">
-                {{ t("codeHostingPanel.truncated", { limit: CODE_HOSTING_LIMIT }) }}
+              <div
+                v-if="codeHosting.listStatus[section.group] === 'ready'
+                  && section.rows.length >= codeHosting.loadedListLimit[section.group]"
+                class="muted empty"
+              >
+                {{ t("codeHostingPanel.truncated", { limit: codeHosting.loadedListLimit[section.group] }) }}
               </div>
             </template>
           </section>
