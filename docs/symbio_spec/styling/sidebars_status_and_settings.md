@@ -1,7 +1,7 @@
 # Sidebar, Status bar, and Settings appearance
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Styling](README.md)
 - Related issue: [issue 1140](https://github.com/heidrun-org/heidrun_code/issues/1140)
@@ -20,7 +20,7 @@ Sidebar section titles use semibold text and ordinary capitalization. The Past c
 
 - **Past chats.** Rows have edge-to-edge separators and the same 14 pixel horizontal insets as the selector. Rows use the soft list hover appearance. Pressing a list row keeps that appearance. The files line and its buttons use a stronger background on hover within a row. The files line background follows the summary text width. Dynamic topic controls use the small button and shared selected appearance. Topic labels use the topic badge colors and invert the selected label. The Extraction method Information card uses medium-weight titles and muted text.
 - **Code hosting.** Rows have square corners and subtle separators. A row uses its active background on hover, while waiting for the Information card, and while the card is open. The card’s labels use compact pill shapes. The Past chats references line uses green for open, purple for merged or a closed issue, and red for a closed pull request, with readable light text. [Shared contrast rules](shared_appearance.md#2-contrast) apply.
-- **File explorer.** File and folder icons are grey. Ignored items and items inside ignored folders use muted text. Tracked and new files use the normal appearance. Hover has a visibly different background from the sidebar in both appearances. The selected row has its own background and a blue boundary.
+- **File explorer.** File and folder icons are grey. Ignored items and items inside ignored folders use muted text. Tracked and new files use the normal appearance. File explorer and Tab Explorer follow the [shared selectable list row appearance](shared_appearance.md#6-selectable-list-rows).
 - **Needs you.** The selected Workspace row uses the selected appearance. The row highlights have square corners and the rows touch each other and the list edges. The title and status dot align to the message text at the 14 pixel left inset.
 
 The [styling migration inventory](../migration_reference/web_styling_migration_inventory.md) records which tests check the associated classes, states, or dimensions and which details need separate visual verification.
