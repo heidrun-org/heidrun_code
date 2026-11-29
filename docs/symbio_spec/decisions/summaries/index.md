@@ -1,7 +1,7 @@
 # Decision summaries index
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Project instructions](../../../../AGENTS.md)
 
@@ -9,3 +9,4 @@ This index lists the files and folders in this area.
 
 - [README.md](README.md): the overview of this area.
 - [glossary_migration.md](glossary_migration.md): the decisions from the first glossary migration review.
+- [diff_pane.md](diff_pane.md): decisions about the Diff pane.

@@ -1,7 +1,7 @@
 # Decisions in November 2026 index
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Decisions](../../README.md)
 
@@ -17,3 +17,4 @@ This index lists the decision records or folders available for this period.
 - [Decision 000007](decision-000007-file-explorer-sidebar-section.md): File explorer sidebar section. History order 7.
 - [Decision 000008](decision-000008-source-control-sidebar-section.md): Source control sidebar section. History order 8.
 - [Decision 000009](decision-000009-macro-terms.md): Macro, User macro, and Project macro. History order 9.
+- [Decision 000010](decision-000010-diff-pane-highlights.md): diff_pane · Highlights within a line. History order 10.
