@@ -1,7 +1,7 @@
 # Workspace opening behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1145](https://github.com/heidrun-org/heidrun_code/issues/1145)
@@ -28,6 +28,6 @@ Selecting an available list entry selects the existing Workspace for the same fo
 
 Heidrun Code reads the list each time the action is chosen. If the first read finishes within half a second, the window opens with the result. If the read takes longer, the window opens after half a second and shows the loading state until the read finishes. During a refresh, any existing rows stay visible until the updated list is ready.
 
-## 3. Opening from the File explorer sidebar section
+## 3. Opening from File explorer
 
 **Open as workspace** opens and selects a Workspace for the folder whose context menu the developer opened, including when the folder is a Git worktree. A file row cannot open a Workspace. See the original [File explorer sidebar section request](https://github.com/heidrun-org/heidrun_code/issues/1131).

@@ -2,7 +2,7 @@
   "selectWorkspace": "Sélectionne un workspace.",
   "chooseWorkspaceFolder": "Choisissez le dossier de l’espace de travail.",
   "title": "Explorateur de fichiers",
-  "sidebarSection": "Explorateur de fichiers",
+  "sidebarSection": "Explorateur d’espace de travail",
   "tabExplorer": "Explorateur d’onglets",
   "closeAllTabs": "Tout fermer",
   "closeAllQuestion": "Fermer tous les onglets de cet espace de travail sauf l’onglet actif ?",

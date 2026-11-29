@@ -11,8 +11,8 @@ This index lists the decision years and maintained topic summaries.
 - [summaries/](summaries/index.md): Topic summaries that point to original decision records.
 - [2026/](2026/index.md): original decisions recorded in 2026.
 
-- Greatest allocated decision number: 000012
-- Greatest allocated history order: 12
+- Greatest allocated decision number: 000013
+- Greatest allocated history order: 13
 
 ## Decision topics
 
@@ -22,3 +22,4 @@ This index lists the decision years and maintained topic summaries.
 | diff_pane | [Summary](summaries/diff_pane.md) | [Decision 000010](2026/11/decision-000010-diff-pane-highlights.md) | 10 | Current |
 | Tab Explorer | [Summary](summaries/tab_explorer.md) | [Decision 000011](2026/11/decision-000011-tab-explorer.md) | 11 | Current |
 | Selectable list rows | [Summary](summaries/selectable_list_rows.md) | [Decision 000012](2026/11/decision-000012-selectable-list-rows.md) | 12 | Current |
+| Workspace Explorer | [Summary](summaries/workspace_explorer.md) | [Decision 000013](2026/11/decision-000013-workspace-explorer.md) | 13 | Current |

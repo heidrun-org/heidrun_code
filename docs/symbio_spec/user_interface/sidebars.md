@@ -1,7 +1,7 @@
 # Sidebar controls, Needs you, and Clipboard
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155)
@@ -18,7 +18,7 @@ Each sidebar shows one [Sidebar section](../glossary/sidebars.md#23-sidebar-sect
 
 | Sidebar | Sections in order from top to bottom |
 | --- | --- |
-| Left sidebar | File explorer, Search in files, Launchers, Source control, Code hosting |
+| Left sidebar | Workspace Explorer, Search in files, Launchers, Source control, Code hosting |
 | Right sidebar | Needs you, Clipboard, Past chats, User activity |
 
 The left side uses a folder, magnifying glass, play button, Git logo, and hosting service logo. Code hosting uses the GitHub or GitLab logo when known and a cloud while the hosting service is unknown. The right side uses a bell, note, chat bubble, and stopwatch.
