@@ -48,6 +48,12 @@ document.documentElement.style.setProperty("--font-size", `${FONT_DEFAULT}px`);
 /** The longest desktop voice recording, in whole minutes. */
 export const VOICE_RECORDING_MAX_MINUTES = 15;
 
+/** The default number of results fetched for each Code hosting list. */
+export const CODE_HOSTING_LIST_DEFAULT_LIMIT = 30;
+
+/** The largest number of results GitLab supports in one list request. */
+export const CODE_HOSTING_LIST_MAX_LIMIT = 100;
+
 const KEY = "heidrun.settings";
 
 /**
@@ -301,6 +307,8 @@ const defaults = {
   searchThisWorkspace: false,
   /** Clipboard sidebar section: the list shows the notes of every workspace, not only of the selected workspace. */
   notesShowAll: false,
+  /** Code hosting sidebar section: the maximum number of results to fetch for each list. */
+  codeHostingListLimit: CODE_HOSTING_LIST_DEFAULT_LIMIT,
   /** Sidebar section Code hosting: the saved searches of the user level, shown in every workspace, in the order of their buttons. */
   codeHostingSavedSearches: { issues: [], requests: [] } as SavedSearches,
   /**
@@ -599,6 +607,13 @@ function load(): typeof defaults {
     if (commandAgentId !== null && saved.ownedAgents.includes(commandAgentId) === false) {
       saved.newTabCommand = 'terminal';
     }
+		if (
+			Number.isInteger(saved.codeHostingListLimit) === false ||
+			saved.codeHostingListLimit < 1 ||
+			saved.codeHostingListLimit > CODE_HOSTING_LIST_MAX_LIMIT
+		) {
+			saved.codeHostingListLimit = CODE_HOSTING_LIST_DEFAULT_LIMIT;
+		}
     saved.codeHostingSavedSearches = keepSavedSearchLists(saved.codeHostingSavedSearches);
     saved.codeHostingWorkspaceSavedSearches = keepWorkspaceSavedSearchLists(saved.codeHostingWorkspaceSavedSearches);
     saved.statisticsLegendFilters = keepLegendFilters(saved.statisticsLegendFilters);

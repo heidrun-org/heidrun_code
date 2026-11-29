@@ -121,7 +121,14 @@ class SettingsInformationCardsTestHelper {
 		{
 			name: 'Sidebars',
 			component: SettingsSidebarsSection,
-			optionList: ['showWorkspaces', 'finishedTtl', 'chatsRefreshSeconds', 'gitFetchMinutes', 'mergePermanentBranches'],
+			optionList: [
+				'showWorkspaces',
+				'finishedTtl',
+				'chatsRefreshSeconds',
+				'gitFetchMinutes',
+				'codeHostingListLimit',
+				'mergePermanentBranches',
+			],
 		},
 		{
 			name: 'Dynamic topics',

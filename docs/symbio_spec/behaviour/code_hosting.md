@@ -4,7 +4,7 @@
 - Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
-- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183)
+- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183), [issue 1189](https://github.com/heidrun-org/heidrun_code/issues/1189)
 
 ## 0. Introduction
 
@@ -16,7 +16,9 @@ This page describes reading and searching the [Code hosting sidebar section](../
 
 Heidrun Code reads the two lists when the sidebar section opens or the selected repository or its remote address changes. The remote address alone identifies the hosting service for the sidebar icon. GitHub uses the GitHub lists. Another recognized hosting address uses the GitLab lists. When there is no selected Workspace, no Git repository, or no usable remote, the section explains the state and shows no list. A failure to read the remote shows the first line of the error.
 
-Each list reads at most 30 items to limit requests to the hosting service. The default is open items. [State filters](#32-github-and-gitlab-search-syntax) can change which items are included. A list reuses a saved response for the same repository, remote, list and query regardless of age until refreshed. **Refresh** rereads the remote and requests both lists from the service, saves successful responses, and keeps both searches.
+**Maximum results per list** sets how many items each list can fetch from GitHub or GitLab. The setting accepts whole numbers from 1 to 100, defaults to 30 and is saved across application restarts. Each list uses the saved limit the next time the list loads, is searched, or is refreshed. Before the next load, the current rows and any limit notice reflect the previous load. See [Code hosting settings](../user_interface/code_hosting.md#5-settings).
+
+The default is open items. [State filters](#32-github-and-gitlab-search-syntax) can change which items are included. A list reuses a saved response for the same repository, remote, list, query and result limit regardless of age until refreshed. **Refresh** rereads the remote and requests both lists from the service, saves successful responses, and keeps both searches.
 
 After a failed refresh, a saved response up to seven days old can replace the failure. The list reports the age and time of the saved response and the first line of the failure, or a rate limit message. Ages below 48 hours use hours once the response is at least an hour old. A rate limit message gives the reset time if available, or tells the developer to try again in a few minutes. If there is no eligible saved response, the failure appears under the affected search line and that list shows no rows. The other list can still load independently.
 
