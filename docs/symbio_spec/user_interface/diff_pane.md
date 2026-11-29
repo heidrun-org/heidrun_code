@@ -1,7 +1,7 @@
 # Diff pane controls
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
@@ -29,3 +29,5 @@ The Diff pane controls appear in this order.
 ## 3. Comparison area
 
 The comparison occupies the place of the terminal. While the comparison is being read, the area shows **Loading…**. The same area shows an error, a message when there is no text change, or a notice when the [display limit](../behaviour/diff_pane.md#2-reading-the-comparison) is reached.
+
+For a pair of removed and added lines, the Diff pane gives each changed part of the text a stronger red or green background over the existing line color. Text between edits keeps the line background, and syntax colors stay visible. The highlights appear in both **Diff** and **Side by side**, with **Wrap lines** on or off. Lines without a corresponding line use the existing line color. [Decision 000010](../decisions/2026/11/decision-000010-diff-pane-highlights.md).
