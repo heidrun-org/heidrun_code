@@ -4,7 +4,7 @@
 // same height: the number and the title, then two small detail lines. A click on a row opens an information card at its
 // right, with the details that the forge gives (see `ChatReferenceDetails.vue`), and a button that opens the web page of
 // the item in the web browser. Each list has its own search line under its title: a search field with the buttons that
-// run the search, save it, and edit the saved search that runs, then the saved searches of the list, then a separator.
+// run the search, save it, edit the saved search that runs, and open the search in the browser.
 // The developer keeps a search under a name as a saved search. The button of the header refreshes the two lists. Saving
 // and editing open a modal window (see `SavedSearchModal.vue`).
 // - issue #370
@@ -12,6 +12,7 @@
 // - issue #378
 // - issue #607
 // - issue #822
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { computed, reactive, ref, watch } from "vue";
 import CodeHostingReferenceCard from "./CodeHostingReferenceCard.vue";
 import CodeHostingSearchHelp from "./CodeHostingSearchHelp.vue";
@@ -21,7 +22,7 @@ import InformationCardTooltip from "./InformationCardTooltip.vue";
 import ScrollingLine from "./ScrollingLine.vue";
 import { codeHostingDetailLines } from "../lib/code_hosting_rows";
 import { referenceLabelStyle, type ChatReference } from "../lib/chat_references";
-import { toggleLabelInSearch } from "../lib/code_hosting_search";
+import { toggleLabelInSearch, translateForGitlab } from "../lib/code_hosting_search";
 import type { Forge } from "../lib/refs";
 import { startScrolling, stopScrolling } from "../lib/scroll_on_hover";
 import type { ChatReferenceDetails as Details, ChatReferenceLabel } from "../stores/chat_references";
@@ -35,6 +36,7 @@ import {
   CODE_HOSTING_LIMIT,
   codeHosting,
   codeHostingGroupTitle,
+  codeHostingSearchUrl,
   itemPrefix,
   loadCodeHosting,
   searchCodeHosting,
@@ -209,6 +211,38 @@ function runSearch(group: CodeHostingGroup) {
   void searchCodeHosting(currentGit.value?.root ?? null, group, searchTexts[group]);
 }
 
+/** The accessible name of the browser search button. */
+const openSearchLabel = computed(() => t("codeHostingPanel.openSearch", {
+  host: forge.value === "github" ? "GitHub" : "GitLab",
+}));
+
+/** Whether the query can be opened for each list. GitLab requires a query with a matching set of web filters. */
+const browserSearches = computed(() => Object.fromEntries(CODE_HOSTING_GROUPS.map((group) => {
+  const isAvailable = forge.value === "github"
+    || translateForGitlab(group, searchTexts[group], "@me").kind === "filters";
+  return [group, isAvailable];
+})));
+
+/**
+ * Opens the current search text in the browser without submitting the sidebar search.
+ * @param group - the list whose search field supplies the query
+ */
+async function openSearchInBrowser(group: CodeHostingGroup): Promise<void> {
+  const folder = currentGit.value?.root;
+  const base = codeHosting.webBase;
+  if (folder === undefined) {
+    return;
+  }
+  try {
+    const address = await codeHostingSearchUrl(folder, group, searchTexts[group]);
+    if (address !== null && currentGit.value?.root === folder && codeHosting.webBase === base) {
+      await openUrl(address);
+    }
+  } catch (error) {
+    console.error("Could not open Code hosting search in the browser", error);
+  }
+}
+
 /**
  * Puts a search in the search field of a list and runs it.
  * @param group - the list
@@ -345,7 +379,7 @@ watch(
               <span v-if="codeHosting.listStatus[section.group] === 'ready'" class="badge count">{{ section.rows.length }}</span>
             </div>
             <template v-if="codeHosting.folded[section.group] === false">
-              <form class="search d-flex align-items-center gap-1" role="search" @submit.prevent="runSearch(section.group)">
+              <form class="search d-flex align-items-center" role="search" @submit.prevent="runSearch(section.group)">
                 <input
                   v-model="searchTexts[section.group]"
                   type="text"
@@ -386,6 +420,17 @@ watch(
                   @click="editRunningSearch(section.group)"
                 >
                   <Icon name="pencil" />
+                </button>
+                <button
+                  type="button"
+                  class="btn icon btn-sm icon-button"
+                  data-open-search
+                  :aria-label="openSearchLabel"
+                  :title="browserSearches[section.group] ? openSearchLabel : t('codeHostingPanel.openSearchUnavailable')"
+                  :disabled="browserSearches[section.group] === false"
+                  @click="openSearchInBrowser(section.group)"
+                >
+                  <Icon :name="forge" />
                 </button>
               </form>
               <div
@@ -504,7 +549,7 @@ watch(
 /* The header stays at the top of the sidebar section: only the scroll area under it scrolls, with the search lines of the two lists. */
 .code-hosting > header { flex: 0 0 auto; padding: 12px 16px 8px; }
 /* The search line and the line of saved searches of a list sit under its title, with the same side space as the header. */
-.search { padding: 4px 16px 8px; }
+.search { gap: 2px; padding: 4px 16px 8px; }
 .saved { padding: 0 16px 8px; }
 .list-separator { border-top: 1px solid var(--line); }
 .scroll-area { flex: 1; min-height: 0; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
@@ -512,6 +557,7 @@ watch(
 .code-hosting :deep(.icon-button) { height: 22px; padding: 0 5px; color: var(--muted); border: none; }
 .code-hosting :deep(.icon-button:hover:not(:disabled)) { background: var(--hover); color: var(--text); }
 .search .form-control { flex: 1 1 auto; min-width: 0; }
+.code-hosting .search .icon-button { width: 26px; height: 28px; padding: 5px 4px; flex: 0 0 auto; }
 /* A saved search is a small button with a round border: the one that runs now is filled. */
 .saved-button { display: inline-flex; align-items: center; max-width: 100%; white-space: nowrap; }
 /* A name that does not fit ends with an ellipsis. A button cannot show one itself, so the name is in its own span. */

@@ -339,6 +339,68 @@ async function readGitlabLogin(folder: string, isRefresh: boolean, keptFailures:
 }
 
 /**
+ * Builds the browser address for the current repository and the query from one search field.
+ * @param folder - the root folder of the current Git repository
+ * @param group - the list being searched
+ * @param text - the query from the search field
+ * @returns the browser address, or null when the query has no matching browser search
+ */
+export async function codeHostingSearchUrl(folder: string, group: CodeHostingGroup, text: string): Promise<string | null> {
+	const base = codeHosting.webBase;
+	const forge = codeHosting.forge;
+	if (base === null || forge === null) {
+		return null;
+	}
+	const search = text.trim();
+	if (forge === 'github') {
+		const path = group === 'issues' ? 'issues' : 'pulls';
+		const state = githubState(search) === 'open' ? 'is:open' : '';
+		const params = new URLSearchParams();
+		params.set('q', [state, search].filter(Boolean).join(' '));
+		return `${base}/${path}?${params}`;
+	}
+
+	const login = usesCurrentUser(search) ? await readGitlabLogin(folder, false, []) : null;
+	const translation = translateForGitlab(group, search, login);
+	if (translation.kind !== 'filters') {
+		return null;
+	}
+
+	const path = group === 'issues' ? 'work_items' : 'merge_requests';
+	const params = new URLSearchParams();
+	if (group === 'issues') {
+		params.set('type[]', 'ISSUE');
+	}
+	for (const [name, value] of new URLSearchParams(translation.parameters.join('&'))) {
+		switch (name) {
+			case 'labels':
+				for (const label of value.split(',')) {
+					params.append('label_name[]', label);
+				}
+				break;
+			case 'not[labels]':
+				for (const label of value.split(',')) {
+					params.append('not[label_name][]', label);
+				}
+				break;
+			case 'milestone':
+				params.set('milestone_title', value);
+				break;
+			case 'not[milestone]':
+				params.set('not[milestone_title]', value);
+				break;
+			case 'not[author_username]':
+			case 'not[assignee_username]':
+				params.set(group === 'issues' ? `${name}[]` : name, value);
+				break;
+			default:
+				params.append(name, value);
+		}
+	}
+	return `${base}/-/${path}?${params}`;
+}
+
+/**
  * Reads one list of a repository on GitLab.
  * @param folder - the folder of the repository
  * @param isRefresh - true to ask GitLab again even when a fresh answer is kept

@@ -1,10 +1,10 @@
 # Code hosting searches, requests, and merge behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
-- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158)
+- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183)
 
 ## 0. Introduction
 
@@ -31,6 +31,8 @@ The repository link opens the repository page. The item's open and copy actions 
 ### 3.1. Independent lists
 
 Each list keeps its own search and matching count. Submitting a query reloads only that list. The other list keeps its rows, search, and count. The search remains when the repository changes and when the developer refreshes. An empty query shows the default list. Opening search help leaves both lists and their queries as they were.
+
+The browser button opens the current text from that list's search field in the default browser, including text that has not been submitted. The page is scoped to the selected repository and item type. Empty text opens the default open list. GitHub uses the query syntax directly. GitLab opens filtered Work items for issues or the Merge requests list, and the button is disabled when the query has no matching GitLab search.
 
 ### 3.2. GitHub and GitLab search syntax
 

@@ -1,10 +1,10 @@
 # Code hosting sidebar section and merge controls
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
-- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158)
+- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183)
 
 ## 0. Introduction
 
@@ -36,7 +36,7 @@ The card starts with the repository link and creation date. Three actions sit at
 
 ### 3.1. Search line and help
 
-Each list has its own search field and three icon buttons in order. **Search**, **Save this search**, and **Edit the saved search**. Enter in the field runs the same search as the **Search** button. A repository without a usable remote has no search line.
+Each list has its own search field and four icon buttons in order. **Search**, **Save this search**, **Edit the saved search**, and **Open search in GitHub** or **Open search in GitLab**. The last button shows the hosting service logo. The search buttons are 26 pixels wide and 28 pixels high, with a 2-pixel horizontal gap and 5 pixels of padding above and below each icon. Enter in the field runs the same search as the **Search** button. A repository without a usable remote has no search line.
 
 The question mark next to each list title opens help by click, Enter, or Space. Escape closes the help. The icon button's accessible name includes the list name. Help says to combine filters with spaces, explains that Enter searches only that list, and identifies open items as the default. The GitHub card ends with a separator and a [GitHub Docs](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/filtering-and-searching-issues-and-pull-requests) link to the full search documentation. The general instructions contain no example queries. The GitLab card explains the supported filters, `@me`, and unsupported expressions. Only the GitLab merge request help mentions `is:merged` and `review-requested:@me`. See [search behaviour](../behaviour/code_hosting.md#3-search).
 

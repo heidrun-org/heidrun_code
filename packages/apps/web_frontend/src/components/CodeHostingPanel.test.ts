@@ -146,6 +146,62 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(scrollArea.findAll(".group")).toHaveLength(2);
   });
 
+	it('opens the current GitHub query in the browser without running the sidebar search', async () => {
+		answerGithub();
+		const wrapper = await mountPanel();
+		const issues = wrapper.get('[data-group="issues"]');
+		const requests = wrapper.get('[data-group="requests"]');
+		const issueButton = issues.get('[data-open-search]');
+		expect(issueButton.attributes('aria-label')).toBe('Open search in GitHub');
+		expect(issueButton.find('.bi-github').exists()).toBe(true);
+		vi.mocked(invoke).mockClear();
+
+		await issues.get('input').setValue('is:closed label:"Design & Work"');
+		await issueButton.trigger('click');
+		await requests.get('[data-open-search]').trigger('click');
+		await flushPromises();
+
+		expect(openUrl).toHaveBeenNthCalledWith(
+			1,
+			'https://example.com/team/app/issues?q=is%3Aclosed+label%3A%22Design+%26+Work%22',
+		);
+		expect(openUrl).toHaveBeenNthCalledWith(2, 'https://example.com/team/app/pulls?q=is%3Aopen');
+		expect(invoke).not.toHaveBeenCalled();
+	});
+
+	it('opens GitLab issues and merge requests with matching web filters', async () => {
+		vi.mocked(refContext).mockResolvedValue(contextOf('gitlab'));
+		vi.mocked(invoke).mockImplementation(async (_command, payload) => {
+			const { args } = payload as { args: string[] };
+			return args[1] === 'user' ? '{"username":"developer"}' : '[]';
+		});
+		const wrapper = await mountPanel();
+		const issues = wrapper.get('[data-group="issues"]');
+		const requests = wrapper.get('[data-group="requests"]');
+		const issueButton = issues.get('[data-open-search]');
+		expect(issueButton.attributes('aria-label')).toBe('Open search in GitLab');
+		expect(issueButton.find('.bi-gitlab').exists()).toBe(true);
+
+		await issues.get('input').setValue('label:"Good First Issue" label:bug runner');
+		await issueButton.trigger('click');
+		await requests.get('input').setValue('is:merged review-requested:@me');
+		await requests.get('[data-open-search]').trigger('click');
+		await flushPromises();
+
+		expect(openUrl).toHaveBeenNthCalledWith(
+			1,
+			'https://example.com/team/app/-/work_items?type%5B%5D=ISSUE&state=opened'
+				+ '&label_name%5B%5D=Good+First+Issue&label_name%5B%5D=bug&search=runner',
+		);
+		expect(openUrl).toHaveBeenNthCalledWith(
+			2,
+			'https://example.com/team/app/-/merge_requests?state=merged&reviewer_username=developer',
+		);
+
+		await issues.get('input').setValue('is:merged');
+		expect(issueButton.attributes('disabled')).toBeDefined();
+	});
+
   it("shows one row for each item, with its number and its title on the first line", async () => {
     answerGithub();
     const wrapper = await mountPanel();
@@ -705,19 +761,22 @@ describe("CodeHostingPanel search lines", () => {
     }
   });
 
-  it("puts Search, Save this search, and Edit the saved search beside each field", async () => {
+  it("puts all four search buttons beside each field", async () => {
     answerSearches();
     const wrapper = await mountPanel();
     for (const group of ["issues", "requests"] as const) {
       const form = groupOf(wrapper, group).get("form.search");
-      expect(Array.from(form.element.children).map((part) => part.tagName)).toEqual(["INPUT", "BUTTON", "BUTTON", "BUTTON"]);
+      expect(Array.from(form.element.children).map((part) => part.tagName)).toEqual([
+        "INPUT", "BUTTON", "BUTTON", "BUTTON", "BUTTON",
+      ]);
       expect(form.findAll("button").map((button) => button.attributes("aria-label"))).toEqual([
         "Search",
         "Save this search",
         "Edit the saved search",
+        "Open search in GitHub",
       ]);
       expect(form.findAll("button i").map((icon) => icon.classes()[1])).toEqual([
-        "bi-search", "bi-bookmark-plus", "bi-pencil",
+        "bi-search", "bi-bookmark-plus", "bi-pencil", "bi-github",
       ]);
       expect(form.findAll("button").every((button) => button.text() === "")).toBe(true);
     }
