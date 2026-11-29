@@ -1,7 +1,7 @@
 # File explorer and Search in files behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157)
@@ -47,6 +47,10 @@ The copy actions put the absolute path or the path relative to the Workspace fol
 **Chat about this file** works for either a file or a folder. It opens a coding agent in a new tab in the selected Workspace, names the tab after the entry, and sends `Let's chat about <absolute path>`. The **New tab** setting supplies the coding agent, with Claude as the fallback when that setting opens a terminal.
 
 The hosting links require a file with a committed version at the current revision and a supported hosting address. The permalink points to that revision. The headlink follows the current branch. A file in a submodule uses that submodule's repository, revision, branch, and relative path. Folder rows and files without a committed version or hosting address have no hosting links. Opening a link reads the hosting page in the browser and uploads nothing.
+
+### 1.6. Tab Explorer
+
+Tab Explorer lists all open tabs in the selected Workspace in tab bar order, with one row per tab even if it has multiple panes or shares a name with another tab. Selecting a row activates its tab. The row close button follows the [tab close rules](tabs.md). **Close All** closes the other tabs in the selected Workspace, keeping the active tab so the Workspace still has one tab. The **Ask before closing** setting controls the Close All confirmation. Unsaved changes checks still apply, and the operation stops if a close is cancelled. See [Decision 000011](../decisions/2026/11/decision-000011-tab-explorer.md).
 
 ## 2. Search in files
 

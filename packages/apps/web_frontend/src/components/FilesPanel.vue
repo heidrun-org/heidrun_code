@@ -33,13 +33,51 @@ import {
   visibleRows,
   type TreeRow,
 } from "../stores/files";
+import { tabIconName } from "../lib/tab_icon";
+import { askConfirm } from "../stores/confirm";
 import { FileViewPanes } from "../stores/file_view_panes";
-import { openFolderAsWorkspace, state, toast } from '../stores/session';
+import { closeTab, openFolderAsWorkspace, selectTab, state, tabLabel, tabs, toast, workspacePanes } from '../stores/session';
 import { settings } from "../stores/settings";
 import { chatAboutFile } from "../stores/chat_open";
 import { fileIconName } from "../lib/chat_files";
 import { copy } from "../lib/clipboard";
 import { t } from "../i18n/index";
+
+const tabExplorerExpanded = ref(true);
+const fileTreeExpanded = ref(true);
+const isClosingTabs = ref(false);
+function iconForTab(tabId: string): string {
+  return tabIconName(workspacePanes.value.filter((pane) => pane.tab_id === tabId), state.selectedPaneId);
+}
+
+async function closeExplorerTabs(tabId?: string) {
+  if (isClosingTabs.value) {
+    return;
+  }
+  const tabToKeep = tabs.value.find((tab) => tab.tab_id === state.selectedTabId) ?? tabs.value[0];
+  const tabIds = tabId === undefined
+    ? tabs.value.filter((tab) => tab.tab_id !== tabToKeep?.tab_id).map((tab) => tab.tab_id)
+    : [tabId];
+  isClosingTabs.value = true;
+  try {
+    if (settings.confirmTabClose && tabs.value.length > 1) {
+      const question = tabId === undefined
+        ? t("filesPanel.closeAllQuestion")
+        : t("tabBar.close", { name: tabLabel(tabId) });
+      const confirmLabel = tabId === undefined ? t("filesPanel.closeAllTabs") : t("tabBar.closeConfirm");
+      if (await askConfirm(question, confirmLabel) === false) {
+        return;
+      }
+    }
+    for (const id of tabIds) {
+      if (await closeTab(id) === undefined) {
+        break;
+      }
+    }
+  } finally {
+    isClosingTabs.value = false;
+  }
+}
 
 const workspaceFolder = computed(() => {
 	const workspaceId = state.selectedWorkspaceId;
@@ -236,6 +274,7 @@ function startNaming(kind: "file" | "dir") {
     folders.add(parts.slice(0, index).join("/"));
   }
   files.expanded = folders;
+  fileTreeExpanded.value = true;
   naming.value = { kind, value: "", folder };
   void nextTick(() => nameInput?.focus());
 }
@@ -569,9 +608,69 @@ function letterClass(letter: string): string {
 <template>
   <div class="files-panel" @click.self="clearSelection">
     <div v-if="state.selectedWorkspaceId === null" class="muted">{{ t("filesPanel.selectWorkspace") }}</div>
-    <template v-else-if="workspaceFolder !== null">
-      <header class="panel-header d-flex align-items-center">
-        <span class="title me-auto">{{ t("filesPanel.title") }}</span>
+    <template v-else>
+      <header class="panel-header tab-explorer-header d-flex align-items-center">
+        <button
+          type="button"
+          class="section-toggle list-action d-flex align-items-center text-start"
+          :aria-expanded="tabExplorerExpanded"
+          @click="tabExplorerExpanded = !tabExplorerExpanded"
+        >
+          <Icon :name="tabExplorerExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
+          <span class="title">{{ t("filesPanel.tabExplorer") }}</span>
+        </button>
+        <button
+          type="button"
+          class="btn icon btn-sm icon-button"
+          :title="t('filesPanel.closeAllTabs')"
+          :aria-label="t('filesPanel.closeAllTabs')"
+          :disabled="isClosingTabs || tabs.length <= 1"
+          @click="closeExplorerTabs()"
+        >
+          <Icon name="x-square" />
+        </button>
+      </header>
+      <ul v-show="tabExplorerExpanded" class="rows tab-explorer-rows" :style="{ '--row-height': `${rowHeight}px` }">
+        <li
+          v-for="tab in tabs"
+          :key="tab.tab_id"
+          class="row tab-explorer-row d-flex align-items-center"
+          :class="{ selected: tab.tab_id === state.selectedTabId }"
+        >
+          <button
+            type="button"
+            class="tab-explorer-tab d-flex align-items-center text-start"
+            :aria-current="tab.tab_id === state.selectedTabId ? 'true' : undefined"
+            :title="tabLabel(tab.tab_id)"
+            @click="selectTab(tab.tab_id)"
+          >
+            <Icon :name="iconForTab(tab.tab_id)" class="kind" />
+            <span class="name">{{ tabLabel(tab.tab_id) }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn icon btn-sm icon-button"
+            :title="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
+            :aria-label="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
+            :disabled="isClosingTabs"
+            @click="closeExplorerTabs(tab.tab_id)"
+          >
+            <Icon name="x-lg" />
+          </button>
+        </li>
+      </ul>
+    </template>
+    <template v-if="workspaceFolder !== null">
+      <header class="panel-header file-tree-header d-flex align-items-center">
+        <button
+          type="button"
+          class="section-toggle list-action d-flex align-items-center text-start"
+          :aria-expanded="fileTreeExpanded"
+          @click="fileTreeExpanded = !fileTreeExpanded"
+        >
+          <Icon :name="fileTreeExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
+          <span class="title">{{ t("filesPanel.title") }}</span>
+        </button>
         <button
           type="button"
           class="btn icon btn-sm icon-button"
@@ -619,8 +718,8 @@ function letterClass(letter: string): string {
           @choose="chooseMenuItem"
         />
       </header>
-      <div v-if="files.error !== ''" class="error">{{ files.error }}</div>
-      <ul v-else-if="files.root === workspaceFolder" class="rows" @click.self="clearSelection" :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }">
+      <div v-show="fileTreeExpanded" v-if="files.error !== ''" class="error">{{ files.error }}</div>
+      <ul v-show="fileTreeExpanded" v-else-if="files.root === workspaceFolder" class="rows file-tree-rows" @click.self="clearSelection" :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }">
         <template v-for="entry in entries" :key="entry.type === 'row' ? entry.row.path + (entry.row.dir ? '/' : '') : 'naming'">
           <li v-if="entry.type === 'naming' && naming !== null" class="naming-row d-flex align-items-center">
             <template v-if="settings.filesPanelIndentGuides">
@@ -665,9 +764,9 @@ function letterClass(letter: string): string {
           </li>
         </template>
       </ul>
-      <div v-if="files.root === workspaceFolder && files.truncated" class="muted">{{ t("filesPanel.truncated") }}</div>
+      <div v-if="fileTreeExpanded && files.root === workspaceFolder && files.truncated" class="muted">{{ t("filesPanel.truncated") }}</div>
     </template>
-    <div v-else class="muted">{{ t("filesPanel.chooseWorkspaceFolder") }}</div>
+    <div v-else-if="state.selectedWorkspaceId !== null" class="muted">{{ t("filesPanel.chooseWorkspaceFolder") }}</div>
     <Teleport to="body">
       <div
         v-if="fileMenu !== null"
@@ -721,15 +820,21 @@ function letterClass(letter: string): string {
 .files-panel { flex: 1; min-height: 0; padding: 0 8px 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 /* The header stays at the top while the rows scroll under it. Its own padding replaces the top padding of the panel, so no row shows above it. */
 .panel-header { position: sticky; top: 0; z-index: 2; padding: 12px 0 8px; background: var(--side); }
-.title { font-weight: 600; padding-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-explorer-header { position: static; }
+.file-tree-header { border-top: 1px solid var(--line); }
+.section-toggle, .tab-explorer-tab { flex: 1; min-width: 0; align-self: stretch; color: inherit; border: 0; background: transparent; }
+.section-toggle { padding: 0 0 0 8px; gap: 6px; }
+.tab-explorer-tab { padding: 0; }
+.tab-explorer-row { padding-left: 30px; }
+.title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .files-panel :deep(.icon-button) { height: 22px; padding: 0 5px; color: var(--muted); border: none; }
 .files-panel :deep(.icon-button:hover:not(:disabled)) { background: var(--hover); color: var(--text); }
 .rows { list-style: none; margin: 0; padding: 0; }
 .row { width: 100%; height: var(--row-height); padding: 0 8px; border: none; border-radius: 5px; color: var(--text); font-size: var(--font-size); white-space: nowrap; }
-.row:hover { background: var(--files-row-hover); }
 .row.ignored { color: var(--muted); }
-/* The selected row is darker than a row under the pointer, and has a blue line, as the selected row of VS Code. */
 .row.selected { background: var(--line-strong); box-shadow: inset 0 0 0 1px var(--done); }
+.row:hover { background: var(--bg-4); }
+.files-panel .tab-explorer-row .icon-button:hover:not(:disabled) { background: transparent; }
 /* One guide for each level: its line sits under the arrow of the folder of that level. */
 .guide { position: relative; flex: 0 0 var(--indent-width); align-self: stretch; }
 .guide::before { content: ""; position: absolute; left: 7px; top: 0; bottom: 0; border-left: 1px solid var(--line); }

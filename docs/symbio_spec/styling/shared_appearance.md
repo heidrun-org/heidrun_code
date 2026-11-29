@@ -1,7 +1,7 @@
 # Shared appearance
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 29 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Styling](README.md)
 - Related issue: [issue 1140](https://github.com/heidrun-org/heidrun_code/issues/1140)
@@ -10,7 +10,7 @@
 
 ### 0.1. Scope
 
-Shared colors, contrast, buttons, and status displays.
+Shared colors, contrast, buttons, status displays, and selectable list rows.
 
 The [migration inventory](../migration_reference/web_styling_migration_inventory.md) and [source material](../migration_reference/web_styling_sources.md) record the original passages, decisions, and test evidence.
 
@@ -57,3 +57,14 @@ The [status dot architecture](../../architecture/status_dot.md#the-statuses) own
 ## 5. Scroll bars
 
 Shared desktop scroll bars are 8 pixels wide and have a rounded, translucent thumb that is stronger on hover. The track is transparent. The outer window has no scroll bar or reserved strip at the right edge. See [desktop renderer constraints](../platform_support/appearance.md#2-desktop-renderer-constraints) and [engineering enforcement](../../architecture/web_styling.md#2-implementation-and-exceptions).
+
+## 6. Selectable list rows
+
+Use these shared states for selectable rows in Heidrun Code lists, including Tab Explorer and File explorer. Use the same color roles in light and dark themes. [Decision 000012](../decisions/2026/11/decision-000012-selectable-list-rows.md)
+
+| State | Appearance |
+| --- | --- |
+| Hover | Fill the whole row, from the leading edge to the trailing controls, with Bootstrap’s `--bg-4` background. Nested controls keep the row background visible. |
+| Selected | Use `--line-strong` for the row background and a one-pixel inset outline in `--done`. |
+| Selected and hovered | Use the hover background across the whole row and keep the selection outline visible. |
+| Keyboard focus | Apply the shared keyboard focus outline to the focused control. |

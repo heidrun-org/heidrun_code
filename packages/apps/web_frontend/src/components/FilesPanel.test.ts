@@ -24,6 +24,7 @@ vi.mock("../stores/chat_open", async (importOriginal) => ({
 }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
+import { answerConfirm, confirmDialog } from "../stores/confirm";
 import { FileGitLinks } from "../lib/file_git_links";
 import FilesPanel from "./FilesPanel.vue";
 import { git, type GitStatus } from "../stores/git";
@@ -92,6 +93,9 @@ afterEach(() => {
   settings.filesPanelIndentGuides = true;
   settings.filesShowIgnored = false;
   state.selectedWorkspaceId = null;
+  state.selectedTabId = null;
+  state.selectedPaneId = null;
+  state.snapshot = null;
   state.toast = "";
   git.status = {};
   openFileViewMock.mockClear();
@@ -113,6 +117,66 @@ afterEach(() => {
 });
 
 describe("FilesPanel", () => {
+
+  it("lists all tabs in tab bar order and uses the tab close safeguards", async () => {
+    state.snapshot = {
+      version: "test",
+      protocol: 1,
+      focused_workspace_id: "w1",
+      workspaces: [
+        { workspace_id: "w1", number: 1, label: "Project", focused: true, pane_count: 4, tab_count: 3, active_tab_id: "t1", agent_status: "idle" },
+      ],
+      layouts: [],
+      agents: [],
+      panes: [],
+      tabs: [
+        { tab_id: "t2", number: 2, workspace_id: "w1", label: "Codex", pane_count: 2 },
+        { tab_id: "t1", number: 1, workspace_id: "w1", label: "Codex", pane_count: 1 },
+        { tab_id: "t3", number: 3, workspace_id: "w1", label: "Terminal", pane_count: 1 },
+        { tab_id: "t4", number: 4, workspace_id: "w2", label: "Other workspace", pane_count: 1 },
+      ].map((tab) => ({ ...tab, focused: false, agent_status: "idle" as const })),
+    };
+    const wrapper = await mountPanel();
+    const tabRows = wrapper.findAll(".tab-explorer-tab");
+    expect(tabRows.map((row) => row.text())).toEqual(["Codex", "Codex", "Terminal"]);
+    await tabRows[1].trigger("click");
+    expect(state.selectedTabId).toBe("t1");
+    expect(tabRows[1].attributes("aria-current")).toBe("true");
+
+    await wrapper.findAll('[aria-label="Close Codex"]')[0].trigger("click");
+    expect(confirmDialog.open).toBe(true);
+    answerConfirm(false);
+    await vi.waitFor(() => expect(wrapper.get('[aria-label="Close All"]').attributes("disabled")).toBeUndefined());
+    expect(invokeMock).not.toHaveBeenCalledWith("herdr_request", {
+      method: "tab.close",
+      params: { tab_id: "t2" },
+    });
+
+    invokeMock.mockClear();
+    await wrapper.get('[aria-label="Close All"]').trigger("click");
+    expect(confirmDialog.title).toContain("except the active tab");
+    answerConfirm(true);
+    await vi.waitFor(() => expect(invokeMock.mock.calls.filter(([, request]) => request !== undefined && "method" in request && request.method === "tab.close")).toEqual([
+      ["herdr_request", { method: "tab.close", params: { tab_id: "t2" } }],
+      ["herdr_request", { method: "tab.close", params: { tab_id: "t3" } }],
+    ]));
+    wrapper.unmount();
+  });
+
+  it("expands and collapses Tab Explorer and File explorer independently", async () => {
+    const wrapper = await mountPanel();
+    const [tabExplorer, fileExplorer] = wrapper.findAll(".section-toggle");
+    const openFiles = wrapper.get<HTMLUListElement>(".tab-explorer-rows");
+    const fileTree = wrapper.get<HTMLUListElement>(".file-tree-rows");
+    await tabExplorer.trigger("click");
+    expect(openFiles.element.style.display).toBe("none");
+    expect(fileTree.element.style.display).toBe("");
+    await fileExplorer.trigger("click");
+    await tabExplorer.trigger("click");
+    expect(openFiles.element.style.display).toBe("");
+    expect(fileTree.element.style.display).toBe("none");
+    wrapper.unmount();
+  });
 
 	it('browses submodules, opens nested files, and refreshes while keeping folders unfolded', async () => {
 		let paths = ['modules/example/src/main.ts'];
@@ -153,7 +217,7 @@ describe("FilesPanel", () => {
 
   it("shows the title and the folders first, then the files, and folds the folders at the start", async () => {
     const wrapper = await mountPanel();
-    expect(wrapper.get(".title").text()).toBe("File explorer");
+    expect(wrapper.get(".file-tree-header .title").text()).toBe("File explorer");
     expect(wrapper.findAll(".row .name").map((name) => name.text())).toEqual(["src", "README.md"]);
   });
 
@@ -187,7 +251,7 @@ describe("FilesPanel", () => {
 
   it("has no button to rename, move, delete, or edit a file", async () => {
     const wrapper = await mountPanel();
-    expect(wrapper.findAll("header button").map((button) => button.attributes("aria-label"))).toEqual([
+    expect(wrapper.findAll(".file-tree-header .icon-button").map((button) => button.attributes("aria-label"))).toEqual([
       "New file", "New folder", "Refresh", "Collapse all folders", "More options",
     ]);
   });
@@ -365,20 +429,11 @@ describe("FilesPanel", () => {
     expect(rule).toContain("width: 100%");
   });
 
-  it("gives a row under the pointer a background that shows in the dark theme and in the light theme", () => {
+  it("shares the hover background and selection outline between Tab Explorer and File explorer", () => {
     const panel = readFileSync(path.join(import.meta.dirname, "FilesPanel.vue"), "utf8");
-    expect(panel).toMatch(/\.row:hover \{ background: var\(--files-row-hover\); \}/);
-    const styles = readFileSync(path.join(import.meta.dirname, "..", "styles.css"), "utf8");
-    const lightStart = styles.indexOf(':root[data-theme="light"]');
-    const themes = { dark: styles.slice(0, lightStart), light: styles.slice(lightStart) };
-    for (const theme of [themes.dark, themes.light]) {
-      const hover = theme.match(/--files-row-hover: #([0-9a-fA-F]{6});/)?.[1] ?? "";
-      const side = theme.match(/--side: #([0-9a-fA-F]{6});/)?.[1] ?? "";
-      expect(hover).not.toBe("");
-      const channels = (color: string) => [0, 2, 4].map((index) => parseInt(color.slice(index, index + 2), 16));
-      const difference = Math.max(...channels(hover).map((value, index) => Math.abs(value - channels(side)[index])));
-      expect(difference).toBeGreaterThanOrEqual(10);
-    }
+    expect(panel).toMatch(/class="row tab-explorer-row /);
+    expect(panel).toMatch(/class="row list-action /);
+    expect(panel).toMatch(/\.row\.selected \{ background: var\(--line-strong\); box-shadow: inset 0 0 0 1px var\(--done\); \}\s*\.row:hover \{ background: var\(--bg-4\); \}/);
   });
 
   it("keeps the header at the top while the rows scroll: the rule of the header sticks it, with its own background", () => {
@@ -412,13 +467,13 @@ describe("FilesPanel", () => {
 
   it("sets the space of each level and the height of a row from the options", async () => {
     const wrapper = await mountPanel();
-    expect(wrapper.get(".rows").attributes("style")).toContain("--indent-width: 20px");
-    expect(wrapper.get(".rows").attributes("style")).toContain("--row-height: 30px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--indent-width: 20px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--row-height: 30px");
     settings.filesPanelIndent = "small";
     settings.filesPanelRowHeight = "compact";
     await wrapper.vm.$nextTick();
-    expect(wrapper.get(".rows").attributes("style")).toContain("--indent-width: 12px");
-    expect(wrapper.get(".rows").attributes("style")).toContain("--row-height: 24px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--indent-width: 12px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--row-height: 24px");
   });
 
   it("changes the options with the menu of the three dots, and marks the choice that is on", async () => {
@@ -623,7 +678,7 @@ describe("FilesPanel", () => {
     state.selectedWorkspaceId = 'w1';
     vi.mocked(WorkspaceFolders.get).mockReturnValue(null);
     const wrapper = mount(FilesPanel);
-    expect(wrapper.text()).toBe('Choose the workspace folder.');
+    expect(wrapper.text()).toContain('Choose the workspace folder.');
     wrapper.unmount();
   });
 
