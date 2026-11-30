@@ -3,6 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import Fs from "node:fs";
 import Path from "node:path";
 import type { SessionSnapshot } from "../lib/types";
+import { invoke } from '@tauri-apps/api/core';
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -10,6 +11,13 @@ import { answerConfirm, confirmDialog } from "../stores/confirm";
 import { settings } from "../stores/settings";
 
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
+vi.mock('@tauri-apps/api/core', async (importOriginal) => {
+	const original = await importOriginal<typeof import('@tauri-apps/api/core')>();
+	return {
+		...original,
+		invoke: vi.fn(original.invoke),
+	};
+});
 vi.mock("@tauri-apps/api/path", () => ({ homeDir: vi.fn(async () => "/home") }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: vi.fn(async () => {}) }));
@@ -534,6 +542,99 @@ describe("WorkspaceStatusSummary list", () => {
 });
 
 describe("WorkspaceStatusSummary new workspace", () => {
+	it.each([
+		['worktrees', 'git_worktrees'],
+		['submodules', 'gitSubmodules'],
+	])('opens a checkout from %s directly below the workspace that opened the list', async (kind, command) => {
+		const snapshot = makeSnapshot();
+		const { session, api, git, wrapper } = await mountSection(snapshot);
+		git.status = {
+			w1: {
+				root: '/work/heidrun',
+			} as typeof git.status[string],
+		};
+		const folder = `/work/heidrun/${kind}/checkout`;
+		const checkout = {
+			folder,
+			last_commit_at: null,
+			created_at: null,
+		};
+		vi.mocked(invoke).mockResolvedValueOnce(kind === 'worktrees' ? [
+			{
+				...checkout,
+				branch: 'checkout',
+			},
+		] : [
+			{
+				...checkout,
+				path: 'submodules/checkout',
+			},
+		]);
+		const workspace = {
+			...snapshot.workspaces[0],
+			workspace_id: 'w4',
+			workspace_folder: folder,
+			label: 'checkout',
+			number: 4,
+		};
+		const pane = {
+			...snapshot.panes[0],
+			workspace_id: 'w4',
+			tab_id: 't4',
+			pane_id: 'p4',
+		};
+		vi.mocked(api.newWorkspace).mockResolvedValueOnce({
+			workspace,
+			tab: {
+				tab_id: 't4',
+				workspace_id: 'w4',
+			} as SessionSnapshot['tabs'][number],
+			root_pane: pane,
+		});
+		vi.mocked(api.snapshot)
+			.mockResolvedValueOnce({
+				...snapshot,
+				workspaces: [...snapshot.workspaces, workspace],
+			})
+			.mockResolvedValueOnce({
+				...snapshot,
+				panes: [...snapshot.panes, pane],
+				workspaces: [snapshot.workspaces[0], workspace, ...snapshot.workspaces.slice(1)].map(
+					(entry, index) => ({
+						...entry,
+						number: index + 1,
+					}),
+				),
+			});
+
+		await wrapper.get('.workspace-status').trigger('click');
+		await wrapper.get('button[aria-label="More workspace opening options"]').trigger('click');
+		const action = wrapper.findAll('.workspace-opening-menu button')
+			.find((button) => button.text() === `Open workspace from this repo's ${kind}`);
+		expect(action).toBeDefined();
+		await action!.trigger('click');
+		await flushPromises();
+		expect(invoke).toHaveBeenCalledWith(command, {
+			root: '/work/heidrun',
+		});
+		session.selectWorkspace('w2');
+		await wrapper.get('.open-worktree').trigger('click');
+		await flushPromises();
+
+		expect(api.newWorkspace).toHaveBeenCalledWith(folder, 'checkout');
+		expect(api.moveWorkspace).toHaveBeenCalledOnce();
+		expect(api.moveWorkspace).toHaveBeenCalledWith('w4', 1);
+		expect(session.state.selectedPaneId).toBe('p4');
+		await wrapper.get('.workspace-status').trigger('click');
+		expect(wrapper.findAll('.workspace-main .name').map((entry) => entry.text())).toEqual([
+			'heidrun',
+			'checkout',
+			'teamwright',
+			'scratch',
+		]);
+		wrapper.unmount();
+	});
+
   it("shows one primary action and reveals three opening options with More", async () => {
     const { wrapper } = await mountSection();
     await wrapper.get(".workspace-status").trigger("click");

@@ -56,29 +56,47 @@ const cardStyle = {
 };
 
 const workspaceReorder = useReorder("y", (id, at) => moveWorkspace(id, at));
-const workspacePicker = ref<{ root: string; kind: 'worktrees' | 'submodules' }>();
+/** The repository and Workspace selected when the developer opens a Git checkout list. */
+type WorkspacePicker = {
+	/** The root folder of the repository. */
+	root: string;
+	/** The kind of Git checkout to list. */
+	kind: 'worktrees' | 'submodules';
+	/** The Workspace directly above a newly opened checkout. */
+	sourceWorkspaceId: string;
+};
+
+const workspacePicker = ref<WorkspacePicker>();
 const isWorkspacePickerVisible = ref(false);
 let workspacePickerRevealTimer: ReturnType<typeof setTimeout> | undefined;
 const copiedDetail = ref<string | null>(null);
 let copiedDetailTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Starts reading checkouts and shows the picker after the short anti-flicker delay. */
-function openWorkspacePicker(kind: 'worktrees' | 'submodules'): void {
-  const root = currentGit.value?.root;
-  if (root === undefined) {
-    return;
-  }
-  close();
-  if (workspacePickerRevealTimer !== undefined) clearTimeout(workspacePickerRevealTimer);
-  workspacePicker.value = {
-    root,
-    kind,
-  };
-  isWorkspacePickerVisible.value = false;
-  workspacePickerRevealTimer = setTimeout(() => {
-    workspacePickerRevealTimer = undefined;
-    isWorkspacePickerVisible.value = true;
-  }, 500);
+/**
+ * Starts reading checkouts and shows the picker after the short anti-flicker delay.
+ * @param kind - The kind of checkout to list.
+ * @returns Nothing.
+ */
+function openWorkspacePicker(kind: WorkspacePicker['kind']): void {
+	const root = currentGit.value?.root;
+	const sourceWorkspaceId = state.selectedWorkspaceId;
+	if (root === undefined || sourceWorkspaceId === null) {
+		return;
+	}
+	close();
+	if (workspacePickerRevealTimer !== undefined) {
+		clearTimeout(workspacePickerRevealTimer);
+	}
+	workspacePicker.value = {
+		root,
+		kind,
+		sourceWorkspaceId,
+	};
+	isWorkspacePickerVisible.value = false;
+	workspacePickerRevealTimer = setTimeout(() => {
+		workspacePickerRevealTimer = undefined;
+		isWorkspacePickerVisible.value = true;
+	}, 500);
 }
 
 /** Shows the checkout picker as soon as its first read finishes. */
@@ -481,6 +499,7 @@ watch(isRenaming, (renaming) => {
       v-if="workspacePicker !== undefined"
       :root="workspacePicker.root"
       :kind="workspacePicker.kind"
+      :source-workspace-id="workspacePicker.sourceWorkspaceId"
       :visible="isWorkspacePickerVisible"
       @close="closeWorkspacePicker"
       @loaded="showWorkspacePicker"

@@ -101,6 +101,7 @@ describe('workspace folder selection (#724)', () => {
 		const wrapper = mount(GitWorkspacePicker, {
 			props: {
 				root: '/main',
+				sourceWorkspaceId: 'w1',
 				visible: true,
 				kind: 'worktrees',
 			},
@@ -132,6 +133,7 @@ describe('Git submodule workspace selection', () => {
 		const wrapper = mount(GitWorkspacePicker, {
 			props: {
 				root: '/main',
+				sourceWorkspaceId: 'w1',
 				visible: true,
 				kind: 'submodules',
 			},
@@ -154,7 +156,7 @@ describe('Git submodule workspace selection', () => {
 		expect(mocks.openFolderAsWorkspace).not.toHaveBeenCalled();
 		await initialized.trigger('click');
 		expect(wrapper.emitted('close')).toHaveLength(1);
-		expect(mocks.openFolderAsWorkspace).toHaveBeenCalledWith('/main/modules/shared tools', 'shared tools');
+		expect(mocks.openFolderAsWorkspace).toHaveBeenCalledWith('/main/modules/shared tools', 'shared tools', 'w1');
 		wrapper.unmount();
 	});
 
@@ -171,6 +173,7 @@ describe('Git submodule workspace selection', () => {
 		const wrapper = mount(GitWorkspacePicker, {
 			props: {
 				root: '/main',
+				sourceWorkspaceId: 'w1',
 				visible: true,
 				kind: 'submodules',
 			},

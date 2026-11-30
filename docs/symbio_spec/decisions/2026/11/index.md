@@ -1,7 +1,7 @@
 # Decisions in November 2026 index
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 30 November 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Decisions](../../README.md)
 
@@ -21,3 +21,4 @@ This index lists the decision records or folders available for this period.
 - [Decision 000011](decision-000011-tab-explorer.md): Tab Explorer controls. History order 11.
 - [Decision 000012](decision-000012-selectable-list-rows.md): Shared selectable list row appearance. History order 12.
 - [Decision 000013](decision-000013-workspace-explorer.md): Workspace Explorer name. History order 13.
+- [Decision 000014](decision-000014-git-checkout-workspace-placement.md): Placement of new Git worktree and submodule Workspaces. History order 14.
