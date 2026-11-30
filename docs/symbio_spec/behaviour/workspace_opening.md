@@ -1,7 +1,7 @@
 # Workspace opening behaviour
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 30 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1145](https://github.com/heidrun-org/heidrun_code/issues/1145)
@@ -23,6 +23,8 @@ The first Pane uses **Default command of a new tab**, the same setting used by a
 Both actions require a selected Workspace with a Git repository root. The [Git worktree](../glossary/workspaces_tabs_and_panes.md#12-git-worktree) list includes the main checkout and all linked worktrees whose folders still exist. The Git submodule list includes the direct submodules of the selected repository. A submodule without a checkout cannot be opened.
 
 Selecting an available list entry selects the existing Workspace for the same folder when one is already open. Otherwise, Heidrun Code opens and selects a new Workspace for the chosen folder. See the original [Git worktree request](https://github.com/heidrun-org/heidrun_code/issues/685) and [Git submodule request](https://github.com/heidrun-org/heidrun_code/issues/1115).
+
+Heidrun Code places the new Workspace immediately below the Workspace that was active when the developer chose the menu action. Choosing a checkout whose Workspace is already open keeps the existing Workspace in its current position. See [Decision 000014](../decisions/2026/11/decision-000014-git-checkout-workspace-placement.md).
 
 ### 2.1. Reading and refreshing the list
 

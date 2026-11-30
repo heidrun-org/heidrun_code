@@ -31,6 +31,8 @@ type SortKey = "last_commit_at" | "created_at" | "name";
 const props = defineProps<{
 	/** The root folder of the selected workspace's repository. */
 	root: string;
+	/** The workspace that was active when the developer opened the picker. */
+	sourceWorkspaceId: string;
 	/** Whether the first checkout read has taken long enough to reveal the window. */
 	visible: boolean;
 	/** The type of checkout to list. */
@@ -124,7 +126,7 @@ async function openCheckout(row: (typeof rows.value)[number]): Promise<void> {
 		return;
 	}
 	const label = row.folder.split("/").filter(Boolean).pop() ?? row.folder;
-	await openFolderAsWorkspace(row.folder, label);
+	await openFolderAsWorkspace(row.folder, label, props.sourceWorkspaceId);
 }
 
 /** Copies a checkout folder path and briefly confirms the successful copy. */
