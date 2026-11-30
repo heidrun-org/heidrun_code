@@ -1,7 +1,7 @@
 # Workspace Explorer and Search in files behaviour
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 30 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157)
@@ -51,6 +51,8 @@ The hosting links require a file with a committed version at the current revisio
 ### 1.6. Tab Explorer
 
 Tab Explorer lists all open tabs in the selected Workspace in tab bar order, with one row per tab even if it has multiple panes or shares a name with another tab. Selecting a row activates its tab. The row close button follows the [tab close rules](tabs.md). **Close All** closes the other tabs in the selected Workspace, keeping the active tab so the Workspace still has one tab. The **Ask before closing** setting controls the Close All confirmation. Unsaved changes checks still apply, and the operation stops if a close is cancelled. See [Decision 000011](../decisions/2026/11/decision-000011-tab-explorer.md).
+
+The activity dot and voice input microphone update with the corresponding tab's state, including for inactive tabs. See [Decision 000015](../decisions/2026/11/decision-000015-tab-explorer-indicators.md).
 
 ## 2. Search in files
 

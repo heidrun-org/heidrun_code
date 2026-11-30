@@ -569,44 +569,94 @@ describe("TabBar place in the window", () => {
   });
 });
 
-describe("TabBar recording icon (issue 762)", () => {
-  it("shows the recording icon on the tab whose pane records, through recording, waiting, and transcription", async () => {
-    const { settings: voiceSettings } = await import("../stores/settings");
-    const { voiceInput } = await import("../stores/voice_input");
-    const { wrapper } = await mountTabBar();
-    voiceSettings.voiceInput = true;
-    voiceInput.ownerPaneId = "p3";
-    voiceInput.state = "recording";
-    try {
-      await flushPromises();
-      const icons = wrapper.findAll("[role=tab]").map((tab) => tab.find(".voice-recording-icon").exists());
-      expect(icons).toEqual([false, true, false]);
-      expect(wrapper.get(".voice-recording-icon").attributes("aria-label")).toBe("Voice input is recording");
-      const recordingIcon = wrapper.get('.voice-recording-icon').element;
-      voiceInput.state = 'idle';
-      voiceInput.ownerPaneId = null;
-      voiceInput.transcriptions = [{ id: 1, paneId: "p3", recordingId: 1, state: "waiting", recordingSeconds: 1 }];
-      await flushPromises();
-      expect(wrapper.get('.voice-recording-icon').element).toBe(recordingIcon);
-      expect(wrapper.get('.voice-recording-icon').classes()).toContain('is-waiting');
+describe('Tab bar and Tab Explorer indicators', () => {
+	it('keeps activity and voice input indicators in sync for an inactive tab', async () => {
+		const { voiceInput } = await import('../stores/voice_input');
+		const { default: FilesPanel } = await import('./FilesPanel.vue');
+		const { session, wrapper } = await mountTabBar();
+		const explorer = mount(FilesPanel);
+		const wasVoiceInputEnabled = settings.voiceInput;
+		session.state.snapshot = {
+			...SNAPSHOT,
+			tabs: SNAPSHOT.tabs.map((tab) => ({
+				...tab,
+			})),
+			panes: SNAPSHOT.panes.map((pane) => pane.pane_id === 'p2' ? {
+				...pane,
+				agent: 'codex',
+			} : pane),
+		};
+		settings.voiceInput = true;
+		voiceInput.ownerPaneId = 'p3';
+		voiceInput.state = 'recording';
+		try {
+			await flushPromises();
+			const rows = explorer.findAll('.tab-explorer-row');
+			const row = rows[1];
+			const rowButton = row.get('.tab-explorer-tab');
+			const tab = wrapper.get('[data-tab-id="t2"] [role="tab"]');
+			expect(rowButton.attributes('aria-current')).toBeUndefined();
+			expect(rowButton.get('.dot').classes()).toEqual(tab.get('.dot').classes());
+			expect(rowButton.get('.dot').classes()).toContain('blocked');
+			expect(rowButton.get('.kind').classes()).toContain('bi-openai');
+			expect(rowButton.get('.name').text()).toBe(tab.get('.tab-label').text());
+			expect(Array.from(rowButton.element.children)).toEqual([
+				rowButton.get('.dot').element,
+				rowButton.get('.kind').element,
+				rowButton.get('.name').element,
+				rowButton.get('.voice-recording-icon').element,
+			]);
+			expect(rowButton.element.nextElementSibling).toBe(row.get('[aria-label="Close review"]').element);
+			expect(rows.map((entry) => entry.find('.voice-recording-icon').exists())).toEqual([false, true, false]);
+			expect(wrapper.findAll('[role=tab]').map((entry) => entry.find('.voice-recording-icon').exists()))
+				.toEqual([false, true, false]);
 
-      voiceInput.transcriptions[0]!.state = 'transcribing';
-      await flushPromises();
-      const transcriptionIcon = wrapper.get('.voice-recording-icon');
-      expect(transcriptionIcon.element).toBe(recordingIcon);
-      expect(transcriptionIcon.classes()).toContain('is-transcribing');
-      expect(transcriptionIcon.attributes('aria-label')).toBe('Changing the speech into text…');
+			const rowMicrophone = rowButton.get('.voice-recording-icon');
+			const tabMicrophone = tab.get('.voice-recording-icon');
+			expect(rowMicrophone.classes()).toEqual(tabMicrophone.classes());
+			expect(rowMicrophone.attributes('aria-label')).toBe('Voice input is recording');
+			expect(tabMicrophone.attributes('aria-label')).toBe('Voice input is recording');
 
-      voiceInput.transcriptions = [];
-      await flushPromises();
-      expect(wrapper.find('.voice-recording-icon').exists()).toBe(false);
-    } finally {
-      voiceInput.ownerPaneId = null;
-      voiceInput.state = "idle";
-      voiceInput.transcriptions = [];
-      voiceSettings.voiceInput = false;
-    }
-  });
+			session.state.snapshot.tabs[1]!.agent_status = 'working';
+			voiceInput.state = 'idle';
+			voiceInput.ownerPaneId = null;
+			voiceInput.transcriptions = [{
+				id: 1,
+				paneId: 'p3',
+				recordingId: 1,
+				state: 'waiting',
+				recordingSeconds: 1,
+			}];
+			await flushPromises();
+			expect(rowButton.get('.dot').classes()).toEqual(tab.get('.dot').classes());
+			expect(rowButton.get('.dot').classes()).toContain('working');
+			expect(rowButton.get('.voice-recording-icon').element).toBe(rowMicrophone.element);
+			expect(tab.get('.voice-recording-icon').element).toBe(tabMicrophone.element);
+			expect(rowMicrophone.classes()).toEqual(tabMicrophone.classes());
+			expect(rowMicrophone.classes()).toContain('is-waiting');
+
+			voiceInput.transcriptions[0]!.state = 'transcribing';
+			await flushPromises();
+			expect(rowButton.get('.voice-recording-icon').element).toBe(rowMicrophone.element);
+			expect(tab.get('.voice-recording-icon').element).toBe(tabMicrophone.element);
+			expect(rowMicrophone.classes()).toEqual(tabMicrophone.classes());
+			expect(rowMicrophone.classes()).toContain('is-transcribing');
+			expect(rowMicrophone.attributes('aria-label')).toBe('Changing the speech into text…');
+			expect(tabMicrophone.attributes('aria-label')).toBe('Changing the speech into text…');
+
+			voiceInput.transcriptions = [];
+			await flushPromises();
+			expect(explorer.find('.voice-recording-icon').exists()).toBe(false);
+			expect(wrapper.find('.voice-recording-icon').exists()).toBe(false);
+		} finally {
+			explorer.unmount();
+			wrapper.unmount();
+			voiceInput.ownerPaneId = null;
+			voiceInput.state = 'idle';
+			voiceInput.transcriptions = [];
+			settings.voiceInput = wasVoiceInputEnabled;
+		}
+	});
 });
 
 describe("TabBar long press on the plus button (issue #980)", () => {
