@@ -1,7 +1,7 @@
 # Workspace Explorer and Search in files controls
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 30 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157)
@@ -16,7 +16,11 @@ The [Workspace Explorer](../glossary/sidebars.md#11-workspace-explorer) is first
 
 ### 1.1. Header and options
 
-The **Tab Explorer** header sits above the **File explorer** header. A horizontal divider separates the sections. Each header has an arrow beside its title. Select either title or arrow to collapse or expand its section independently. The right side of the Tab Explorer header has a **Close All** icon button. Each row shows the same icon and name as its tab in the tab bar, and its own close button. The active tab has a highlighted row. Rows follow the [shared selectable list row appearance](../styling/shared_appearance.md#6-selectable-list-rows). See [Tab Explorer behaviour](../behaviour/files.md#16-tab-explorer) and [Decision 000011](../decisions/2026/11/decision-000011-tab-explorer.md).
+The **Tab Explorer** header sits above the **File explorer** header. A horizontal divider separates the sections. Each header has an arrow beside its title. Select either title or arrow to collapse or expand its section independently. The right side of the Tab Explorer header has a **Close All** icon button.
+
+Each row shows the activity dot, tab type icon, and tab name on the left, in that order. The voice input microphone appears on the right, just before the close button, when the corresponding tab has a voice input state shown in the tab bar. The activity dot matches the tab bar in appearance, colour, and animation. The microphone uses the tab bar's icon and colours. See [Decision 000015](../decisions/2026/11/decision-000015-tab-explorer-indicators.md).
+
+The active tab has a highlighted row. Rows follow the [shared selectable list row appearance](../styling/shared_appearance.md#6-selectable-list-rows). See [Tab Explorer behaviour](../behaviour/files.md#16-tab-explorer) and [Decision 000011](../decisions/2026/11/decision-000011-tab-explorer.md).
 
 The **File explorer** header stays visible while the tree scrolls. Five icon buttons follow the title in order. **New file**, **New folder**, **Refresh**, **Collapse all folders** with a minus sign inside a square, and **More options** with three vertical dots. **Collapse all folders** folds the tree. Folders can be unfolded individually.
 

@@ -17,6 +17,7 @@ import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { FileGitLinks, type FileGitLinksResult } from "../lib/file_git_links";
 import Icon from "./Icon.vue";
 import SourceControlMenu from "./SourceControlMenu.vue";
+import VoiceRecordingIcon from './VoiceRecordingIcon.vue';
 import { currentGit } from "../stores/git";
 import { WorkspaceFolders } from '../stores/workspace_folders';
 import {
@@ -34,6 +35,7 @@ import {
   type TreeRow,
 } from "../stores/files";
 import { tabIconName } from "../lib/tab_icon";
+import { VoiceInput } from '../lib/voice_input';
 import { askConfirm } from "../stores/confirm";
 import { FileViewPanes } from "../stores/file_view_panes";
 import { closeTab, openFolderAsWorkspace, selectTab, state, tabLabel, tabs, toast, workspacePanes } from '../stores/session';
@@ -634,18 +636,20 @@ function letterClass(letter: string): string {
         <li
           v-for="tab in tabs"
           :key="tab.tab_id"
-          class="row tab-explorer-row d-flex align-items-center"
+          class="row tab-explorer-row d-flex align-items-center gap-2"
           :class="{ selected: tab.tab_id === state.selectedTabId }"
         >
           <button
             type="button"
-            class="tab-explorer-tab list-action d-flex align-items-center text-start"
+            class="tab-explorer-tab list-action d-flex align-items-center gap-2 text-start"
             :aria-current="tab.tab_id === state.selectedTabId ? 'true' : undefined"
             :title="tabLabel(tab.tab_id)"
             @click="selectTab(tab.tab_id)"
           >
+            <span class="dot" :class="tab.agent_status === 'idle' ? '' : tab.agent_status"></span>
             <Icon :name="iconForTab(tab.tab_id)" class="kind" />
             <span class="name">{{ tabLabel(tab.tab_id) }}</span>
+            <VoiceRecordingIcon :state="VoiceInput.recordingIconState('tab_id', tab.tab_id)" />
           </button>
           <button
             type="button"
@@ -824,9 +828,12 @@ function letterClass(letter: string): string {
 .file-tree-header { border-top: 1px solid var(--line); }
 .section-toggle, .tab-explorer-tab { flex: 1; min-width: 0; align-self: stretch; color: inherit; border: 0; background: transparent; }
 .section-toggle { padding: 0 0 0 8px; gap: 6px; }
-.tab-explorer-tab { padding: 0; }
+.tab-explorer-tab { padding: 0; font-weight: 500; }
+.tab-explorer-tab .kind { margin-right: 0; }
+.tab-explorer-tab .name { flex: 1; min-width: 0; }
+.tab-explorer-row.selected .tab-explorer-tab { font-weight: 600; }
 .tab-explorer-tab:hover:not(:disabled) { background: transparent; }
-.tab-explorer-row { padding-left: 30px; }
+.tab-explorer-row { padding-left: 18px; }
 .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .files-panel :deep(.icon-button) { height: 22px; padding: 0 5px; color: var(--muted); border: none; }
 .files-panel :deep(.icon-button:hover:not(:disabled)) { background: var(--hover); color: var(--text); }

@@ -22,3 +22,4 @@ This index lists the decision records or folders available for this period.
 - [Decision 000012](decision-000012-selectable-list-rows.md): Shared selectable list row appearance. History order 12.
 - [Decision 000013](decision-000013-workspace-explorer.md): Workspace Explorer name. History order 13.
 - [Decision 000014](decision-000014-git-checkout-workspace-placement.md): Placement of new Git worktree and submodule Workspaces. History order 14.
+- [Decision 000015](decision-000015-tab-explorer-indicators.md): Tab Explorer indicators. History order 15.
