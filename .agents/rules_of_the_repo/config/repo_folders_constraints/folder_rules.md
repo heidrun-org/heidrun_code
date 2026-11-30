@@ -36,9 +36,10 @@ The other-folder rows cover descendants unless a more specific row applies. Read
 | `.agents/plugins` | Holds the repository marketplace definition | — | JSON | — |
 | `.agents/skills` | Holds installed skill copies and their source records | Hold repository rule configuration inside reusable skill folders | Markdown and supporting files | Make shared skill changes in the independent source repository, then update installed copies. |
 | `.agents/rules_of_the_repo` | Holds the rules list and each rule skill's configuration | — | Markdown | Follow `rules_of_the_repo`. Obtain human approval for changes to the Repo Folders Constraints. |
+| `.agents/worktrees` | Holds new temporary issue worktrees | Become tracked project source | Git worktrees | Use the Issue Fix Workflow or Issue Batch Workflow. |
 | `.cargo` | Holds Cargo workspace configuration | — | Cargo, TOML | Keep the workspace build profiles in the root `Cargo.toml`. |
 | `.claude` | Holds Claude Code configuration and links to repository skills | Hold duplicate files for skills already linked to `.agents/skills` | Symbolic links and Claude Code configuration | Follow the repository skill installation and Issue Fix Workflow instructions. |
-| `.claude/worktrees` | Holds temporary issue worktrees | Become tracked project source | Git worktrees | Use the Issue Fix Workflow or Issue Batch Workflow. |
+| `.claude/worktrees` | Holds existing temporary issue worktrees and worktrees created by Claude Code | Become tracked project source | Git worktrees | Keep existing worktrees usable at their current locations. |
 | `.github` | Holds GitHub templates and automated build workflows | — | YAML, Markdown | Follow GitHub and GitLab support rules when changing tracker behavior. |
 | `data` | Holds shared application identity text, images, and sounds | Keep multiple hand-written copies of the application identity text | JSON, image and audio files | Edit identity text in `data/identity.json` and run `pnpm docs:identity`. |
 | `docs` | Holds documentation maintained by coding agents | — | Markdown | Follow `docs_folder_system`. |

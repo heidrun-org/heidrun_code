@@ -1,5 +1,5 @@
 baseRef: HEAD
-worktreeDirectory: .claude/worktrees
+worktreeDirectory: .agents/worktrees
 targetDirectories:
   - packages/apps/desktop_tauri/target
 installCommand:

@@ -185,13 +185,14 @@ export class TestRepository {
 	}
 
 	/**
-	 * Creates a worktree on a new branch in the folder `.claude/worktrees` of the main checkout, without the clone.
+	 * Creates a worktree on a new branch under the given worktree directory of the main checkout, without the clone.
 	 * @param mainCheckoutPath The absolute path of the main checkout.
 	 * @param name The name of the new branch and of the folder of the worktree.
+	 * @param worktreeDirectory The relative worktree directory in the main checkout.
 	 * @returns The absolute path of the new worktree.
 	 */
-	static addWorktree(mainCheckoutPath: string, name: string): string {
-		const worktreePath = Path.join(mainCheckoutPath, '.claude', 'worktrees', name);
+	static addWorktree(mainCheckoutPath: string, name: string, worktreeDirectory = '.agents/worktrees'): string {
+		const worktreePath = Path.join(mainCheckoutPath, worktreeDirectory, name);
 		TestRepository.git(mainCheckoutPath, ['worktree', 'add', '--quiet', '-b', name, worktreePath, 'HEAD']);
 		return worktreePath;
 	}

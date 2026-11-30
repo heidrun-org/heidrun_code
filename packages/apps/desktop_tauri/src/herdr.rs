@@ -55,9 +55,8 @@ pub fn config_dir() -> PathBuf {
 /// A development build that runs from a worktree adds the name of the worktree, see `session_name`.
 pub const HEIDRUN_CODE_SESSION: &str = "heidrun";
 
-/// The part of a path that comes before the name of a worktree. The tool `pnpm worktree:create` makes every worktree
-/// inside this folder of the main checkout.
-const WORKTREES_FOLDER: &str = "/.claude/worktrees/";
+/// The path markers for new development worktrees and existing worktrees under the previous default.
+const WORKTREES_FOLDERS: [&str; 2] = ["/.agents/worktrees/", "/.claude/worktrees/"];
 
 /// The longest part of a session name that comes from the name of a worktree. The socket of a session is a Unix socket,
 /// and its full path must stay shorter than 104 bytes on macOS.
@@ -72,7 +71,10 @@ fn session_name_for(manifest_dir: &str, is_development_build: bool) -> String {
     if is_development_build == false {
         return HEIDRUN_CODE_SESSION.to_string();
     }
-    let Some((_, after_worktrees_folder)) = manifest_dir.split_once(WORKTREES_FOLDER) else {
+    let Some((_, after_worktrees_folder)) = WORKTREES_FOLDERS
+        .iter()
+        .find_map(|folder| manifest_dir.split_once(*folder))
+    else {
         return "heidrun_development".to_string();
     };
     let worktree = after_worktrees_folder.split("/packages/").next().unwrap_or(after_worktrees_folder);
@@ -480,8 +482,8 @@ mod herdr_tests {
     fn a_development_build_in_a_worktree_uses_its_own_session() {
         let worktree = "/Users/someone/webwork/heidrun/.claude/worktrees/fix-terminal-detached-483/packages/apps/desktop_tauri";
         assert_eq!(session_name_for(worktree, true), "heidrun_fix-terminal-detached-483");
-        let other_worktree = "/Users/someone/webwork/heidrun/.claude/worktrees/other-fix-12/packages/apps/desktop_tauri";
-        assert_ne!(session_name_for(worktree, true), session_name_for(other_worktree, true));
+        let other_worktree = "/Users/someone/webwork/heidrun/.agents/worktrees/other-fix-12/packages/apps/desktop_tauri";
+        assert_eq!(session_name_for(other_worktree, true), "heidrun_other-fix-12");
     }
 
     #[test]

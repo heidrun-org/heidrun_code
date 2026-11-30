@@ -119,7 +119,7 @@ The skill names no detail of this repository: it reads the values of this reposi
 
 - Target branch: the personal development branch of the developer, as the section "Project memory" says: `dev_jerome` for Jérôme, and `dev_eric` for Eric.
 - Worktree creation command: `pnpm worktree:create <name>`, run at the root of the main checkout. The name is also the name of the temporary branch. Build the main checkout first so the pinned Faster Rust Work Trees tool can clone its Cargo target folder. The command initializes submodules recursively at their recorded commits and runs `pnpm install --frozen-lockfile` in the new worktree. When Cargo output is cloned, Heidrun Code also copies the built mobile website if present. Use `--without-optimization` to skip both copies. If initialization or installation fails, the worktree stays and the command exits with an error. The [worktree tools README](packages/dev_tools/worktree_tools/README.md) gives the recovery commands.
-- Worktree folder: `.claude/worktrees/<name>`, inside the main checkout.
+- Worktree folder: `.agents/worktrees/<name>`, inside the main checkout. Existing worktrees under `.claude/worktrees/` remain usable in place.
 - Launch command: `cd <path of the temporary worktree> && pnpm dev`.
 - Issue tracker commands: this repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab, as [github_and_gitlab_support.md](docs/architecture/github_and_gitlab_support.md) says.
   - Read an issue: `gh issue view <number> --comments`. On GitLab: `glab issue view <number> --comments`.

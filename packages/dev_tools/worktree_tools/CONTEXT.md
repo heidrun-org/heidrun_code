@@ -15,7 +15,7 @@ A full npm package with four command line tools that make the Issue Fix Setup fa
 
 ## Rules
 - `src/worktree_git.ts` is the only code that runs `git`, and `src/target_paths.ts` is the only place that knows where the Cargo target folder is inside a checkout.
-- Faster Rust Work Trees creates worktrees in `.claude/worktrees`, initializes submodules recursively, clones the Cargo target folder, and installs locked packages. The local command uses `DirectoryClone` for the built mobile website after the shared tool reports a successful clone.
+- Faster Rust Work Trees creates worktrees in the folder set by [.faster_rust_worktrees.yaml](../../../.faster_rust_worktrees.yaml), initializes submodules recursively, clones the Cargo target folder, and installs locked packages. The local command uses `DirectoryClone` for the built mobile website after the shared tool reports a successful clone.
 - The cleaning tool and the pruning tool delete nothing without the option `--yes`. The cleaning tool never deletes the target folder of the main checkout, the first checkout of `git worktree list`.
 - The pruning tool keeps a file only by the hash of a unit that the Cargo log names, and deletes nothing when a Cargo command fails or when the log names no unit. It never touches a folder of the debug folder other than `deps`, `.fingerprint`, `build`, and `incremental`.
 - The stamp of the bundled command line tools holds a fingerprint of the relative paths and the contents of the files of the two tools and of every package that they depend on through a `path`. It never reads a folder `target`, `node_modules`, or `.git`. When the fingerprint cannot be computed, the tools are built.
