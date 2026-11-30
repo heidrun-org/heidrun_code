@@ -81,10 +81,10 @@ describe('TargetClean', () => {
 			})).toEqual([]);
 		});
 
-		it('lists the oldest target folder first, and works from inside a worktree', () => {
+		it('lists old target folders from both worktree locations, oldest first', () => {
 			const mainCheckoutPath = TestRepository.create();
 			const youngerWorktreePath = TestRepository.addWorktree(mainCheckoutPath, 'younger');
-			const olderWorktreePath = TestRepository.addWorktree(mainCheckoutPath, 'older');
+			const olderWorktreePath = TestRepository.addWorktree(mainCheckoutPath, 'older', '.claude/worktrees');
 			TestRepository.writeTargetFile(youngerWorktreePath, 'debug/heidrun', 'compiled application');
 			TestRepository.writeTargetFile(olderWorktreePath, 'debug/heidrun', 'compiled application');
 			TestRepository.ageTarget(youngerWorktreePath, 9);

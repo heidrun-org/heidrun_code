@@ -1,7 +1,7 @@
 # Chat Information card behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 30 November 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1160](https://github.com/heidrun-org/heidrun_code/issues/1160)
@@ -20,7 +20,7 @@ The [Estimated cost of a chat](../glossary/chats.md#13-estimated-cost-of-a-chat)
 
 ## 2. File paths and opening
 
-File paths are relative to the repository root when possible. Paths under a recognized `.claude/worktrees/<name>/` inside the repository use the corresponding path at the root. The root and worktree versions count as one file. For a file outside the repository, both actions are unavailable wherever shown.
+File paths are relative to the repository root when possible. Paths under `.agents/worktrees/<name>/` or `.claude/worktrees/<name>/` inside the repository use the corresponding path at the root. The root and worktree versions count as one file. For a file outside the repository, both actions are unavailable wherever shown.
 
 **Open in VS Code** validates the path against the selected Workspace before opening the file at the repository root. The web action opens the file in the repository's default branch view. A failed opening action shows an error.
 
@@ -40,7 +40,7 @@ If preparation fails, Heidrun Code explains the failure before sending a coding 
 
 ## 4. Worktree discovery and actions
 
-Heidrun Code finds worktrees from the folders in which the coding agent ran and the paths of files it wrote. A Chat confined to the main checkout has no worktrees line. Recorded names remain useful after a worktree has been removed. See [worktree discovery and branch reading](../migration_reference/chat_cards_conversion.md#21-file-and-worktree-checks).
+Heidrun Code finds worktrees from the folders in which the coding agent ran and the paths of files it wrote. It recognizes `.agents/worktrees/`, `.claude/worktrees/`, and `.codex/worktrees/`. A Chat confined to the main checkout has no worktrees line. Recorded names remain useful after a worktree has been removed. See [worktree discovery and branch reading](../migration_reference/chat_cards_conversion.md#21-file-and-worktree-checks).
 
 Heidrun Code checks existence when the summary line appears. Each time the card opens, it asks for current branches of all recorded worktrees. When the answer leaves out a worktree, all three actions are disabled. When the check fails, the actions remain available for an attempt.
 

@@ -10,8 +10,8 @@ export type ChatFile = {
   openPath: string;
 };
 
-/** A worktree that Claude Code or Heidrun Code made inside the repository, for example `.claude/worktrees/fix-tab-35/`. */
-const WORKTREE_PREFIX = /^\.claude\/worktrees\/[^/]+\//;
+/** A worktree inside the repository, for example `.agents/worktrees/fix-tab-35/`. */
+const WORKTREE_PREFIX = /^\.(?:agents|claude)\/worktrees\/[^/]+\//;
 
 /**
  * The path of a file below the root of a repository, with forward slashes and no start slash. A file in a worktree that

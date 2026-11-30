@@ -165,7 +165,7 @@ A Git worktree is a second folder of the same repository, on its own branch. Eac
 pnpm worktree:create <name>
 ```
 
-The command uses a pinned version of Faster Rust Work Trees to create `.claude/worktrees/<name>`, initialize submodules, and install packages with `pnpm install --frozen-lockfile`. Build the main checkout first so the tool can reuse the Cargo build output. See the [worktree tools README](packages/dev_tools/worktree_tools/README.md) for options.
+The command uses a pinned version of Faster Rust Work Trees to create `.agents/worktrees/<name>`, initialize submodules, and install packages with `pnpm install --frozen-lockfile`. Build the main checkout first so the tool can reuse the Cargo build output. See the [worktree tools README](packages/dev_tools/worktree_tools/README.md) for options.
 
 - Build the main checkout before you create a worktree. When the main checkout has no folder `target/debug`, the command creates the worktree without the clone and says so.
 - The clone needs macOS and the Apple File System. The worktree is inside the main checkout, so both folders are on the same disk.
