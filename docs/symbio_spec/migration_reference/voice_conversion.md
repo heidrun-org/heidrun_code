@@ -1,7 +1,7 @@
 # Voice conversion record
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 1 December 2026
 - Status: Migration reference
 - Related framing: [Symbiospec migration reference](README.md)
 - Related issue: [issue 1164](https://github.com/heidrun-org/heidrun_code/issues/1164)
@@ -40,7 +40,7 @@ The table accounts for the Voice manifest from the [pinned inventory revision](h
 | `settings_voice_words.md` | 34, 35, 36 | [Word replacement](../behaviour/voice_input.md#3-word-replacement) and [Word replacement implementation](#22-word-replacement-implementation). | Preserve shared persistence, periodic reads, and recovery when the list is invalid. |
 | `settings_voice_words.md` | 40 | [Word replacement implementation](#22-word-replacement-implementation). | Frontend owners. |
 | `settings_voice_words.md` | 41, 42 | Superseded as product wording by [Verification](#23-verification). | Existing Rust and frontend tests keep their individual evidence boundaries. |
-| `settings_voice_words.md` | 46 | [Word replacement audit prompt](../user_interface/voice_input.md#31-audit-prompt) and [saved conversation procedure](../../voice_input/improving_word_replacements.md). | Lines 46–50 cover placement, copy confirmation, filter help, evidence review, and approval before adding replacements. |
+| `settings_voice_words.md` | 46 | [Word replacement audit prompt](../user_interface/voice_input.md#31-word-replacement-copy) and [saved conversation procedure](../../voice_input/improving_word_replacements.md). | Lines 46–50 cover placement, copy confirmation, filter help, evidence review, and approval before adding replacements. |
 | `settings_voice_words.md` | 52 | [Improve the Voice input Word replacement list from saved conversations](../../voice_input/improving_word_replacements.md). | Existing operating procedure, including evidence, commands, verification and reversal. |
 
 ## 2. Implementation and verification
