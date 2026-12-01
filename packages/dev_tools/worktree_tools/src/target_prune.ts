@@ -25,23 +25,23 @@ export class TargetPrune {
 		['test', '--no-run'],
 	];
 
-	/** The folders of the debug folder where the name of each entry ends with the hash of a compilation unit. */
-	static readonly hashedFolderNames = ['deps', '.fingerprint', 'build'];
+	/** Debug folders in deletion order. Legacy build directories need their fingerprints to be identified. */
+	static readonly hashedFolderNames = ['deps', 'build', '.fingerprint'];
 
 	/** The name of the folder, inside the debug folder, that holds the caches of the incremental compilation. */
 	static readonly incrementalFolderName = 'incremental';
 
-	/** The number of cache folders that the plan keeps for each crate, the most recently changed first. */
-	static readonly keptIncrementalFoldersPerCrate = 2;
-
 	/** The largest output of one Cargo command that the class reads, in bytes. */
 	static readonly maximumOutputBytes = 256 * 1024 * 1024;
 
-	/** The level of the Cargo log that prints the fingerprint folder of every compilation unit. */
-	private static readonly _cargoLog = 'cargo::core::compiler::fingerprint=debug';
+	/** The Cargo log targets that print the fingerprint path of each compilation unit. */
+	private static readonly _cargoLog = 'cargo::core::compiler::fingerprint=debug,cargo::compiler::fingerprint=debug';
 
-	/** Finds the hash of a compilation unit in the line of the Cargo log that names its fingerprint folder. */
-	private static readonly _fingerprintPattern = /\.fingerprint\/[^/\s]+-([0-9a-f]{16})\//g;
+	/** The log message that names a compilation unit's fingerprint file. */
+	private static readonly _fingerprintPattern = /cargo::(?:core::)?compiler::fingerprint: fingerprint at: (.*)$/gm;
+
+	/** The directory name of a compilation unit in the new Cargo layout. */
+	private static readonly _unitHashPattern = /^[0-9a-f]{16}$/;
 
 	/** Finds the hash at the end of the name of a file or of a folder of the debug folder. */
 	private static readonly _nameHashPattern = /-([0-9a-f]{16})(?:\.[^/]*)?$/;
@@ -50,11 +50,12 @@ export class TargetPrune {
 	 * Runs the Cargo commands of `cargoCommands` and reads the hash of every compilation unit that they use. A unit
 	 * that is already compiled counts too. A command compiles whatever is out of date, so it can take minutes.
 	 * @param options.packagePath The absolute path of the package folder, where Cargo runs.
+	 * @param options.debugPath The debug folder being pruned, defaulting to target/debug in the package folder.
 	 * @returns The hashes of the units that the current builds use.
 	 * @throws An error when a Cargo command does not start or fails, or when the Cargo log names no unit. Nothing is
 	 * deleted by this method.
 	 */
-	static findUsedHashes(options: { packagePath: string }): Set<string> {
+	static findUsedHashes(options: { packagePath: string; debugPath?: string }): Set<string> {
 		const usedHashes = new Set<string>();
 		for (const cargoArguments of TargetPrune.cargoCommands) {
 			const commandText = `cargo ${cargoArguments.join(' ')}`;
@@ -77,25 +78,35 @@ export class TargetPrune {
 					`"${commandText}" failed with the exit code ${result.status}, so no file is deleted.\n${output}`,
 				);
 			}
-			for (const match of result.stderr.matchAll(TargetPrune._fingerprintPattern)) {
-				usedHashes.add(match[1] as string);
+			const fingerprints = [...result.stderr.matchAll(TargetPrune._fingerprintPattern)];
+			if (fingerprints.length === 0) {
+				throw new Error('The log of "' + commandText + '" names no compilation unit, so no file is deleted.');
 			}
-		}
-		if (usedHashes.size === 0) {
-			throw new Error(
-				'The Cargo log names no compilation unit, so no file is deleted. The format of the log may have '
-					+ 'changed in this version of Cargo.',
-			);
+			const debugPath = Fs.realpathSync(options.debugPath ?? Path.join(options.packagePath, 'target', 'debug'));
+			for (const match of fingerprints) {
+				const fingerprintPath = match[1] as string;
+				const parts = Path.relative(debugPath, fingerprintPath).split(Path.sep);
+				const [folder, packageName, unitHash, fingerprintFolder] = parts;
+				let hash = null;
+				if (parts.length === 3 && folder === '.fingerprint' && packageName !== undefined) {
+					hash = TargetPrune._readHash(packageName);
+				}
+				if (parts.length === 5 && folder === 'build' && fingerprintFolder === 'fingerprint'
+					&& unitHash !== undefined && TargetPrune._unitHashPattern.test(unitHash) === true) {
+					hash = unitHash;
+				}
+				if (hash === null) {
+					throw new Error('Unrecognized Cargo fingerprint path "' + fingerprintPath + '", so no file is deleted.');
+				}
+				usedHashes.add(hash);
+			}
 		}
 		return usedHashes;
 	}
 
 	/**
-	 * Lists the files and the folders of the debug folder that no current build uses. In the folders `deps`,
-	 * `.fingerprint`, and `build`, an entry is obsolete when the hash in its name is not one of the used hashes. An
-	 * entry without a hash in its name is kept. In the folder `incremental`, the plan keeps the most recently changed
-	 * cache folders of each crate, because the name of a cache folder holds no hash of a unit. The method deletes
-	 * nothing.
+	 * Lists identifiable compilation units under deps, .fingerprint, and build whose hashes Cargo did not name.
+	 * Shared incremental caches are kept because their directory names do not identify compilation units.
 	 * @param options.debugPath The absolute path of the debug folder of the Cargo target folder.
 	 * @param options.usedHashes The hashes of the units that the current builds use, from `findUsedHashes`.
 	 * @returns The obsolete entries, and the number of files that the plan deletes and keeps.
@@ -108,9 +119,10 @@ export class TargetPrune {
 			obsoleteEntries.push(...folderPlan.obsoleteEntries);
 			keptFileCount += folderPlan.keptFileCount;
 		}
-		const incrementalPlan = TargetPrune._planIncrementalFolder(options.debugPath);
-		obsoleteEntries.push(...incrementalPlan.obsoleteEntries);
-		keptFileCount += incrementalPlan.keptFileCount;
+		const incrementalPath = Path.join(options.debugPath, TargetPrune.incrementalFolderName);
+		if (Fs.existsSync(incrementalPath) === true) {
+			keptFileCount += TargetPrune._countFiles(incrementalPath);
+		}
 		let obsoleteFileCount = 0;
 		for (const obsoleteEntry of obsoleteEntries) {
 			obsoleteFileCount += obsoleteEntry.fileCount;
@@ -134,7 +146,7 @@ export class TargetPrune {
 	}
 
 	/**
-	 * Plans one folder where the name of each entry ends with the hash of a compilation unit.
+	 * Plans one debug folder that can contain hashed compilation units.
 	 * @param debugPath The absolute path of the debug folder.
 	 * @param folderName The name of the folder inside the debug folder.
 	 * @param usedHashes The hashes of the units that the current builds use.
@@ -148,12 +160,40 @@ export class TargetPrune {
 		const folderPath = Path.join(debugPath, folderName);
 		const obsoleteEntries: ObsoleteTargetEntry[] = [];
 		let keptFileCount = 0;
-		if (Fs.existsSync(folderPath) === false) {
+		if (Fs.existsSync(folderPath) === false || Fs.lstatSync(folderPath).isDirectory() === false) {
 			return { obsoleteEntries, keptFileCount };
 		}
-		for (const entryName of Fs.readdirSync(folderPath)) {
-			const entryPath = Path.join(folderPath, entryName);
-			const hash = TargetPrune._readHash(entryName);
+		for (const entry of Fs.readdirSync(folderPath, { withFileTypes: true })) {
+			const entryPath = Path.join(folderPath, entry.name);
+			let hash = TargetPrune._readHash(entry.name);
+			if (folderName === 'build' && entry.isDirectory() === true) {
+				// Cargo 1.100.0 groups compilation units under a directory named for the package.
+				const children = Fs.readdirSync(entryPath, { withFileTypes: true });
+				const units = children.filter((child) => {
+					return child.isDirectory() === true && TargetPrune._unitHashPattern.test(child.name) === true
+						&& Fs.existsSync(Path.join(entryPath, child.name, 'fingerprint')) === true;
+				});
+				if (units.length > 0) {
+					for (const child of children) {
+						const childPath = Path.join(entryPath, child.name);
+						const fileCount = TargetPrune._countFiles(childPath);
+						if (units.includes(child) === false || usedHashes.has(child.name) === true) {
+							keptFileCount += fileCount;
+							continue;
+						}
+						obsoleteEntries.push({
+							path: childPath,
+							folderName,
+							fileCount,
+						});
+					}
+					continue;
+				}
+				// A package name can also end in a hash. Require its legacy fingerprint before pruning it wholesale.
+				if (Fs.existsSync(Path.join(debugPath, '.fingerprint', entry.name)) === false) {
+					hash = null;
+				}
+			}
 			const fileCount = TargetPrune._countFiles(entryPath);
 			if (hash === null || usedHashes.has(hash) === true) {
 				keptFileCount += fileCount;
@@ -163,52 +203,6 @@ export class TargetPrune {
 				path: entryPath,
 				folderName,
 				fileCount,
-			});
-		}
-		return { obsoleteEntries, keptFileCount };
-	}
-
-	/**
-	 * Plans the folder `incremental`. Its entries are named `<crate>-<identifier>`, and the identifier is not the hash
-	 * of a unit, so the plan keeps the most recently changed entries of each crate.
-	 * @param debugPath The absolute path of the debug folder.
-	 * @returns The obsolete entries of the folder, and the number of files that are kept. A missing folder gives none.
-	 */
-	private static _planIncrementalFolder(
-		debugPath: string,
-	): { obsoleteEntries: ObsoleteTargetEntry[]; keptFileCount: number } {
-		const folderPath = Path.join(debugPath, TargetPrune.incrementalFolderName);
-		const obsoleteEntries: ObsoleteTargetEntry[] = [];
-		let keptFileCount = 0;
-		if (Fs.existsSync(folderPath) === false) {
-			return { obsoleteEntries, keptFileCount };
-		}
-		const entriesOfCrate = new Map<string, { entryName: string; modifiedMilliseconds: number }[]>();
-		for (const entryName of Fs.readdirSync(folderPath)) {
-			const crateName = entryName.slice(0, Math.max(entryName.lastIndexOf('-'), 0));
-			const entries = entriesOfCrate.get(crateName) ?? [];
-			entries.push({
-				entryName,
-				modifiedMilliseconds: Fs.lstatSync(Path.join(folderPath, entryName)).mtimeMs,
-			});
-			entriesOfCrate.set(crateName, entries);
-		}
-		for (const entries of entriesOfCrate.values()) {
-			entries.sort((first, second) => {
-				return second.modifiedMilliseconds - first.modifiedMilliseconds;
-			});
-			entries.forEach((entry, index) => {
-				const entryPath = Path.join(folderPath, entry.entryName);
-				const fileCount = TargetPrune._countFiles(entryPath);
-				if (index < TargetPrune.keptIncrementalFoldersPerCrate) {
-					keptFileCount += fileCount;
-					return;
-				}
-				obsoleteEntries.push({
-					path: entryPath,
-					folderName: TargetPrune.incrementalFolderName,
-					fileCount,
-				});
 			});
 		}
 		return { obsoleteEntries, keptFileCount };

@@ -45,15 +45,15 @@ pnpm --filter desktop_tauri target:prune --yes    # delete them
 
 Cargo never deletes the files of an old build. After some weeks, the folder `target/debug` holds several old versions of each crate, and only the newest version is used. On 2026-10-25 the folder of the main checkout held 152207 files (30 gigabytes), and its clone into a new worktree took 35 seconds, against 10.8 seconds on 2026-10-11.
 
-The command runs `cargo build` and `cargo test --no-run` in the package `desktop_tauri` with `CARGO_LOG=cargo::core::compiler::fingerprint=debug`. The log names the folder `.fingerprint/<crate>-<hash>` of every compilation unit that a build uses, even a unit that is already compiled. Each file of `deps`, `.fingerprint`, and `build` has the hash of its unit at the end of its name, so the command lists every entry with another hash.
+The command runs `cargo build` and `cargo test --no-run` in the package `desktop_tauri`. Cargo logs a fingerprint path for each compilation unit, including units it reuses. The command reads the unit hashes from both the old `.fingerprint/<package>-<hash>` layout and the Cargo 1.100.0 `build/<package>/<hash>/fingerprint` layout.
 
 | Folder | Rule |
 | --- | --- |
-| `deps`, `.fingerprint`, `build` | An entry is obsolete when its hash is not in the log. An entry with no hash in its name is kept. |
-| `incremental` | The names hold no hash of a unit, so the command keeps the 2 most recently changed folders of each crate. |
-| any other folder | Never touched. |
+| `deps`, `.fingerprint`, `build` | The command lists identifiable compilation units whose hashes are absent from both logs. |
+| `incremental` | Shared incremental caches are kept because their names do not identify compilation units. |
+| Any other folder | Never touched. |
 
-Measured on 2026-10-25 on the worktree of issue 864, which started as a clone of the main checkout:
+Measured with the earlier cleanup rules on 2026-10-25 on the worktree of issue 864, which started as a clone of the main checkout:
 
 - 108493 of 157662 files were obsolete: 53829 in `deps`, 4960 in `.fingerprint`, 3690 in `build`, and 46014 in `incremental`.
 - The deletion took 17 seconds. After it, `cargo build` and `cargo test --no-run` compiled nothing.
@@ -61,7 +61,7 @@ Measured on 2026-10-25 on the worktree of issue 864, which started as a clone of
 
 Limits:
 
-- The command runs the two Cargo commands, so it can take minutes when the sources changed. If a Cargo command fails, or if the log names no unit, the command deletes nothing and exits with the code 1.
+- The command runs the two Cargo commands, so it can take minutes when the sources changed. If a Cargo command fails, or if either log names no unit or reports an unrecognized fingerprint path, the command deletes nothing and exits with the code 1.
 - The command works on the checkout that holds the current folder, the main checkout or a worktree.
 - A build of a kind that the command does not run, for example `cargo check`, loses its files, and the next such build compiles again. To keep them, add the Cargo command to `TargetPrune.cargoCommands`.
 - The next `pnpm dev` can compile the crate `heidrun_code` once, because `pnpm dev` starts Cargo through the Tauri command line.
