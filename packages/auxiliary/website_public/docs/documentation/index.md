@@ -6,7 +6,7 @@ Find practical instructions for common tasks in Heidrun Code.
 
 ## Choose a task
 
-<!-- source: docs/agents_rules/user_interface/index.md -->
+<!-- source: docs/symbio_spec/user_interface/index.md -->
 
 - [Work with workspaces, tabs, and panes](/documentation/workspaces_tabs_and_panes): organize project views.
 - [Open and edit files](/documentation/write_and_review_files): open, change, save, and review project files.

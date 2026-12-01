@@ -21,4 +21,4 @@ The Heidrun Code Dashboard server of Heidrun Code: it serves the Heidrun Code Da
 - The package is a member of the Cargo workspace at the root, and its compiled files go in the target folder of `desktop_tauri`.
 
 ## Background
-- The rules are in [heidrun_code_dashboard_local_network.md](../../../docs/agents_rules/user_interface/heidrun_code_dashboard/heidrun_code_dashboard_local_network.md), from [issue 978](https://github.com/heidrun-org/heidrun_code/issues/978).
+- The rules are in [heidrun_code_dashboard_local_network.md](../../../docs/symbio_spec/platform_support/heidrun_code_dashboard.md), from [issue 978](https://github.com/heidrun-org/heidrun_code/issues/978).

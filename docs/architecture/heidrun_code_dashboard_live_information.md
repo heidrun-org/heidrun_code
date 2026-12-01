@@ -4,7 +4,7 @@
 - Last updated: 8 November 2026
 - Status: Live investigation, and the desktop integration of the observation sources
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Workspace glossary](../agents_rules/glossary/workspaces_tabs_and_panes.md), [Chat glossary](../agents_rules/glossary/chats.md), [Status dot](status_dot.md), [Application installations](application_installations.md)
+- Related rules: [Workspace glossary](../symbio_spec/glossary/workspaces_tabs_and_panes.md), [Chat glossary](../symbio_spec/glossary/chats.md), [Status dot](status_dot.md), [Application installations](application_installations.md)
 - Related issue: [issue 966](https://github.com/heidrun-org/heidrun_code/issues/966), [issue 968](https://github.com/heidrun-org/heidrun_code/issues/968), [issue 969](https://github.com/heidrun-org/heidrun_code/issues/969)
 
 ## Result

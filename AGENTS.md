@@ -9,12 +9,18 @@ Keep your agents working. Know which one needs you.
 
 This file gives the rules for working on this repository. The file `README.md` describes the application itself.
 
+## The Rules of the Repo
+
+Before every change of this repository, follow the skill [rules_of_the_repo](.agents/skills/rules_of_the_repo/SKILL.md): read the rules list, and obey each rule skill that applies to the change, with its configuration.
+
+- Rules list: .agents/rules_of_the_repo/rules_list.md
+
 ## Names of the project
 
 The whole project is called Heidrun Organization. It has two applications: Heidrun Code, the application for coding agents that this repository holds, and Heidrun Notebook, the application for project management and note taking. The identifiers are `heidrun_code` and `heidrun_notebook`.
 
 - In a new text, write "Heidrun Code" for the application. Never write "HeidrunCode".
-- The glossary file [heidrun_names.md](docs/agents_rules/glossary/heidrun_names.md) gives the names, and the names that change in later steps ([issue 837](https://github.com/heidrun-org/heidrun_code/issues/837)).
+- The glossary file [heidrun_names.md](docs/symbio_spec/glossary/heidrun_names.md) gives the names, and the names that change in later steps ([issue 837](https://github.com/heidrun-org/heidrun_code/issues/837)).
 
 ## Installed Heidrun Code and Heidrun Code Development
 
@@ -104,18 +110,6 @@ The skill names no detail of this repository: it reads the values of this reposi
 - Documentation folder: `docs`
 - Files with no metadata header: `docs/release_notes/prefix.md`. The release script copies this file into the text of every GitHub release, so a header would appear in every release.
 
-## Agent rules
-
-The folder `docs/agents_rules` holds all the rules that every coding agent obeys. Before you change the code, read the glossary and the rule files that match the part that you change, as the skill [docs_folder_agents_rules_system](.agents/skills/docs_folder_agents_rules_system/SKILL.md) says. This skill needs the skill [docs_folder_system](.agents/skills/docs_folder_system/SKILL.md). Start at [docs/agents_rules/index.md](docs/agents_rules/index.md): each file `index.md` says what each rule file holds and when to read it ([issue 811](https://github.com/heidrun-org/heidrun/issues/811)).
-The skill names no detail of this repository: it reads the values of this repository in the section "Docs folder agents rules system values" below.
-
-### Docs folder agents rules system values
-
-- Agent rules folder: `docs/agents_rules`
-- Glossary folder: `docs/agents_rules/glossary`. The glossary also gives the official name "coding agent" for Claude Code, Codex, and Antigravity.
-- Maximum size of a file: 10000 bytes.
-- Size test command: `pnpm --filter agents_rules_checker test`
-
 ## Issue Fix Workflow
 
 Every issue fix in this repository follows the skill [issue_fix_workflow](.agents/skills/issue_fix_workflow/SKILL.md). Read the skill before you start an issue fix, each time that the developer asks to fix an issue ([issue 656](https://github.com/heidrun-org/heidrun/issues/656)).
@@ -124,15 +118,15 @@ The skill names no detail of this repository: it reads the values of this reposi
 ### Issue Fix Workflow values
 
 - Target branch: the personal development branch of the developer, as the section "Project memory" says: `dev_jerome` for Jérôme, and `dev_eric` for Eric.
-- Worktree creation command: `pnpm worktree:create <name>`, run at the root of the main checkout, where `<name>` is the name of the temporary branch. Never create a worktree with `git worktree add`. The command also clones the compiled Rust files of the main checkout into the worktree, so the first build in the worktree is much faster and uses much less disk space. Build the main checkout before you create a worktree. The command initializes the submodules at their recorded commits with `git submodule update --init --recursive`. At the end, the command runs `pnpm install --frozen-lockfile` in the new worktree, so the worktree has a `node_modules` folder and `pnpm dev` runs at once. Do not run `pnpm install` by hand after the command. When the installation fails, the command prints the error and exits with a non-zero code, and the worktree stays.
-- Worktree folder: `.claude/worktrees/<name>`, inside the main checkout.
+- Worktree creation command: `pnpm worktree:create <name>`, run at the root of the main checkout. The name is also the name of the temporary branch. Build the main checkout first so the pinned Faster Rust Work Trees tool can clone its Cargo target folder. The command initializes submodules recursively at their recorded commits and runs `pnpm install --frozen-lockfile` in the new worktree. When Cargo output is cloned, Heidrun Code also copies the built mobile website if present. Use `--without-optimization` to skip both copies. If initialization or installation fails, the worktree stays and the command exits with an error. The [worktree tools README](packages/dev_tools/worktree_tools/README.md) gives the recovery commands.
+- Worktree folder: `.agents/worktrees/<name>`, inside the main checkout. Existing worktrees under `.claude/worktrees/` remain usable in place.
 - Launch command: `cd <path of the temporary worktree> && pnpm dev`.
-- Issue tracker commands: this repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab, as [github_and_gitlab_support.md](docs/agents_rules/github_and_gitlab_support.md) says.
+- Issue tracker commands: this repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab, as [github_and_gitlab_support.md](docs/architecture/github_and_gitlab_support.md) says.
   - Read an issue: `gh issue view <number> --comments`. On GitLab: `glab issue view <number> --comments`.
   - Comment on an issue: `gh issue comment <number> --body "<comment>"`. On GitLab: `glab issue note <number> --message "<comment>"`.
   - Create an issue: see the section "GitHub and GitLab".
   - Create a pull request: `gh pr create`. On GitLab, create a merge request: `glab mr create`.
-  - Merge a pull request: `gh pr merge`. On GitLab, merge the merge request: `glab mr merge`. The section "Project memory" says which branches are never deleted.
+  - Merge a pull request with a merge commit: `gh pr merge <number> --merge`. Use this method unless the developer explicitly asks for a different one. On GitLab, use `glab mr merge <number>` when the project is configured to create a merge commit. The section "Project memory" says which branches are never deleted.
   - Close an issue: `gh issue close <number>`. On GitLab: `glab issue close <number>`.
   - The text of an issue and of a comment follows the section "GitHub and GitLab", part "Writing the text of an issue".
 - Chat rename: available in Claude Code only. The identifier of this chat is in the environment variable `CLAUDE_CODE_HOST_SESSION_ID`. Read it with `echo $CLAUDE_CODE_HOST_SESSION_ID`, then give it as `session_id` to the tool `mcp__ccd_session_mgmt__set_session_title`. Never search for this chat in the list of sessions: this chat is often missing from the list. For Codex, or when the variable is empty, the rename is not available.
@@ -141,6 +135,46 @@ The skill names no detail of this repository: it reads the values of this reposi
 ## Issue Batch Workflow
 
 A batch of related issues (one parent issue with two or more sub-issues) follows the skill [issue_batch_workflow](.agents/skills/issue_batch_workflow/SKILL.md), in place of the Issue Fix Workflow. Read the skill before you start, each time that the developer asks to fix such a batch. The skill uses the section "Issue Fix Workflow values" above.
+
+## Pull Request Visual Diff
+
+Use the [Pull Request Visual Diff](.agents/skills/pull_request_visual_diff/SKILL.md) when the developer explicitly asks for a Visual Diff on an existing pull request. The skill reads the screenshot instructions below.
+
+### Pull Request Visual Diff screenshot configuration
+
+Use the macOS window of Heidrun Code Development. Read the application interaction and Herdr rules in [Before application interaction](#before-application-interaction) and [Command-line access to Herdr](#command-line-access-to-herdr) before running either revision. For this prototype, reuse existing revision checkouts when they match the intended comparison. Keep the main checkout on its current branch.
+
+#### Launch each revision
+
+1. Check that the checkout is at the intended revision and that the submodules and dependencies are ready. Verify that its development configuration declares `dev.heidrun-org.heidrun-code.development`.
+2. For native Computer Use, build the macOS application bundle from the revision checkout. Use the development configuration and a fresh Rust build directory. Computer Use can select the bundle by its full path.
+
+   ```sh
+   visual_diff_profile="$(mktemp -d /tmp/heidrun-visual-diff.XXXXXXXX)"
+   CARGO_TARGET_DIR="$visual_diff_profile/target" CARGO_PROFILE_DEV_DEBUG=0 \
+     pnpm --filter desktop_tauri tauri build --debug --config tauri.development.conf.json --bundles app
+   ```
+
+3. Verify the identifier of the bundle and launch its executable with a fresh test profile and an isolated session name.
+
+   ```sh
+   visual_diff_bundle="$visual_diff_profile/target/debug/bundle/macos/Heidrun Code Development.app"
+   test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$visual_diff_bundle/Contents/Info.plist")" \
+     = dev.heidrun-org.heidrun-code.development &&
+     env -u HERDR_SOCKET_PATH -u HERDR_SESSION \
+       HEIDRUN_CODE_DEVELOPMENT_DIR="$visual_diff_profile/data" \
+       HEIDRUN_CODE_DEVELOPMENT_SESSION="heidrun_dev_diff_${visual_diff_profile##*.}" \
+       "$visual_diff_bundle/Contents/MacOS/heidrun_code" --no-splash-screen
+   ```
+
+4. Wait for the main window to appear. Check the startup log for the development identifier, test data folder, session, and socket. Verify that the running executable came from the bundle built from the revision checkout.
+
+#### Prepare and capture the window
+
+- In Computer Use, select the application by the exact development identifier or the full path from the verified checkout. Confirm that the returned window belongs to Heidrun Code Development before sending input. If identification fails, stop application interaction.
+- Prepare an equivalent workspace for each revision with the same sample project, terminal text, settings, window size, and theme. Use public examples for anything that will appear in the screenshot. If using Herdr to prepare terminal output, verify the session and socket against the startup log, clear inherited Herdr overrides, and target the verified development session explicitly as required above.
+- Use Computer Use to operate and capture the verified development window. Keep the window capture itself as the screenshot. An image of the browser development preview does not exercise the desktop window capture.
+- Save the screenshot outside the repository. Review it for legibility and private content. Use the same framing for the paired capture, then stop the development process you started before launching the other revision.
 
 ## Bug Triage Workflow
 
@@ -156,7 +190,7 @@ Before you edit or add a file in a folder, read the nearest file `CONTEXT.md` in
 
 ## GitHub and GitLab
 
-Every command for GitHub in this section has a matching command for GitLab, as [docs/agents_rules/github_and_gitlab_support.md](docs/agents_rules/github_and_gitlab_support.md) requires. This repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab.
+Every command for GitHub in this section has a matching command for GitLab, as [docs/architecture/github_and_gitlab_support.md](docs/architecture/github_and_gitlab_support.md) requires. This repository is on GitHub, so use the `gh` command here. Use the `glab` command only for a repository on GitLab.
 
 ### Creating an issue
 
@@ -189,7 +223,7 @@ Always start Heidrun Code with the command line option `--no-splash-screen` when
 
 - In development, run `pnpm dev -- -- --no-splash-screen` at the root of the repository or of the worktree. The command `tauri dev` gives the arguments after its second `--` to the application.
 - For the built application on macOS, run `open -a "Heidrun Code" --args --no-splash-screen` while Heidrun Code is not running.
-- The rules of the splash screen are in [docs/agents_rules/user_interface/window/window_state_and_start.md](docs/agents_rules/user_interface/window/window_state_and_start.md), in the section "Splash screen".
+- See the [splash screen behaviour](docs/symbio_spec/behaviour/desktop_startup.md#3-splash-screen-and-missing-programs).
 
 ## Environment variables
 
@@ -207,7 +241,7 @@ Follow [HOW_TO_RELEASE.md](HOW_TO_RELEASE.md) for the operation, exact version t
 
 ## Tests
 
-- The tests have two levels, the fast tests and the slow tests, and the rule is in [test_levels.md](docs/agents_rules/test_levels.md): read it before you add a test, a package that has tests, or a test command. `pnpm test` at the repository root runs the fast tests only. It is the same command as `pnpm test:fast`. It exits with a non-zero code when a test fails.
+- The tests have two levels, the fast tests and the slow tests, and the rule is in [test_levels.md](docs/architecture/test_levels.md): read it before you add a test, a package that has tests, or a test command. `pnpm test` at the repository root runs the fast tests only. It is the same command as `pnpm test:fast`. It exits with a non-zero code when a test fails.
 - `pnpm test:fast` runs the fast tests of every package.
 - `pnpm test:slow` runs the slow tests: `pnpm --filter voice_input test:slow`.
 - `pnpm test:full` runs `pnpm test:fast`, then `pnpm test:slow`. Run it before a release, as [HOW_TO_RELEASE.md](HOW_TO_RELEASE.md) says.
@@ -228,10 +262,10 @@ Follow [HOW_TO_RELEASE.md](HOW_TO_RELEASE.md) for the operation, exact version t
 - `cargo test --package heidrun_data`, at the root of the repository, runs the tests of the package `submodules/heidrun_data/packages/apps/heidrun_data`: the four sources and their fixed order, the commands `update`, `initialize`, `query`, `sources`, `schema`, `usage` (the tokens and the cost by minute, hour, and day, in a time zone), and `read` with the history of one file, the limit added to a query, the output formats, the errors as JSON, the lock of the SQLite file, and the file `SKILL.md` compared with the help and the schema. The tests of the command line use a real Git repository in a temporary folder, a fake `gh` command, fake folders of the two coding agents with one memory file, one skill in the repository, a fake home folder, and a fake file of user activity records, and sit in the folder `tests`, and the other Rust tests sit in a `#[cfg(test)]` module at the end of each source file.
 - `pnpm --filter voice_input test:fast` runs `cargo test --lib` for the package `packages/auxiliary/voice_input`, and `pnpm --filter voice_input test:slow` runs `cargo test --test transcription_with_tiny_model`. The command `pnpm --filter voice_input test` runs both. The fast tests are: the conversion of the audio of the microphone to 16 kilohertz and one channel, the list of the 12 Whisper models, the download of a model with a fake server (a complete download, a download that stops early, a missing file, and no server), the cleaning of the text of Whisper, the replacement of the words of the word replacement list in that text (whole words only, upper and lower case, the longest entry first, an empty list, a chain of replacements, a list that loops, and the spaces at the ends of an entry), the refusal of an unknown language, and the rotation of the file of the Whisper logs. The slow tests are: a spoken sentence changed into text with the real model `tiny`, which the first run downloads once from Hugging Face into the folder of the build, and the lines of the real model in the file of the Whisper logs. One test records the real microphone and runs only by hand with `cargo test live_ -- --ignored`. The building of the package needs `cmake`. The slow tests sit in the folder `tests`, and the fast Rust tests sit in a `#[cfg(test)]` module at the end of each source file.
 - `pnpm --filter heidrun_code_ctrl test` runs `cargo test` for the package `packages/auxiliary/heidrun_code_ctrl`: the two kinds of macro, the file of the personal macros, the keys `prompts` and `launchers` of the file `.heidrun/config.json` with their other keys kept (and the old key `actions`), the file `launchers.json` of the launchers of the user level (a missing file, a file that is not valid and stays as it is, and the repeated identifier), the four orders list, add, update, and delete on the macros, on the launchers, and on the voice words with their errors, the file `voice_words.json` of the word replacement list (the spaces at the ends of the texts kept, an empty text that Heidrun writes allowed, and an empty or repeated text that Whisper writes refused), the launcher of the kind Coding agent kept intact, the groups `workspaces`, `tabs`, and `panes` with the choice of the Herdr session (the tabs list, create, rename, focus, and close, the panes list, split, rename, focus, and close, the refusal to close a coding agent without `--force`, the focus of a pane through the socket of Herdr, the focus request with the pane for the window, and the typing in a pane with send-text, send-keys, wait-output, and read), the output formats markdown and json, the arguments of the command line, and the file `SKILL.md` compared with the help, with its examples run. The tests of the command line use a temporary `HEIDRUN_CODE_DIR`, a temporary project, a fake `herdr` command, and a fake Herdr socket, and sit in the folder `tests`, and the other Rust tests sit in a `#[cfg(test)]` module at the end of each source file.
-- `pnpm --filter worktree_tools test` runs the Vitest tests of the package `packages/dev_tools/worktree_tools`: the creation of a worktree with the clone of the compiled Rust files (the folders `debug` and `release`), the cleaning of the old target folders, the deletion of the obsolete files of a debug folder (the plan, the Cargo log, and a real build of a small Rust package that Cargo does not compile again after the deletion), the fingerprint of the sources of the bundled command line tools and its stamp (the same fingerprint at two paths, a change in a dependency, and a change in a package that the tools do not use), the clone of a folder with clonefile and its fallback to cp, the dates of the unchanged sources copied from the main checkout, the path of the worktree in the build script records, the option `--without-optimization`, the value of `MACOSX_DEPLOYMENT_TARGET` that `scripts/build_command_line_tools.sh` gives to `cargo` and its copy of a tool only when the tool changed, and the four command lines. The test files sit in the folder `tests`.
+- `pnpm --filter worktree_tools test` runs the Vitest tests of the Cargo target cleanup commands, the folder copy used for the mobile website, the bundled command line tools build and source fingerprint, and repair of copied Tauri permission paths.
 - `pnpm --filter video_recorder test` runs the Vitest tests of the package `packages/dev_tools/video_recorder`: the calculation of the cut and of `clicks.json`, the command line `video:cut` with a real `ffmpeg`, and the click logger script. The test files sit in the folder `tests`.
 - `pnpm --filter install_script_tests test` runs the Vitest tests of the package `packages/dev_tools/install_script_tests`: the script `scripts/install.sh`, run with a fake `curl`, a fake `hdiutil`, a fake `ditto`, a fake `uname`, and a fake `pgrep`, in a temporary folder in place of `/Applications`. It checks the copy, the eject, the deletion of the temporary folder, and the message of each stop. The test files sit in the folder `tests`.
-- `pnpm --filter agents_rules_checker test` runs the Vitest tests of the package `packages/dev_tools/agents_rules_checker`: the maximum size of a file in the folder `docs/agents_rules` and in all its subfolders, as the section "Docs folder agents rules system values" gives it, and the skill `issue_fix_workflow` (it names no detail of this repository, it names every value, it has the four parts, its link in the folder `.claude/skills` works, and the section "Issue Fix Workflow values" of this file gives every value), the skill `context_md_system` (it names no detail of this repository, it has its rules and its template, this file points to it, and its link in the folder `.claude/skills` works), and the skills `docs_folder_system` and `docs_folder_agents_rules_system` (each names no detail of this repository, names every value, has its rules and its template, this file points to it and gives every value, and its link in the folder `.claude/skills` works, and the second skill names the first skill). The test files sit in the folder `tests`.
+- `pnpm --filter agents_rules_checker test` checks the setup of the retained repository rule skills.
 - `pnpm --filter data_layer_boundary_checker test` runs the Vitest tests of the package `packages/dev_tools/data_layer_boundary_checker`: the check that the Past chats sidebar section, the Statistics window, and the images of a chat in the Clipboard sidebar section get all their data through the packages of the folder `submodules/heidrun_data/packages` (the Rust files of the folders `past_chats`, `statistics`, and `chat_images` of the desktop application, the files outside these folders that name a package of the data layer, the manifest `Cargo.toml`, and the web page files of the two parts), run on the real repository, and the bypass tests that add each kind of forbidden code to a copy of the files and prove that the check fails. The test files sit in the folder `tests`.
 - `pnpm --filter multi_layer_graph test` runs the Vitest tests of the package `packages/experiments/multi_layer_graph`: the reading of a temporary SQLite file with the tables of the data layer packages, the finding of `#N` and `Fixes #N` in a text, the building of the multi-layer graph, the command line, and the degree, the neighbors, the search, and the markup of the panels of the page. The test files sit in the folder `tests`.
 - `pnpm --filter promotional_videos test` runs the Vitest tests of the package `packages/experiments/promotional_videos`: the scenario "the dinosaur hits a boulder" played with the rules of the game on a fixture of 40 commits, the keys of the commands, and the filter graph of `ffmpeg` (the comic words, the crossfade of the intro, the delay of the recorded sound, the fade-out of the intro music, the end of the outro music at its last silence, and the fade to the outro). The tests also read the reports of `ffmpeg` that find the last silence of a music file, and they compare the document `data/scenarios/video_game_first.scenario.md` with the scenario of the code. The tests start no browser. The test files sit in the folder `tests`.

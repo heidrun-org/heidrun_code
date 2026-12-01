@@ -1,11 +1,11 @@
 ---
 name: docs_folder_system
-description: Organize the documentation folder of a repository, the folder that the coding agents write and read. Give each file the metadata header after its title, give each folder the files README.md and index.md, and update index.md when a file or a folder is added, renamed, moved, or deleted. Use it before you add, change, rename, move, or delete a file or a folder in the documentation folder. The skill docs_folder_agents_rules_system needs this skill.
+description: Organize the documentation folder of a repository, the folder that the coding agents write and read. Give each file the metadata header after its title, give each folder the files README.md and index.md, and update index.md when a file or a folder is added, renamed, moved, or deleted. Use it before you add, change, rename, move, or delete a file or a folder in the documentation folder.
 ---
 
 # Docs folder system
 
-The documentation folder of a repository belongs to the coding agents: a coding agent writes its files, and a coding agent reads them. This skill gives the form of every file and of every folder in the documentation folder, at every depth. It never says what a rule says: the content of the agent rules is in the skill `docs_folder_agents_rules_system`, which needs this skill. This skill names no detail of one repository, so the folder of this skill can be copied to another repository.
+The documentation folder of a repository belongs to the coding agents: a coding agent writes its files, and a coding agent reads them. This skill gives the form of every file and of every folder in the documentation folder, at every depth. It governs the form of documentation files. This skill names no detail of one repository, so the folder of this skill can be copied to another repository.
 
 ## The values of the repository
 

@@ -15,5 +15,5 @@ Heiðrún is a goat in Norse mythology. She stands on top of Valhalla and eats t
 
 ## The name
 
-- Write the name of the application as "Heidrun Code", without the special letters. The whole project is "Heidrun Organization" (see [heidrun_names.md](../agents_rules/glossary/heidrun_names.md)).
+- Write the name of the application as "Heidrun Code", without the special letters. The whole project is "Heidrun Organization" (see [heidrun_names.md](../symbio_spec/glossary/heidrun_names.md)).
 - Write the name of the goat as "Heiðrún", with the special letters, when the text is about the mythology.

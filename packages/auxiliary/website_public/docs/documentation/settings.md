@@ -6,16 +6,16 @@ Use Settings to adjust voice input, notifications, text detection, safety guards
 
 ## Open Settings
 
-<!-- source: docs/agents_rules/user_interface/window/layout.md -->
+<!-- source: docs/symbio_spec/user_interface/desktop_window.md -->
 <!-- source: packages/apps/web_frontend/src/components/SettingsModal.vue -->
 
 Open the **More** menu and choose **Settings**. Choose a section in the Settings window to find the options described below.
 
 ## Configure voice input and voice words
 
-<!-- source: docs/agents_rules/user_interface/window/settings_voice_input.md -->
-<!-- source: docs/agents_rules/user_interface/window/settings_voice_words.md -->
-<!-- source: docs/agents_rules/glossary/voice_input.md -->
+<!-- source: docs/symbio_spec/user_interface/voice_input.md -->
+<!-- source: docs/symbio_spec/behaviour/voice_input.md -->
+<!-- source: docs/symbio_spec/glossary/voice_input.md -->
 <!-- source: packages/apps/web_frontend/src/components/settings/SettingsVoiceInputSection.vue -->
 <!-- source: packages/apps/web_frontend/src/components/settings/SettingsVoiceWordsEditor.vue -->
 
@@ -23,11 +23,10 @@ In **Voice input**, set the available voice options and edit the word replacemen
 
 ## Adjust text detection and guards
 
-<!-- source: docs/agents_rules/user_interface/window/settings_text_detection.md -->
-<!-- source: docs/agents_rules/user_interface/window/terminal_text_detection.md -->
-<!-- source: docs/agents_rules/user_interface/window/terminal_text_detection_other_families.md -->
-<!-- source: docs/agents_rules/user_interface/window/terminal_text_detection_references.md -->
-<!-- source: docs/agents_rules/user_interface/window/settings_guards.md -->
+<!-- source: docs/symbio_spec/user_interface/text_detection.md -->
+<!-- source: docs/symbio_spec/behaviour/text_detection.md -->
+<!-- source: docs/symbio_spec/user_interface/settings_window.md -->
+<!-- source: docs/symbio_spec/behaviour/settings_controls.md -->
 <!-- source: packages/apps/web_frontend/src/components/settings/SettingsTextDetectionSection.vue -->
 <!-- source: packages/apps/web_frontend/src/components/settings/SettingsGuardsSection.vue -->
 
@@ -35,8 +34,8 @@ Use **Text detection** to change which terminal text Heidrun Code recognizes and
 
 ## Adjust notifications and information cards
 
-<!-- source: docs/agents_rules/user_interface/window/settings_notifications.md -->
-<!-- source: docs/agents_rules/user_interface/window/settings_information_cards.md -->
+<!-- source: docs/symbio_spec/user_interface/settings_window.md -->
+<!-- source: docs/symbio_spec/behaviour/settings_controls.md -->
 <!-- source: packages/apps/web_frontend/src/components/settings/SettingsNotificationsSection.vue -->
 
 Choose the relevant Settings section and change an option. A reset returns an option to its implemented default; it does not necessarily restore your previous custom value.

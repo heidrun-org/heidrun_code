@@ -4,7 +4,7 @@
 - Last updated: 8 November 2026
 - Status: Verified source notes for draft blog articles
 - Related framing: [Series plan](blog_series_plan.md)
-- Related rules: [Project glossary](../agents_rules/glossary/index.md), [Data layer access](../agents_rules/data_layer_access.md)
+- Related rules: [Project glossary](../symbio_spec/glossary/index.md), [Data layer access](../architecture/data_layer_access.md)
 - Related issue: [issue #642](https://github.com/heidrun-org/heidrun/issues/642)
 
 ## Scope and Freshness
@@ -171,7 +171,7 @@ WHERE (workspaceFolder = '/Users/jetienne/webwork/heidrun'
 ORDER BY startedAt;
 ```
 
-The [user activity rules](../agents_rules/user_interface/sidebars/user_activity.md) define focus and the five-second cool down. These records measure interaction with Heidrun and do not establish total working time or complete recording coverage.
+The [user activity rules](https://github.com/heidrun-org/heidrun_code/blob/15f7cf17b1ff4d33ec8bc80d4741388874d401f6/docs/agents_rules/user_interface/sidebars/user_activity.md) define focus and the five-second cool down. These records measure interaction with Heidrun and do not establish total working time or complete recording coverage.
 
 ## Counting Definitions Can Change
 
@@ -181,7 +181,7 @@ This example illustrates a counting-policy decision; it does not establish the c
 
 ## Capabilities and Availability
 
-The articles were checked against the temporary worktree based on `dev_jerome` on 17 October 2026. Sources include [the project README](../../README.md), [pane behavior](../agents_rules/user_interface/workspaces_tabs_and_panes/panes.md), [Past chats](../agents_rules/user_interface/sidebars/chats/chats_list.md), [token usage and cost](../statistics/token_usage_and_cost.md), and [the heidrun_data skill](../../submodules/heidrun_data/packages/apps/heidrun_data/skills/heidrun-data/SKILL.md).
+The articles were checked against the temporary worktree based on `dev_jerome` on 17 October 2026. Sources include [the project README](../../README.md), [pane behavior](https://github.com/heidrun-org/heidrun_code/blob/15f7cf17b1ff4d33ec8bc80d4741388874d401f6/docs/agents_rules/user_interface/workspaces_tabs_and_panes/panes.md), [Past chats](https://github.com/heidrun-org/heidrun_code/blob/15f7cf17b1ff4d33ec8bc80d4741388874d401f6/docs/agents_rules/user_interface/sidebars/chats/chats_list.md), [token usage and cost](../statistics/token_usage_and_cost.md), and [the heidrun_data skill](../../submodules/heidrun_data/packages/apps/heidrun_data/skills/heidrun-data/SKILL.md).
 
 The latest public release checked through GitHub was [v0.2.7](https://github.com/heidrun-org/heidrun/releases/tag/v0.2.7), published on 15 October 2026. The minute-storage merge is not an ancestor of that release. The articles explicitly distinguish the development branch used in the investigation from the public release. Installation currently targets Apple silicon Macs and requires Herdr. Antigravity has no reader for its chat files in the token data layer, so the articles describe the history of Claude Code and Codex.
 

@@ -18,14 +18,14 @@ A Rust library for the voice input of Heidrun Code: it records the microphone, d
 - A model file is written as `<file>.part` and renamed when it is complete, so a file with the final name is never a broken model.
 - An error crosses the border of the package as a category, a short word in snake case, never as a text. The details are for the terminal of the developer.
 - The package imports no other package of the repository. `desktop_tauri` imports it, and `desktop_tauri` is the only package that talks with the web page.
-- `replace_words` matches whole words only, ignores the case, lets the longest entry win, and repeats the passes until the text stops changing (at most 10 passes, and a pass after the first one may not make the text more than 10 times longer plus 10000 bytes; a list that loops gives the text of the first pass). The rules are in [settings_voice_words.md](../../../docs/agents_rules/user_interface/window/settings_voice_words.md).
+- `replace_words` matches whole words only, ignores the case, lets the longest entry win, and repeats the passes until the text stops changing (at most 10 passes, and a pass after the first one may not make the text more than 10 times longer plus 10000 bytes; a list that loops gives the text of the first pass). The rules are in [settings_voice_words.md](../../../docs/symbio_spec/user_interface/voice_input.md).
 - Building the package needs `cmake`, because `whisper-rs` builds the C++ engine whisper.cpp.
 - The tests of the integration use the real model `tiny`, which the first run downloads once into the Cargo target folder. They are slow tests: the root command `pnpm test` does not run them, and `pnpm test:slow` does. A new test file in the folder `tests` runs only with the slow tests, so a fast test goes in a `#[cfg(test)]` module of the library ([issue 826](https://github.com/heidrun-org/heidrun/issues/826)).
 
 - The logs of whisper.cpp go to a file and never to the terminal. The file is renamed to `<name>.old` when it is larger than 4 MiB at the start, and one run writes at most 16 MiB. The package needs the feature `raw-api` of `whisper-rs` for this.
 
 ## Background
-- The package comes from [issue 662](https://github.com/heidrun-org/heidrun/issues/662). The rules for agents are in [settings_voice_input.md](../../../docs/agents_rules/user_interface/window/settings_voice_input.md).
+- The package comes from [issue 662](https://github.com/heidrun-org/heidrun/issues/662). The rules for agents are in [settings_voice_input.md](../../../docs/symbio_spec/user_interface/voice_input.md).
 - `replace_words` comes from [issue #836](https://github.com/heidrun-org/heidrun_code/issues/836).
 - The method comes from the project [voice_to_keyboard](https://github.com/jeromeetienne/voice_to_keyboard). Heidrun Code records in Rust with `cpal`, and not with SoX, so that it needs no other program.
 - On the computer of the developer, `whisper-rs` changed a sentence of 4.9 seconds into text in 0.22 second with the model `tiny`, 0.39 second with `base`, and 1.2 seconds with `small`.

@@ -4,7 +4,7 @@
 - Last updated: 17 October 2026
 - Status: Maintained overview for people
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Project glossary](../agents_rules/glossary/index.md), [Marketing guidance](../marketing/README.md)
+- Related rules: [Project glossary](../symbio_spec/glossary/index.md), [Marketing guidance](../marketing/README.md)
 - Related issue: [issue #642](https://github.com/heidrun-org/heidrun/issues/642)
 
 This folder holds three draft articles for developers who may become early users of Heidrun. Read the articles in the order below. The series introduces daily use, reconstructs a real engineering decision, then examines a defined week of development.

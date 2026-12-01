@@ -12,5 +12,5 @@ The command that the Clipboard sidebar section calls to show the image behind ea
 - Every call to a function of the package runs inside `crate::application_log::data_layer_value`, so the application log holds its start, its end, and its duration.
 
 ## Background
-- The images are read from the chat session file at each call, and never copied into the SQLite file. The exception and its reason are in [data_layer_access.md](../../../../../docs/agents_rules/data_layer_access.md).
+- The images are read from the chat session file at each call, and never copied into the SQLite file. The exception and its reason are in [data_layer_access.md](../../../../../docs/architecture/data_layer_access.md).
 - Issues: https://github.com/heidrun-org/heidrun_code/issues/790 and https://github.com/heidrun-org/heidrun_code/issues/924

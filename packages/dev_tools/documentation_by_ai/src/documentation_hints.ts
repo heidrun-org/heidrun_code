@@ -1,4 +1,5 @@
 import { DocumentationChecks } from './documentation_checks.ts';
+import { DocumentationInputs } from './documentation_inputs.ts';
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
@@ -81,8 +82,8 @@ export class DocumentationHints {
 			}
 		}
 		const diff = DocumentationChecks.command(root, 'git', ['diff', previous, 'HEAD', '--',
-			'packages/apps', 'packages/auxiliary/mobile_website', 'docs/agents_rules/user_interface',
-			'docs/agents_rules/glossary',
+			'packages/apps', 'packages/auxiliary/mobile_website', DocumentationInputs.interfacePath,
+			...DocumentationInputs.supportingPaths,
 		]);
 		return JSON.stringify({
 			commits: links,

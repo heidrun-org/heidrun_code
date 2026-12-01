@@ -6,8 +6,9 @@ Connect Heidrun Code Mobile to the desktop application to use selected workspace
 
 ## Connect a phone
 
-<!-- source: docs/agents_rules/user_interface/heidrun_code_mobile/screens.md -->
-<!-- source: docs/agents_rules/glossary/heidrun_code_mobile.md -->
+<!-- source: docs/symbio_spec/user_interface/heidrun_code_mobile.md -->
+<!-- source: docs/symbio_spec/behaviour/heidrun_code_mobile.md -->
+<!-- source: docs/symbio_spec/glossary/heidrun_code_mobile.md -->
 <!-- source: packages/apps/web_frontend/src/components/settings/SettingsMobileAccessSection.vue -->
 <!-- source: packages/auxiliary/mobile_website/src/mobile_app.ts -->
 
@@ -17,7 +18,8 @@ Enable mobile access in Settings and follow the pairing instructions shown there
 
 ## Use phone controls
 
-<!-- source: docs/agents_rules/user_interface/heidrun_code_mobile/screens.md -->
+<!-- source: docs/symbio_spec/user_interface/heidrun_code_mobile.md -->
+<!-- source: docs/symbio_spec/behaviour/heidrun_code_mobile.md -->
 <!-- source: packages/auxiliary/mobile_website/src/mobile_app.ts -->
 
 Use the bottom bar to move between the mobile screens. The pane screen provides the terminal, macro, and microphone controls available to the connected session.

@@ -67,7 +67,7 @@ The developer can later request one bounded correction or a new learning experim
 
 ## Full updates and draft review
 
-The separate command `pnpm docs:update_by_ai` reuses the normal one-call generation and one-build operation. It always checks all current documentation. All commits since the last documented revision are hints, with pull request or merge request context and closed issues when available. The current glossary is the folder `docs/agents_rules/glossary`, not a single glossary file.
+The separate command `pnpm docs:update_by_ai` reuses the normal one-call generation and one-build operation. It always checks all current documentation. All commits since the last documented revision are hints, with pull request or merge request context and closed issues when available. The current glossary is the folder `docs/symbio_spec/glossary`, not a single glossary file.
 
 A real update starts from a clean personal development branch and writes in a separate temporary worktree. Mechanical checks require generated marks and current source references, and website tests must pass. Only then does the command record the documented source revision, commit the allowed documentation files, push the temporary branch and open a draft for human review. The command never merges or deploys. Failed output and logs remain available; a failure does not start a repair loop.
 

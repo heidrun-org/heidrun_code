@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import SettingsOptionHelp from "./SettingsOptionHelp.vue";
 import SettingsSwitchRow from "./SettingsSwitchRow.vue";
-import { settings } from "../../stores/settings";
+import { CODE_HOSTING_LIST_MAX_LIMIT, settings } from '../../stores/settings';
 import { t } from "../../i18n/index";
 
 /** The choices of the delay after which the finished items disappear, in minutes, in the order of the buttons. 0 is never. */
@@ -54,6 +54,12 @@ const GIT_FETCH_HELP_BLOCKS = [
   { titleKey: "settingsHelp.howTitle", textKey: "settingsGeneral.gitFetchHelp" },
 ] as const;
 
+/** The information card for the maximum number of results fetched for each Code hosting list. */
+const CODE_HOSTING_LIST_LIMIT_HELP_BLOCKS = [
+  { titleKey: 'settingsHelp.whatTitle', textKey: 'settingsHelp.codeHostingListLimit.what' },
+  { titleKey: 'settingsHelp.howTitle', textKey: 'settingsHelp.codeHostingListLimit.how' },
+] as const;
+
 /** The blocks of the information card of the permanent branches of the merge, in the order of the card (issue #570). */
 const PERMANENT_BRANCHES_HELP_BLOCKS = [
   { titleKey: "settingsHelp.whatTitle", textKey: "settingsHelp.mergePermanentBranches.what" },
@@ -70,6 +76,21 @@ const permanentBranchesText = computed({
       .filter((name) => name !== "");
   },
 });
+
+/**
+ * Saves a valid list limit and restores the saved value after an invalid edit.
+ * @param event - The number field's change event.
+ * @returns Nothing.
+ */
+function saveCodeHostingListLimit(event: Event): void {
+  const input = event.currentTarget as HTMLInputElement;
+  const limit = input.valueAsNumber;
+  if (input.validity.valid === true && Number.isInteger(limit)) {
+    settings.codeHostingListLimit = limit;
+  } else {
+    input.value = String(settings.codeHostingListLimit);
+  }
+}
 </script>
 
 <template>
@@ -127,6 +148,26 @@ const permanentBranchesText = computed({
 
     <div class="d-flex flex-column gap-2">
       <h4 class="form-label m-0">{{ t("settingsSidebars.codeHostingTitle") }}</h4>
+      <div class="d-flex flex-column gap-2" data-option="codeHostingListLimit">
+        <div class="d-flex align-items-center gap-2">
+          <label class="m-0" for="code-hosting-list-limit">{{ t('settingsSidebars.codeHostingListLimit') }}</label>
+          <SettingsOptionHelp
+            title-key="settingsSidebars.codeHostingListLimit"
+            :blocks="CODE_HOSTING_LIST_LIMIT_HELP_BLOCKS"
+          />
+        </div>
+        <input
+          id="code-hosting-list-limit"
+          class="form-control"
+          type="number"
+          min="1"
+          :max="CODE_HOSTING_LIST_MAX_LIMIT"
+          step="1"
+          required
+          :value="settings.codeHostingListLimit"
+          @change="saveCodeHostingListLimit"
+        />
+      </div>
       <div class="d-flex flex-column gap-2" data-option="mergePermanentBranches">
         <div class="d-flex align-items-center gap-2">
           <label class="m-0" for="merge-permanent-branches">{{ t("settingsSidebars.mergePermanentBranches") }}</label>

@@ -4,7 +4,7 @@
 - Last updated: 17 October 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Project glossary](../agents_rules/glossary/index.md), [Marketing guidance](../marketing/README.md)
+- Related rules: [Project glossary](../symbio_spec/glossary/index.md), [Marketing guidance](../marketing/README.md)
 - Related issue: [issue #642](https://github.com/heidrun-org/heidrun/issues/642)
 
 This file lists the files and subfolders of the Heidrun blog series.

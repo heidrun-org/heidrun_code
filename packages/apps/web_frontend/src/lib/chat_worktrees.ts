@@ -1,6 +1,6 @@
 /** A worktree that a coding agent worked in during a chat. */
 export type ChatWorktree = {
-  /** The name of the worktree: the folder after `.claude/worktrees/` (Claude) or after `.codex/worktrees/` (Codex). */
+  /** The name of the first folder after the worktree location. */
   name: string;
   /** The absolute path of the folder of the worktree. For Codex, it ends with the folder of the repository. */
   folder: string;
@@ -10,18 +10,28 @@ export type ChatWorktree = {
 export const LISTED_WORKTREES = 2;
 
 /**
- * Where each coding agent makes its worktrees. `parts` is the number of folders that follow the marker in the folder of the
- * worktree: Claude makes `.claude/worktrees/<name>`, and Codex makes `.codex/worktrees/<name>/<folder of the repository>`.
+ * Recognized worktree locations. `parts` is the number of folders after the marker that form the worktree path.
+ * Codex adds the repository folder after the worktree name.
  */
 const WORKTREE_PLACES = [
-  { marker: "/.claude/worktrees/", parts: 1 },
-  { marker: "/.codex/worktrees/", parts: 2 },
+	{
+		marker: '/.agents/worktrees/',
+		parts: 1,
+	},
+	{
+		marker: '/.claude/worktrees/',
+		parts: 1,
+	},
+	{
+		marker: '/.codex/worktrees/',
+		parts: 2,
+	},
 ];
 
 /**
  * The worktree that a path is in.
  * @param path - the absolute path of a folder or of a file
- * @returns the worktree, or null when the path is not in a worktree of Claude or of Codex
+ * @returns the worktree, or null when the path has no recognized worktree location
  */
 export function worktreeOfPath(path: string): ChatWorktree | null {
   for (const place of WORKTREE_PLACES) {

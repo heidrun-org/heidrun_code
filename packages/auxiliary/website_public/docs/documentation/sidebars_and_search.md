@@ -6,9 +6,10 @@ Use the sidebar sections to browse files, search text, review local changes, and
 
 ## Open a sidebar section
 
-<!-- source: docs/agents_rules/user_interface/sidebars/sidebars.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/files.md -->
-<!-- source: docs/agents_rules/user_interface/sidebars/needs_you_workspaces.md -->
+<!-- source: docs/symbio_spec/user_interface/sidebars.md -->
+<!-- source: docs/symbio_spec/behaviour/sidebars.md -->
+<!-- source: docs/symbio_spec/user_interface/files.md -->
+<!-- source: docs/symbio_spec/behaviour/files.md -->
 <!-- source: packages/apps/web_frontend/src/components/SidebarIconBar.vue -->
 <!-- source: packages/apps/web_frontend/src/components/FilesPanel.vue -->
 
@@ -18,14 +19,16 @@ Select a section from the sidebar icon bar. **File explorer** browses project fi
 
 ## Search within files
 
-<!-- source: docs/agents_rules/user_interface/sidebars/file_search.md -->
+<!-- source: docs/symbio_spec/user_interface/files.md -->
+<!-- source: docs/symbio_spec/behaviour/files.md -->
 <!-- source: packages/apps/web_frontend/src/components/FileSearchPanel.vue -->
 
 Open **Search in files**, enter text, and choose **Match case** or **Regular expression** when needed. Select a result line to open the file at that location.
 
 ## Review local changes
 
-<!-- source: docs/agents_rules/user_interface/sidebars/source_control.md -->
+<!-- source: docs/symbio_spec/user_interface/source_control.md -->
+<!-- source: docs/symbio_spec/behaviour/source_control.md -->
 <!-- source: packages/apps/web_frontend/src/components/SourceControlPanel.vue -->
 
 Open **Source control** to inspect changed files and select a file to review its diff. These changes come from the local repository.

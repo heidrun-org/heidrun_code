@@ -114,6 +114,10 @@ describe('shared design rules (issue 749)', () => {
 		expect(() => DesignRules.contrast('unknown', '#ffffff')).toThrow();
 	});
 
+	it('uses the shared disabled appearance for menu items', () => {
+		expect(styles).toMatch(/\.menu-item:is\(:disabled, \.disabled\) \{ opacity: 0\.45; cursor: default; \}/);
+	});
+
 	for (const isLight of [false, true]) {
 		const theme = isLight ? 'light' : 'dark';
 		const palette = DesignRules.palette(styles, isLight);
@@ -140,7 +144,7 @@ describe('shared design rules (issue 749)', () => {
 					.toBeGreaterThanOrEqual(4.5);
 			}
 			for (const background of ['danger-action-bg', 'danger-action-hover', 'danger-action-pressed',
-				'reference-open', 'reference-merged', 'reference-closed']) {
+				'reference-open', 'reference-merged', 'reference-closed', 'image-preview-bg']) {
 				expect(DesignRules.contrast(palette['on-solid'], palette[background]), background)
 					.toBeGreaterThanOrEqual(4.5);
 			}

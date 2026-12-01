@@ -6,14 +6,16 @@ Use a pane's composition bar to add images and text, then send them to that pane
 
 ## Open the composition bar
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/composition_bar.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
 <!-- source: packages/apps/web_frontend/src/components/CompositionBar.vue -->
 
 In a pane, select its composition bar button in the pane header. The composition bar opens under that pane's terminal, and the text field receives focus.
 
 ## Add images and text
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/composition_bar.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
 <!-- source: packages/apps/web_frontend/src/components/CompositionBar.vue -->
 
 1. Select the **plus** button and choose one or more image files, or drag image files onto the open composition bar.
@@ -24,7 +26,8 @@ The composition bar stays open after sending. If image pasting fails, the images
 
 ## Remove images or close the composition bar
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/composition_bar.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
 <!-- source: packages/apps/web_frontend/src/components/CompositionBar.vue -->
 
 Select the remove button on an image preview to remove that image. To discard the current images and text and close the composition bar, select the same pane header button again or press Escape while the composition bar is open.

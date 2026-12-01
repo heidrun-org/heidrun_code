@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { homeDir } from "@tauri-apps/api/path";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import Icon from "./Icon.vue";
-import GitWorktreesModal from "./GitWorktreesModal.vue";
+import GitWorkspacePicker from "./GitWorkspacePicker.vue";
 import InformationCardTooltip from "./InformationCardTooltip.vue";
 import InlineRename from "./InlineRename.vue";
 import ScrollingLine from "./ScrollingLine.vue";
@@ -15,7 +15,6 @@ import { settings } from "../stores/settings";
 import { currentGit, git, workspaceCwd } from "../stores/git";
 import { NewPane } from "../stores/new_pane";
 import {
-  allPanes,
   closeWorkspace,
   finishRename,
   moveWorkspace,
@@ -42,47 +41,81 @@ import { t } from "../i18n/index";
 const root = ref<HTMLElement | null>(null);
 const { isOpen, toggle, close, onFocusOut } = useStatusCard(root);
 
+const isOpeningOptionsVisible = ref(false);
+const openingOptionsId = useId();
+
+watch(isOpen, (isCardOpen) => {
+	if (isCardOpen === false) {
+		isOpeningOptionsVisible.value = false;
+	}
+});
+
 const cardStyle = {
   width: '648px',
   '--popover-max-width': 'calc(100% - 16px)',
 };
 
 const workspaceReorder = useReorder("y", (id, at) => moveWorkspace(id, at));
-const isWorktreesOpen = ref(false);
-const isWorktreesVisible = ref(false);
-let worktreesRevealTimer: ReturnType<typeof setTimeout> | undefined;
+/** The repository and Workspace selected when the developer opens a Git checkout list. */
+type WorkspacePicker = {
+	/** The root folder of the repository. */
+	root: string;
+	/** The kind of Git checkout to list. */
+	kind: 'worktrees' | 'submodules';
+	/** The Workspace directly above a newly opened checkout. */
+	sourceWorkspaceId: string;
+};
+
+const workspacePicker = ref<WorkspacePicker>();
+const isWorkspacePickerVisible = ref(false);
+let workspacePickerRevealTimer: ReturnType<typeof setTimeout> | undefined;
 const copiedDetail = ref<string | null>(null);
 let copiedDetailTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Starts reading worktrees and shows the window after the short anti-flicker delay. */
-function openGitWorktrees(): void {
-  close();
-  if (worktreesRevealTimer !== undefined) clearTimeout(worktreesRevealTimer);
-  isWorktreesOpen.value = true;
-  isWorktreesVisible.value = false;
-  worktreesRevealTimer = setTimeout(() => {
-    worktreesRevealTimer = undefined;
-    isWorktreesVisible.value = true;
-  }, 500);
+/**
+ * Starts reading checkouts and shows the picker after the short anti-flicker delay.
+ * @param kind - The kind of checkout to list.
+ * @returns Nothing.
+ */
+function openWorkspacePicker(kind: WorkspacePicker['kind']): void {
+	const root = currentGit.value?.root;
+	const sourceWorkspaceId = state.selectedWorkspaceId;
+	if (root === undefined || sourceWorkspaceId === null) {
+		return;
+	}
+	close();
+	if (workspacePickerRevealTimer !== undefined) {
+		clearTimeout(workspacePickerRevealTimer);
+	}
+	workspacePicker.value = {
+		root,
+		kind,
+		sourceWorkspaceId,
+	};
+	isWorkspacePickerVisible.value = false;
+	workspacePickerRevealTimer = setTimeout(() => {
+		workspacePickerRevealTimer = undefined;
+		isWorkspacePickerVisible.value = true;
+	}, 500);
 }
 
-/** Shows the worktree window as soon as its first read finishes. */
-function showGitWorktrees(): void {
-  if (worktreesRevealTimer !== undefined) clearTimeout(worktreesRevealTimer);
-  worktreesRevealTimer = undefined;
-  isWorktreesVisible.value = true;
+/** Shows the checkout picker as soon as its first read finishes. */
+function showWorkspacePicker(): void {
+  if (workspacePickerRevealTimer !== undefined) clearTimeout(workspacePickerRevealTimer);
+  workspacePickerRevealTimer = undefined;
+  isWorkspacePickerVisible.value = true;
 }
 
-/** Closes the worktree window and cancels its reveal timer. */
-function closeGitWorktrees(): void {
-  if (worktreesRevealTimer !== undefined) clearTimeout(worktreesRevealTimer);
-  worktreesRevealTimer = undefined;
-  isWorktreesOpen.value = false;
-  isWorktreesVisible.value = false;
+/** Closes the checkout picker and cancels its reveal timer. */
+function closeWorkspacePicker(): void {
+  if (workspacePickerRevealTimer !== undefined) clearTimeout(workspacePickerRevealTimer);
+  workspacePickerRevealTimer = undefined;
+  workspacePicker.value = undefined;
+  isWorkspacePickerVisible.value = false;
 }
 
 onBeforeUnmount(() => {
-  if (worktreesRevealTimer !== undefined) clearTimeout(worktreesRevealTimer);
+  if (workspacePickerRevealTimer !== undefined) clearTimeout(workspacePickerRevealTimer);
   if (copiedDetailTimer !== undefined) clearTimeout(copiedDetailTimer);
 });
 
@@ -150,7 +183,6 @@ const detailRows = computed(() => {
   if (workspace === null) {
     return [];
   }
-  const agentCount = allPanes.value.filter((pane) => pane.workspace_id === workspace.workspace_id && pane.agent).length;
   const repositoryAddress = webOfRemote(currentGit.value?.remote ?? null)?.base ?? null;
   return [
     {
@@ -177,8 +209,6 @@ const detailRows = computed(() => {
       copyValue: repositoryAddress,
       copyLabel: t('workspaceStatusSummary.copyRepository'),
     },
-    { field: "tabs", name: t("workspaceStatusSummary.tabs"), value: workspace.tab_count, href: null, copyValue: null, copyLabel: null },
-    { field: "agents", name: t("workspaceStatusSummary.agents"), value: agentCount, href: null, copyValue: null, copyLabel: null },
   ];
 });
 
@@ -305,15 +335,15 @@ watch(isRenaming, (renaming) => {
       role="dialog"
       :style="cardStyle"
       :aria-label="t('workspaceStatusSummary.workspaceTitle')"
-      @click.stop
+      @click.stop="isOpeningOptionsVisible = false"
       @pointerenter="startScrolling"
       @pointerleave="stopScrolling"
     >
       <div class="popover-arrow position-absolute ms-3"></div>
-      <div class="popover-body d-flex flex-column gap-2 overflow-y-auto" :style="{ maxHeight: '70vh' }">
-        <h2 class="h6 mb-0 fw-semibold workspace-card-title">{{ t("workspaceStatusSummary.workspaceTitle") }}</h2>
-        <div v-if="detailRows.length > 0" class="d-flex flex-column gap-2" data-field="details">
-          <div v-for="row in detailRows" :key="row.field" class="detail-row d-flex justify-content-between gap-3">
+      <div class="popover-body d-flex flex-column gap-1 overflow-y-auto" :style="{ maxHeight: 'calc(100vh - var(--status-bar-height, 40px) - 16px)' }">
+        <h2 class="h6 m-0 fw-semibold workspace-card-title flex-shrink-0">{{ t("workspaceStatusSummary.workspaceTitle") }}</h2>
+        <div v-if="detailRows.length > 0" class="d-flex flex-column flex-shrink-0" data-field="details">
+          <div v-for="row in detailRows" :key="row.field" class="detail-row d-flex align-items-center justify-content-between gap-3">
             <span class="text-body-secondary flex-shrink-0">{{ row.name }}</span>
             <div class="detail-value d-flex align-items-center gap-1">
               <a
@@ -337,7 +367,8 @@ watch(isRenaming, (renaming) => {
           </div>
         </div>
         <div
-          class="d-flex flex-column"
+          v-if="workspaces.length > 0"
+          class="workspace-list d-flex flex-column gap-1 overflow-y-auto"
           :class="{ 'border-top pt-2': detailRows.length > 0 }"
           role="group"
           :aria-label="t('workspaceStatusSummary.listLabel')"
@@ -348,6 +379,7 @@ watch(isRenaming, (renaming) => {
             :title="workspace.label"
             :blocks="workspaceTooltipBlocks(workspace)"
             placement="side"
+            :open-delay="500"
             v-slot="{ triggerProps }"
           >
             <div
@@ -403,32 +435,74 @@ watch(isRenaming, (renaming) => {
             </div>
           </InformationCardTooltip>
         </div>
-        <div v-if="workspaces.length > 0" class="border-top" role="separator"></div>
+        <div v-if="workspaces.length > 0" class="border-top mt-1" role="separator"></div>
+        <div class="d-flex flex-column flex-shrink-0">
+          <div class="workspace-opening-row">
+            <button
+              type="button"
+              class="btn border-0 d-flex align-items-center gap-2 h-auto text-start workspace-opening-action"
+              :title="t('workspaceStatusSummary.newTitle')"
+              @click="createWorkspace"
+            >
+              <Icon name="folder-symlink" class="flex-shrink-0" /> {{ t("workspaceStatusSummary.openWorkspace") }}
+            </button>
+            <button
+              type="button"
+              class="btn icon"
+              :class="{ on: isOpeningOptionsVisible }"
+              :aria-expanded="isOpeningOptionsVisible"
+              :aria-controls="isOpeningOptionsVisible ? openingOptionsId : undefined"
+              :aria-label="t('workspaceStatusSummary.moreOpeningOptions')"
+              :title="t('workspaceStatusSummary.moreOpeningOptions')"
+              @click.stop="isOpeningOptionsVisible = !isOpeningOptionsVisible"
+            >
+              <Icon name="three-dots-vertical" />
+            </button>
+          </div>
+        </div>
+      </div>
+      <div
+        v-if="isOpeningOptionsVisible"
+        :id="openingOptionsId"
+        class="menu show workspace-opening-menu"
+        role="group"
+        :aria-label="t('workspaceStatusSummary.moreOpeningOptions')"
+      >
         <button
           type="button"
-          class="btn border-0 d-flex align-items-center gap-2 h-auto text-start"
+          class="menu-item d-flex align-items-center gap-2 h-auto text-start workspace-opening-action"
           :title="t('workspaceStatusSummary.newTitle')"
           @click="createWorkspace"
         >
-          <Icon name="folder-symlink" /> {{ t("workspaceStatusSummary.new") }}
+          <Icon name="folder-symlink" class="flex-shrink-0" /> {{ t("workspaceStatusSummary.new") }}
         </button>
         <button
           type="button"
-          class="btn border-0 d-flex align-items-center gap-2 h-auto text-start"
+          class="menu-item d-flex align-items-center flex-shrink-0 gap-2 h-auto text-start workspace-opening-action"
           :disabled="selectedWorkspace === null || currentGit?.root === undefined"
           :title="selectedWorkspace !== null && currentGit?.root !== undefined ? t('workspaceStatusSummary.openGitWorktreeTitle') : undefined"
-          @click="openGitWorktrees"
+          @click="openWorkspacePicker('worktrees')"
         >
-          <Icon name="diagram-3" /> {{ t("workspaceStatusSummary.openGitWorktree") }}
+          <Icon name="diagram-3" class="flex-shrink-0" /> {{ t("workspaceStatusSummary.openGitWorktree") }}
+        </button>
+        <button
+          type="button"
+          class="menu-item d-flex align-items-center flex-shrink-0 gap-2 h-auto text-start workspace-opening-action"
+          :disabled="selectedWorkspace === null || currentGit?.root === undefined"
+          @click="openWorkspacePicker('submodules')"
+        >
+          <Icon name="folder-symlink" class="flex-shrink-0" /> {{ t("workspaceStatusSummary.openGitSubmodule") }}
         </button>
       </div>
     </div>
-    <GitWorktreesModal
-      v-if="isWorktreesOpen && currentGit?.root"
-      :root="currentGit.root"
-      :visible="isWorktreesVisible"
-      @close="closeGitWorktrees"
-      @loaded="showGitWorktrees"
+    <GitWorkspacePicker
+      v-if="workspacePicker !== undefined"
+      :root="workspacePicker.root"
+      :kind="workspacePicker.kind"
+      :source-workspace-id="workspacePicker.sourceWorkspaceId"
+      :visible="isWorkspacePickerVisible"
+      @close="closeWorkspacePicker"
+      @loaded="showWorkspacePicker"
     />
   </div>
 </template>
@@ -443,26 +517,33 @@ watch(isRenaming, (renaming) => {
 .detail-value { min-width: 0; }
 .detail-value > [data-field="folder"] { min-width: 0; }
 .btn.icon.copy-detail-button { --btn-padding-x: 6px; width: auto; }
-.workspace-status > .popover { cursor: default; }
+.workspace-status > .popover { --popover-body-padding-y: var(--spacer-2); cursor: default; }
+.workspace-opening-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.workspace-opening-menu {
+  inset-inline-end: var(--popover-body-padding-x, 16px);
+  bottom: calc(32px + var(--popover-body-padding-y) + 6px);
+  max-width: calc(100% - 2 * var(--popover-body-padding-x, 16px));
+}
 .workspace-status > .popover .btn:not(:disabled) { cursor: pointer; }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The name takes only its width, so the recording icon of the voice input sits right after it (issue 762). */
 .workspace-main > .name { flex: 0 1 auto; }
-.workspace-row { min-height: 32px; border-radius: 6px; }
-.workspace-main { flex: 1; min-width: 0; align-self: stretch; }
+.workspace-list, .workspace-row, .detail-row, .workspace-opening-action { min-block-size: 32px; }
+.workspace-list .btn:focus-visible { outline-offset: -2px; }
+.workspace-row { border-radius: 6px; }
+.workspace-main { flex: 1; min-width: 0; align-self: stretch; --btn-hover-bg: transparent; }
 .workspace-branch {
   display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 50%; margin-left: auto;
   overflow: hidden; color: var(--muted); font-size: calc(var(--font-size) * 0.8); font-weight: 400; line-height: 1.2;
 }
 .workspace-branch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.workspace-row:hover, .workspace-row:focus-within { background: var(--hover-soft); }
-.workspace-row.active { background: var(--hover); }
+.workspace-row:hover, .workspace-row:focus-within, .workspace-row.active { background: var(--hover); }
 .row-actions {
   position: absolute; top: 50%; right: 6px; z-index: 1; display: none; align-items: center; gap: 2px; padding-right: 2px;
-  transform: translateY(-50%); background: var(--hover-soft);
+  transform: translateY(-50%); background: inherit;
 }
-.workspace-row.active .row-actions { background: var(--hover); }
 .workspace-row:hover .row-actions, .workspace-row:focus-within .row-actions { display: flex; }
+.row-button:not(:active) { --btn-hover-bg: var(--line-strong); }
 .row-button { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; }
 .workspace-row.dragging { opacity: 0.4; }
 .workspace-row.drop-before::before, .workspace-row.drop-after::after {

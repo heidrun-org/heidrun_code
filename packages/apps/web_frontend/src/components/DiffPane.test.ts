@@ -114,6 +114,33 @@ describe("DiffPane (issue #885)", () => {
     expect(wrapper.get("td.hunk").text()).toBe("@@ -1,2 +1,2 @@");
   });
 
+	it.each([
+		['unified', false],
+		['unified', true],
+		['split', false],
+		['split', true],
+	] as const)('highlights separate path edits in %s view with wrapping %s', async (mode, isWrap) => {
+		const oldLine = 'See [mobile & settings](../agents_rules/user_interface/heidrun_code_mobile/screens.md).';
+		const newLine = 'See [mobile & settings](../symbio_spec/user_interface/heidrun_code_mobile.md).';
+		invokeMock.mockImplementation(async (command) => command === 'git_diff'
+			? ['@@ -1,1 +1,2 @@', `-${oldLine}`, `+${newLine}`, '+Entirely new line'].join('\n')
+			: null);
+		settings.diffMode = mode;
+		settings.codeWrap = isWrap;
+
+		const wrapper = mountDiffPane('Heidrun diff: /work/project/docs/mobile.md');
+		await flushPromises();
+
+		const source = wrapper.findAll('td.src').filter((cell) => cell.find('.hljs-link').exists());
+		expect(source.map((cell) => cell.element.textContent)).toEqual([oldLine, newLine]);
+		expect(source[0].findAll('.hljs-link .diff-text-removed').map((part) => part.text()))
+			.toEqual(['agents_rules', '/screens']);
+		expect(source[1].findAll('.hljs-link .diff-text-added').map((part) => part.text()))
+			.toEqual(['symbio_spec']);
+		const newLineCell = wrapper.findAll('td.src').find((cell) => cell.text() === 'Entirely new line');
+		expect(newLineCell?.find('.diff-text-added').exists()).toBe(false);
+	});
+
   it("puts Diff and Side by side, Wrap lines, and the menu with three dots in the header, and nothing in the body", async () => {
     const wrapper = mountDiffPane();
     await flushPromises();

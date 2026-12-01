@@ -7,7 +7,6 @@ import * as api from "../lib/api";
 import { notify, notifyPhone } from "../lib/notify";
 import { settings } from "./settings";
 import { agentKind, codexWindows, paneName } from "../lib/format";
-import { DetectionFamilies } from "../lib/detection_families";
 import { findChoices, findQuestion, type ChoiceMenu } from "../lib/refs";
 import { allowCommand } from "./guards";
 import { ZenMode } from "./zen_mode";
@@ -135,8 +134,7 @@ export const state = reactive({
 
 /**
  * The list of workspaces, in the order of Herdr: by the number of the workspace. The status of the agents never changes this
- * order: starting, blocking, finishing, or stopping an agent leaves every workspace where it is. Only the developer moves a
- * workspace, by drag and drop or with the keyboard.
+ * order: starting, blocking, finishing, or stopping an agent leaves every workspace where it is.
  */
 export const workspaces = computed(() =>
   [...(state.snapshot?.workspaces ?? [])].sort((a, b) => a.number - b.number),
@@ -564,7 +562,7 @@ let refreshHoldCount = 0;
 /**
  * Stops the refresh of the snapshot until the returned function runs. A refresh that comes in the meantime is dropped. When
  * the last hold ends, the snapshot is read once. A move of a pane holds the refresh, so that the window never shows the state
- * between two calls to Herdr.
+ * between two calls to Herdr. Opening a Git checkout holds the refresh until the new workspace is placed.
  *
  * @returns The function that ends this hold and, when it is the last hold, reads the snapshot. Calling it a second time does
  * nothing. It resolves after the snapshot is applied.
@@ -679,9 +677,6 @@ function trackRun(
 
 /** Reads the menu of a blocked agent, retrying while it is still being drawn. */
 async function readChoices(paneId: string, delays = [500, 900, 1600]) {
-  if (DetectionFamilies.isEnabled(settings, "questionsAndChoices") === false) {
-    return;
-  }
   for (const delay of delays) {
     await new Promise((r) => window.setTimeout(r, delay));
     const before = state.snapshot?.panes.find((p) => p.pane_id === paneId);
@@ -773,8 +768,7 @@ async function checkQuestion(
   // Let the agent finish drawing its answer.
   await new Promise((r) => window.setTimeout(r, 700));
   let question: string | null = null;
-  const isReadingQuestions = DetectionFamilies.isEnabled(settings, "questionsAndChoices");
-  for (let attempt = 0; isReadingQuestions && attempt < 3 && question === null; attempt++) {
+  for (let attempt = 0; attempt < 3 && question === null; attempt++) {
     try {
       question = findQuestion(await api.read(paneId, 120));
       break;
@@ -804,28 +798,6 @@ async function checkQuestion(
     if (notifyDone) notify("done", t("sessionStore.notify.done", { name }), ws);
   }
 }
-
-// The detection of the questions and of the numbered choices follows its switch at once: turning it off removes the questions
-// and the menus already read, and turning it on reads the menus of the blocked agents again.
-watch(
-  () => DetectionFamilies.isEnabled(settings, "questionsAndChoices"),
-  (isEnabled) => {
-    if (isEnabled === false) {
-      for (const paneId of Object.keys(state.questions)) {
-        delete state.questions[paneId];
-      }
-      for (const paneId of Object.keys(state.choices)) {
-        delete state.choices[paneId];
-      }
-      return;
-    }
-    for (const pane of state.snapshot?.panes ?? []) {
-      if (pane.agent_status === "blocked") {
-        void readChoices(pane.pane_id, [0]);
-      }
-    }
-  },
-);
 
 function applySnapshot(snap: SessionSnapshot) {
   const previousAgents = new Map((rawSnapshot?.agents ?? []).map((pane) => [pane.pane_id, pane]));
@@ -1190,32 +1162,63 @@ export async function splitPane(direction: "right" | "down" = "right", paneId?: 
  * the workspace exists. A failure shows a toast.
  * @param cwd - the path of the folder of the workspace, absolute or starting with `~`
  * @param label - the name of the workspace
+ * @param sourceWorkspaceId - the workspace to place the new workspace directly below, when given
  * @returns the first pane of the new workspace, or undefined when the workspace was not created
  */
-export async function newWorkspace(cwd: string | null, label: string | null): Promise<PaneInfo | undefined> {
-  // The raw socket API wants absolute paths.
-  if (cwd?.startsWith("~")) {
-    const home = (await homeDir()).replace(/\/$/, "");
-    cwd = home + cwd.slice(1);
-  }
-  return guard(async () => {
-    const created = await api.newWorkspace(cwd, label);
-    await refresh();
-    if (created.root_pane) {
-      selectPane(created.root_pane);
-    }
-    return created.root_pane;
-  });
+export async function newWorkspace(
+	cwd: string | null,
+	label: string | null,
+	sourceWorkspaceId?: string,
+): Promise<PaneInfo | undefined> {
+	// The raw socket API wants absolute paths.
+	if (cwd?.startsWith('~') === true) {
+		const home = (await homeDir()).replace(/\/$/, '');
+		cwd = home + cwd.slice(1);
+	}
+	return guard(async () => {
+		const releaseRefresh = sourceWorkspaceId === undefined ? refresh : holdRefresh();
+		let created: Awaited<ReturnType<typeof api.newWorkspace>>;
+		try {
+			created = await api.newWorkspace(cwd, label);
+			if (sourceWorkspaceId !== undefined) {
+				await guard(() => placeWorkspaceAfter(created.workspace.workspace_id, sourceWorkspaceId));
+			}
+		} finally {
+			await releaseRefresh();
+		}
+		if (created.root_pane != null) {
+			selectPane(created.root_pane);
+		}
+		return created.root_pane;
+	});
+}
+
+/**
+ * Places a newly created workspace after its source using the current Herdr order.
+ * @param workspaceId - the new workspace
+ * @param sourceWorkspaceId - the workspace that the new workspace goes below
+ * @returns a promise that ends when the workspaces are in place
+ */
+async function placeWorkspaceAfter(workspaceId: string, sourceWorkspaceId: string): Promise<void> {
+	const snapshot = await api.snapshot();
+	const source = snapshot.workspaces.find((workspace) => workspace.workspace_id === sourceWorkspaceId);
+	const created = snapshot.workspaces.find((workspace) => workspace.workspace_id === workspaceId);
+	if (source === undefined || created === undefined || created.number === source.number + 1) {
+		return;
+	}
+	// Herdr numbers workspaces from one and moves to the zero-based gap before removing the workspace.
+	await api.moveWorkspace(workspaceId, source.number);
 }
 
 /**
  * Creates a workspace for a folder, then selects it with its first tab and its first pane.
  * @param cwd - the absolute path of the folder of the workspace
  * @param label - the name of the workspace
+ * @param sourceWorkspaceId - the workspace to place the new workspace directly below, when given
  * @returns a promise that ends when the workspace is selected, or when the failure is shown
  */
-export async function openFolderAsWorkspace(cwd: string, label: string): Promise<void> {
-  await newWorkspace(cwd, label);
+export async function openFolderAsWorkspace(cwd: string, label: string, sourceWorkspaceId?: string): Promise<void> {
+	await newWorkspace(cwd, label, sourceWorkspaceId);
 }
 
 /** Closes a pane. A file view pane with unsaved changes asks first (issue #899). */

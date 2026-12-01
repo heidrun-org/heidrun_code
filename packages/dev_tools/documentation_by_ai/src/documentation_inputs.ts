@@ -11,14 +11,26 @@ import type { DocumentationInput, DocumentationOptions } from './documentation_t
 
 /** Resolves inputs inside the checkout containing this package. */
 export class DocumentationInputs {
+	/** The Symbiospec area used to select documentation tasks. */
+	static readonly interfacePath = 'docs/symbio_spec/user_interface';
+
+	/** Approved specification areas that provide supporting context for the selected tasks. */
+	static readonly supportingPaths = [
+		'docs/symbio_spec/behaviour',
+		'docs/symbio_spec/glossary',
+		'docs/symbio_spec/platform_support',
+		'docs/symbio_spec/styling',
+		'docs/symbio_spec/system_overview',
+	] as const;
+
 	/**
-	 * Lists selected interface rules and the current glossary.
+	 * Lists selected User Interface rules and their Symbiospec context.
 	 * @param repositoryPath The checkout containing this package.
 	 * @param options The requested scope and optional evidence directory.
 	 * @returns Current source paths, in a stable order.
 	 */
 	static collect(repositoryPath: string, options: DocumentationOptions): string[] {
-		const rulesPath = 'docs/agents_rules/user_interface';
+		const rulesPath = DocumentationInputs.interfacePath;
 		const rules = options.onlyRuleFiles.length === 0
 			? DocumentationInputs._walk(repositoryPath, rulesPath).filter((file) => {
 				return file.endsWith('.md') && ['README.md', 'index.md'].includes(Path.basename(file)) === false;
@@ -31,8 +43,10 @@ export class DocumentationInputs {
 				}
 				return relative;
 			});
-		const glossary = DocumentationInputs._walk(repositoryPath, 'docs/agents_rules/glossary');
-		const files = [...rules, ...glossary];
+		const supportingFiles = DocumentationInputs.supportingPaths.flatMap((directory) => {
+			return DocumentationInputs._walk(repositoryPath, directory).filter((file) => file.endsWith('.md'));
+		});
+		const files = [...rules, ...supportingFiles];
 		if (options.evidencePath !== undefined) {
 			const evidence = DocumentationInputs._inside(repositoryPath, options.evidencePath);
 			if (Fs.existsSync(Path.join(repositoryPath, evidence, 'manifest.json')) === false) {

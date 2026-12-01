@@ -10,11 +10,13 @@ describe("worktreeOfPath", () => {
     });
   });
 
-  it("reads the same worktree from a file or a sub folder inside it", () => {
-    expect(worktreeOfPath("/work/app/.claude/worktrees/fix-tab-35/src/a.ts")?.folder).toBe(
-      "/work/app/.claude/worktrees/fix-tab-35",
-    );
-  });
+	it.each(['.agents', '.claude'])('finds a worktree under %s from a file inside it', (directory) => {
+		const folder = `/work/app/${directory}/worktrees/fix-tab-35`;
+		expect(worktreeOfPath(`${folder}/src/a.ts`)).toEqual({
+			name: 'fix-tab-35',
+			folder,
+		});
+	});
 
   it("reads a worktree of Codex with the folder of the repository after the name", () => {
     expect(worktreeOfPath("/Users/jerome/.codex/worktrees/c41f/teamwright/packages/core/a.ts")).toEqual({

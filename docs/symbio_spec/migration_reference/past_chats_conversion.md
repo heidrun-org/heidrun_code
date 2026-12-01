@@ -1,0 +1,86 @@
+# Past chats sidebar section conversion record
+
+- Created: 28 November 2026
+- Last updated: 28 November 2026
+- Status: Migration reference
+- Related framing: [Symbiospec migration reference](README.md)
+- Related issue: [issue 1159](https://github.com/heidrun-org/heidrun_code/issues/1159)
+
+## 0. Introduction
+
+### 0.1. Scope
+
+The [Past chats inventory](user_interface_inventory/past_chats.md) identifies the original passages at the [pinned inventory revision](https://github.com/heidrun-org/heidrun_code/commit/de25f83b2e67e278ac3ac116216bd64f6a71edd7). This record covers the Past chats sidebar section list and summary. It points to the separate transfers for [Chat Information cards](chat_cards_conversion.md) and [Dynamic topics](dynamic_topics_conversion.md). Issue references identify the scope that each source cites. The grouped sort passage at original lines 15 and 16 provides context for direction, tie-breaking, dismissal, and saved choices. The table uses the exact line numbers from the assignment.
+
+## 1. Passage destinations
+
+| Source file | Original lines | Destination | Evidence and disposition |
+| --- | --- | --- | --- |
+| `README.md` | 10, 12 | [Scope](../user_interface/past_chats.md#01-scope), [list and summary](../user_interface/past_chats.md#3-chat-rows-and-list-length), [settings](../user_interface/past_chats.md#4-refresh-setting), [Dynamic topics](../user_interface/dynamic_topics.md), [Chat Information cards](../user_interface/chat_information_cards.md) | Superseded introductory navigation. [Issue 337](https://github.com/heidrun-org/heidrun/issues/337). |
+| `chat_summary.md` | 9 | [Scope](../user_interface/past_chats.md#01-scope), [Chats Glossary](../glossary/chats.md) | Superseded introductory wording. |
+| `chat_summary.md` | 11, 12, 13, 14, 15 | [Chat rows and list length](../user_interface/past_chats.md#3-chat-rows-and-list-length) | The [summary tests](../../../packages/apps/web_frontend/src/lib/chat_summary.test.ts) exercise formatting, omitted lines, and counts. |
+| `chat_summary.md` | 16 | [Worktree discovery and actions](../behaviour/chat_information_cards.md#4-worktree-discovery-and-actions) | Worktree behaviour belongs with the worktrees Information card. |
+| `chat_summary.md` | 17 | [Opening and placement](../user_interface/chat_information_cards.md#1-opening-and-placement) | Shared card dimensions and scroll boundary. See the [card component](../../../packages/apps/web_frontend/src/components/InformationCard.vue). |
+| `chat_summary.md` | 18 | [Chat summaries, usage, and pricing](#22-chat-summaries-usage-and-pricing), [Dates and token cost](../behaviour/chat_information_cards.md#1-dates-and-token-cost) | Summary inputs and parsing evidence. |
+| `chat_summary.md` | 19, 20 | [Chat summaries, usage, and pricing](#22-chat-summaries-usage-and-pricing), [Dates and token cost](../behaviour/chat_information_cards.md#1-dates-and-token-cost) | Token counting and price calculation details stay with implementation evidence. Product-facing cost availability belongs to the dates Information card. |
+| `chat_summary.md` | 21 | [List queries and synchronization](#21-list-queries-and-synchronization) | Scan cache, minute storage, and compressed file exception. |
+| `chats_header_and_sort.md` | 9 | [Scope](../user_interface/past_chats.md#01-scope), [Chats Glossary](../glossary/chats.md) | Superseded introductory wording. |
+| `chats_header_and_sort.md` | 11 | [List header and views](../user_interface/past_chats.md#1-list-header-and-views), [Coding agents and sort order](../behaviour/past_chats.md#2-coding-agents-and-sort-order), [Dynamic topic bar placement](../user_interface/dynamic_topics.md#1-chat-rows-and-dynamic-topic-bar) | The [panel tests](../../../packages/apps/web_frontend/src/components/ChatsPanel.test.ts) check checkboxes and the mixed list. [Issue 959](https://github.com/heidrun-org/heidrun_code/issues/959). |
+| `chats_header_and_sort.md` | 12 | [List header and views](../user_interface/past_chats.md#1-list-header-and-views), [Opening and settings evidence](#23-opening-and-settings-evidence) | Panel tests cover the two views and the compact default. |
+| `chats_header_and_sort.md` | 13 | [Chats sort dropdown menu](../user_interface/past_chats.md#2-chats-sort-dropdown-menu), [pending sort review](#31-presentation-while-a-sort-is-pending) | The menu tests exercise the sort control. Pending presentation is an open question. [Issue 262](https://github.com/heidrun-org/heidrun/issues/262). |
+| `chats_header_and_sort.md` | 14 | [Coding agents and sort order](../behaviour/past_chats.md#2-coding-agents-and-sort-order) | The store and data layer tests exercise key values and sorting. |
+| `chats_header_and_sort.md` | 15 | [Chats sort dropdown menu](../user_interface/past_chats.md#2-chats-sort-dropdown-menu) and [coding agents and sort order](../behaviour/past_chats.md#2-coding-agents-and-sort-order). | Source lines 15–16 describe Ascending, Descending, and the direction icons. |
+| `chats_list.md` | 10 | [Scope](../user_interface/past_chats.md#01-scope), [Chats Glossary](../glossary/chats.md) | Superseded introductory wording. |
+| `chats_list.md` | 12, 13 | [Scope](../user_interface/past_chats.md#01-scope), [List header and views](../user_interface/past_chats.md#1-list-header-and-views), [Chats in the list](../behaviour/past_chats.md#1-chats-in-the-list) | Title and section state in the [panel](../../../packages/apps/web_frontend/src/components/ChatsPanel.vue). |
+| `chats_list.md` | 14, 16 | [Chats in the list](../behaviour/past_chats.md#1-chats-in-the-list), [List queries and synchronization](#21-list-queries-and-synchronization) | The data layer tests cover root scope, compressed files, and exclusion of review Chats. [Issue 557](https://github.com/heidrun-org/heidrun/issues/557). |
+| `chats_list.md` | 15 | [Chats in the list](../behaviour/past_chats.md#1-chats-in-the-list), [Coding agents and sort order](../behaviour/past_chats.md#2-coding-agents-and-sort-order) | Data layer title fallbacks and default ordering. |
+| `chats_list.md` | 17 | [Chat rows and list length](../user_interface/past_chats.md#3-chat-rows-and-list-length), [Opening a Chat](../behaviour/past_chats.md#4-opening-a-chat), [Opening and settings evidence](#23-opening-and-settings-evidence) | App addresses, allowed schemes, and resume commands. Live Claude desktop opening remains unverified. |
+| `chats_list.md` | 18 | [Chat rows and list length](../user_interface/past_chats.md#3-chat-rows-and-list-length), [List limits](../behaviour/past_chats.md#3-list-limits), [List queries and synchronization](#21-list-queries-and-synchronization) | The source says both that Show less cuts locally and that it calls the list command. The store and tests establish the local cut. Spinner positioning remains an implementation detail. |
+| `chats_list.md` | 19 | [Sidebar appearance](../styling/sidebars_status_and_settings.md#1-sidebars) | Existing Styling transfer owns row appearance. |
+| `chats_list.md` | 20 | [Scope](../user_interface/past_chats.md#01-scope) | The section button has no count. |
+| `chats_list.md` | 21, 22 | [Reading and refreshing](../behaviour/past_chats.md#5-reading-and-refreshing), [List queries and synchronization](#21-list-queries-and-synchronization) | The store and desktop commands establish the cached-first path and data layer boundary. [Issue 617](https://github.com/heidrun-org/heidrun/issues/617). |
+| `chats_list.md` | 23 | [Historical navigation](#24-historical-navigation) | Future ideas stay a historical reference. |
+| `index.md` | 10, 12, 13, 14, 15, 16, 17, 18 | [Past chats controls](../user_interface/past_chats.md), [Past chats behaviour](../behaviour/past_chats.md), [Dynamic topics](../user_interface/dynamic_topics.md), [Chat Information cards](../user_interface/chat_information_cards.md) | Superseded file and folder navigation. |
+| `past_chats_settings_section.md` | 10 | [Scope](../user_interface/past_chats.md#01-scope), [Chats Glossary](../glossary/chats.md) | Superseded introductory wording. |
+| `past_chats_settings_section.md` | 12, 13, 14 | [Refresh setting](../user_interface/past_chats.md#4-refresh-setting), [Reading and refreshing](../behaviour/past_chats.md#5-reading-and-refreshing), [Opening and settings evidence](#23-opening-and-settings-evidence) | Settings labels, explicit choices, and validation. The help paragraph moved to an Information card. [Issue 608](https://github.com/heidrun-org/heidrun/issues/608), [issue 442](https://github.com/heidrun-org/heidrun/issues/442), [issue 556](https://github.com/heidrun-org/heidrun/issues/556). |
+| `past_chats_settings_section.md` | 15 | [Reading and refreshing](../behaviour/past_chats.md#5-reading-and-refreshing), [List queries and synchronization](#21-list-queries-and-synchronization) | The panel tests exercise the timer and resetting the interval. The data layer tests cover incremental file reads. |
+
+## 2. Storage and implementation evidence
+
+### 2.1. List queries and synchronization
+
+The [desktop commands](../../../packages/apps/desktop_tauri/src/past_chats/chats.rs) resolve the repository root and separate `chats_synchronize`, which scans Chat files through `data_layer_coding_agents`, from `chats_list`, which reads the SQLite database only. The latter takes the folder, limit, `sortKey`, and `order` and returns a sorted page for each agent with their availability. The [web store](../../../packages/apps/web_frontend/src/stores/chats.ts) combines the selected agents, sorts and limits the combined list, and discards late results from outdated list requests. **Show more** and a sort change request stored rows, and **Show less** slices locally. The [panel](../../../packages/apps/web_frontend/src/components/ChatsPanel.vue) keeps the **Show more** spinner out of the layout and centers it vertically with positioning and auto margins, without a transform that could interfere with its rotation.
+
+On first load for a folder, the store queries the stored list before synchronizing, then reads again. The store shares an in-flight synchronization for the same folder and can retain stored data after synchronization fails. The panel gives the error state precedence when rendering. The [data layer refresh](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/refresh.rs) reuses scans kept in `chats_cache.json` next to the SQLite file. The [scan cache](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/coding_agents/scan_cache.rs) reuses a scan while the file size and modification time match. A growing plain-text Chat file can resume from the last complete record. A changed compressed Codex file can be read again from the beginning. An older cache version is rebuilt. Per-model token data includes minutes in Coordinated Universal Time for the **AI cost** statistics source.
+
+The [session reader](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/coding_agents/session_reader.rs) stores titled conversations in the root scope. The [scanner](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/coding_agents/scan.rs) marks a Codex Guardian review Chat from the `session_meta` source `{"subagent":{"other":"guardian"}}`. The reader excludes those reviews. Compressed Codex Chat files use the `.jsonl.zst` extension. The statistics path supports a broader folder scope. See [Token usage and cost](../../../submodules/heidrun_data/packages/apps/heidrun_data/skills/heidrun-data/references/token_usage_and_cost.md#the-workspace).
+
+### 2.2. Chat summaries, usage, and pricing
+
+The [scanner](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/coding_agents/scan.rs) reads record timestamps and developer messages without a model, and keeps the first three message previews on one line, up to 300 characters each. It finds files written by the Claude Code Write, Edit, MultiEdit, and NotebookEdit tools and by Codex patches. Pull request evidence includes Claude Code `pr-link` records, `/pull/<number>` web addresses, and textual pull request references. Issue evidence includes `/issues/<number>` addresses, explicit issue references, and supported GitHub command forms. A bare `#<number>` can count in a developer message or commit command. A recognized pull request number takes precedence over the same issue number.
+
+The [token reader](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/coding_agents/tokens.rs) counts Claude Code answers once per identifier and keeps the largest usage values across lines for that answer. It adds the last request from a Codex `token_count` record when the running total changes, associates usage with the turn's model, and avoids counting totals inherited from a fork. Claude Code's `<chat id>/subagents` files contribute usage from subagents and workflows to the parent Chat. The parent Chat summary excludes the other facts from those files.
+
+The [price parser](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/pricing/price_list_parser.rs) keeps Anthropic and OpenAI public token prices from LiteLLM. The database keeps the version, source, unit, and retrieval and check times. The background refresh checks prices when the latest version was last checked at least a day ago and attempts a refresh at most hourly. A failure leaves the last prices available. A model with a dated name can use the corresponding price without the date. See [Token usage and cost](../../../submodules/heidrun_data/packages/apps/heidrun_data/skills/heidrun-data/references/token_usage_and_cost.md) and [query tests](../../../submodules/heidrun_data/packages/data_layers/data_layer_coding_agents/src/query.rs).
+
+### 2.3. Opening and settings evidence
+
+The [Chat address and command builder](../../../packages/apps/web_frontend/src/lib/chat_links.ts) builds `claude://code/<identifier>` and `codex://threads/<identifier>` for desktop opening and `claude --resume '<identifier>'` and `codex resume '<identifier>'` for the new tab. The desktop [opener capability](../../../packages/apps/desktop_tauri/capabilities/default.json) adds the two application schemes. The source identifies Claude's address as documented for mobile. The [opening tests](../../../packages/apps/web_frontend/src/stores/chat_open.test.ts) and [address tests](../../../packages/apps/web_frontend/src/lib/chat_links.test.ts) exercise dispatch and command construction through test doubles. Whether an installed Claude desktop app handles the address remains unverified.
+
+The [settings store](../../../packages/apps/web_frontend/src/stores/settings.ts) owns `chatsAgent`, `chatsView`, `chatsSortKey`, `chatsOrder`, and the four supported `chatsRefreshSeconds` values, with 10 as the default. The [Sidebars settings component](../../../packages/apps/web_frontend/src/components/settings/SettingsSidebarsSection.vue) owns the options and uses **What it is** and **How it works** blocks in the help Information card. The [Sidebars settings tests](../../../packages/apps/web_frontend/src/components/settings/SettingsSidebarsSection.test.ts) cover the heading order and refresh choices. The [Settings window](../../../packages/apps/web_frontend/src/components/SettingsModal.vue) supplies the current order.
+
+### 2.4. Historical navigation
+
+The source's later ideas remain in [issue 250](https://github.com/heidrun-org/heidrun/issues/250). The old introductions and indexes are accounted for by their destination rows above and preserved in the [inventory](user_interface_inventory/past_chats.md). No assigned row asserts historical test coverage.
+
+## 3. Review
+
+### 3.1. Presentation while a sort is pending
+
+The [original sort passage](user_interface_inventory/past_chats.md#3-past-chats-sidebar-section-the-header-and-the-chats-sort-dropdown-menu) says the direction icon stays unchanged and the list stays visible until the new list arrives. The [spinner removal change](https://github.com/heidrun-org/heidrun_code/commit/f050c68d94b5045205706aee941a7d5646e9cd49) kept the icon bound to the selected direction. The current [sort menu](../../../packages/apps/web_frontend/src/components/ChatsSortMenu.vue) and [store](../../../packages/apps/web_frontend/src/stores/chats.ts) change the saved setting immediately, can reorder the already loaded Chats, and then replace the data when the stored query returns. The button continues to show the direction icon throughout.
+
+The proposed answer is to keep immediate feedback and a visible list, and describe the locally reordered list while the query is pending. The open question is whether the source intended the previous icon and row order to stay frozen until the query returned.
+
+## 4. Verification
+
+Focused web tests exercise title and summary presentation, coding agent selection, sort choices and request arguments, loading and refresh timing, local pagination, and dispatch of the Chat-opening actions. The data layer unit tests exercise root filtering, summary extraction, token accounting, sorting, and stored reads with fixtures. These tests establish the paths they exercise. Desktop app handoff and on-screen appearance need separate observation.

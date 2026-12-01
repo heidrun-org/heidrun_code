@@ -15,8 +15,6 @@ import DangerModal from "./components/DangerModal.vue";
 import GuardModal from "./components/GuardModal.vue";
 import { pullRequestMerge } from "./stores/pull_request_merge";
 import MergeModal from "./components/MergeModal.vue";
-import IssueModal from "./components/IssueModal.vue";
-import { issueView } from "./stores/issues";
 import WorkspaceFolderRecovery from './components/WorkspaceFolderRecovery.vue';
 import SearchModal from "./components/SearchModal.vue";
 import ColumnOfPinnedPanes from "./components/ColumnOfPinnedPanes.vue";
@@ -24,6 +22,7 @@ import ShortcutsModal from "./components/ShortcutsModal.vue";
 import MosaicModal from "./components/MosaicModal.vue";
 import ImageViewer from "./components/ImageViewer.vue";
 import ChatImageHoverPreview from "./components/ChatImageHoverPreview.vue";
+import ChatImagesViewer from "./components/ChatImagesViewer.vue";
 import { ChatImagesFollower } from "./stores/chat_images_follower";
 import { CompositionBar, compositionBarsByPane } from './stores/composition_bar';
 import { mosaic } from "./stores/mosaic";
@@ -383,7 +382,7 @@ onBeforeUnmount(() => {
       <main class="center" :class="{ 'zen-mode': ZenMode.state.isActive }" data-information-card-boundary>
         <template v-if="state.snapshot">
           <TabBar v-if="ZenMode.state.isActive === false" />
-          <div class="stage" :class="{ 'zen-mode': ZenMode.state.isActive, 'zen-mode-pinned-pane': isZenPanePinned }">
+          <div class="stage" data-terminal-card-boundary :class="{ 'zen-mode': ZenMode.state.isActive, 'zen-mode-pinned-pane': isZenPanePinned }">
             <PaneGrid :outer-edges="paneOuterEdges" :zen-pane-id="ZenMode.state.isActive ? ZenMode.state.paneId : null" @outer-start="onCornerStart" @outer-move="onCornerMove" @outer-highlight="highlightedEdge = $event" />
             <Resizer
               v-if="allPinnedPanes.length && ZenMode.state.isActive === false"
@@ -425,13 +424,13 @@ onBeforeUnmount(() => {
     <NoteModal v-if="notes.openId" />
     <RcModal v-if="remote.openFor" />
     <MergeModal v-if="pullRequestMerge.open" />
-    <IssueModal v-if="issueView.open" />
     <WorkspaceFolderRecovery />
     <SearchModal v-if="search.open" />
     <ShortcutsModal v-if="state.shortcutsOpen" />
     <MosaicModal v-if="mosaic.paneId" />
     <ImageViewer v-if="compositionViewerPaneId !== null" :pane-id="compositionViewerPaneId" />
     <ChatImageHoverPreview />
+    <ChatImagesViewer />
     <AgentsInformationModal v-if="agentsInformationModal.open" />
     <NewCustomLauncherModal v-if="newCustomLauncherModal.open" />
     <SavedSearchModal v-if="savedSearchModal.open" />

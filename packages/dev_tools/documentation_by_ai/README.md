@@ -25,7 +25,7 @@ pnpm docs:generate-and-build --dry-run
 Limit a future run to selected current interface rules:
 
 ```sh
-pnpm docs:generate-and-build --only docs/agents_rules/user_interface/workspaces_tabs_and_panes/workspace.md
+pnpm docs:generate-and-build --only docs/symbio_spec/user_interface/workspace_opening.md
 ```
 
 Use the existing signed-in Codex command line and the repository's installed pnpm dependencies. Defaults are model gpt-6-luna and effort medium. Explicit --model and --effort low|medium|high override these settings; no fallback model is selected automatically. Node must support --import tsx and import.meta.dirname. Use the repository's usual dependency installation; the workspace manifest and lockfile include this package.
@@ -47,7 +47,7 @@ The wrapper uses Codex directly because the current shared Rust coding_agent_cli
 
 ## Inputs and outputs
 
-Current rules live in docs/agents_rules/user_interface and current terms in docs/agents_rules/glossary. A full run selects every interface rule except README/index files. --only selects exact rule paths inside that folder. The model reads needed implementation files; inputs.json fingerprints the initial rule/glossary/evidence inventory, not every application file the model may subsequently read. writer.jsonl records the model's actual activity.
+Current interface rules live in `docs/symbio_spec/user_interface`. A full run selects every interface rule except the overview and index files. `--only` selects exact User Interface paths. Both modes include Behaviour, Glossary, Styling, Platform Support, and System Overview for context. The model reads needed implementation files; inputs.json fingerprints the initial rule/glossary/evidence inventory, not every application file the model may subsequently read. writer.jsonl records the model's actual activity.
 
 Allowed website output is docs/documentation pages except shortcuts.md, documentation sidebar entries and derived documentation images. Initial reusable troubleshooting integration may add the supplied renderer/CSS to the website theme and wire existing callbacks/imports. Homepage, About, identity, release/publishing configuration and unrelated application source remain outside scope. A limited run preserves other pages and sidebar entries. The model returns a coverage map from rules to pages and records exclusions/conflicts instead of claiming silent completeness.
 

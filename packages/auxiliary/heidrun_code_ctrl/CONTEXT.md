@@ -1,10 +1,11 @@
 # Directory Context: `/packages/auxiliary/heidrun_code_ctrl`
 
 ## Purpose
-A Rust library and the `heidrun_code_ctrl` command line that control Heidrun Code macros, launchers, voice words (list, add, update, delete on watched files), and workspaces, tabs, and panes (through the running Herdr), plus an Agent Plugin that distributes its skill.
+A Rust library and the `heidrun_code_ctrl` command line that control Heidrun Code macros, launchers, voice words (list, add, update, delete on watched files), skills, and workspaces, tabs, and panes (through the running Herdr), plus an Agent Plugin that distributes its skill.
 
 ## Key Exports & Entry Points
 - `src/lib.rs`: the only public library interface: the macro, launcher, and voice word types, their files, their four orders, and the output formatting.
+- `src/skills/`: shared skill management for the command line and desktop application.
 - `src/main.rs`: the executable; `src/command_line.rs` parses the arguments and holds the help. The groups `workspaces`, `tabs`, and `panes` are binary-only and share `src/herdr.rs` (the executable, the socket, the focus request, the JSON output).
 - `plugin.json` and `skills/heidrun-code-ctrl/`: the Agent Plugin and its skill.
 - `tests/`: executable tests with temporary data, a temporary project, a fake `herdr`, and a fake Herdr socket. Library tests sit beside the source.
@@ -12,7 +13,7 @@ A Rust library and the `heidrun_code_ctrl` command line that control Heidrun Cod
 - Command to test this folder: `pnpm --filter heidrun_code_ctrl test`
 
 ## Rules
-- The two macro kinds are user (`personal` in the existing file format and command-line options) and project (`project`); storage and terms are defined in [macros.md](../../../docs/agents_rules/glossary/macros.md).
+- The two macro kinds are user (`personal` in the existing file format and command-line options) and project (`project`); storage and terms are defined in [macros.md](../../../docs/symbio_spec/glossary/macros.md).
 - A change of `.heidrun/config.json` keeps the other keys, their order, and unknown fields. Workspace level launchers are its key `launchers`; the old key `actions` is read and replaced on write, and a file with both keys is an error.
 - User level launchers are `HEIDRUN_CODE_DIR/launchers.json`; `desktop_tauri` reads and writes them, and the group `launchers` never changes them. A launcher of the kind Coding agent keeps its `agent`, and `launchers update` refuses `--command` for it.
 - A new launcher's default name is the first 20 characters of its command line; its id is the name in lowercase with dashes, a dash, and four characters, as in `stores/project.ts` of `web_frontend`.

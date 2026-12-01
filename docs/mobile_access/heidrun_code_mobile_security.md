@@ -4,7 +4,7 @@
 - Last updated: 26 October 2026
 - Status: Security report on the current state of Heidrun Code Mobile
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Glossary of Heidrun Code: Heidrun Code Mobile](../agents_rules/glossary/heidrun_code_mobile.md)
+- Related rules: [Glossary of Heidrun Code: Heidrun Code Mobile](../symbio_spec/glossary/heidrun_code_mobile.md)
 - Related issue: [issue 545](https://github.com/heidrun-org/heidrun_code/issues/545)
 
 This report gives the level of security of Heidrun Code Mobile today. It answers three questions: who can read my code, who can read my instructions, and who can send instructions to my computer.

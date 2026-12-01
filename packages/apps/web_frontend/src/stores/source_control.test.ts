@@ -130,11 +130,11 @@ describe("splitFiles", () => {
   it("splits the path into the file name and its folders, with no folder at the root of the repository", () => {
     const [nested, root] = splitFiles(
       makeStatus([
-        { status: ".M", path: "docs/agents_rules/user_interface.md" },
+        { status: ".M", path: "docs/symbio_spec/user_interface.md" },
         { status: ".M", path: "CHANGELOG.md" },
       ]),
     ).changes;
-    expect([nested.name, nested.folder]).toEqual(["user_interface.md", "docs/agents_rules"]);
+    expect([nested.name, nested.folder]).toEqual(["user_interface.md", "docs/symbio_spec"]);
     expect([root.name, root.folder]).toEqual(["CHANGELOG.md", ""]);
   });
 });

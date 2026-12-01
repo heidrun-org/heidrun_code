@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { CUSTOM_LAUNCHER_CODING_AGENT_IDS } from "../lib/coding_agents";
 import { AGENTS } from "../lib/agents";
-import { DetectionFamilies } from "../lib/detection_families";
 import { NotificationChannels } from "../lib/notification_channels";
 import { PERSON_WORK_PERIODS, type PersonWorkPeriodId, type PersonWorkSlotHours } from "../lib/person_work";
 import {
@@ -48,6 +47,12 @@ document.documentElement.style.setProperty("--font-size", `${FONT_DEFAULT}px`);
 
 /** The longest desktop voice recording, in whole minutes. */
 export const VOICE_RECORDING_MAX_MINUTES = 15;
+
+/** The default number of results fetched for each Code hosting list. */
+export const CODE_HOSTING_LIST_DEFAULT_LIMIT = 30;
+
+/** The largest number of results GitLab supports in one list request. */
+export const CODE_HOSTING_LIST_MAX_LIMIT = 100;
 
 const KEY = "heidrun.settings";
 
@@ -113,16 +118,11 @@ const defaults = {
    * "app": mouse goes to Herdr / the program in the pane (scroll, clicks); ⌥ + drag still selects.
    */
   mouseMode: "select" as "select" | "app",
-  /**
-   * Settings window, section Terminal: the automatic detection in the text of the terminals is on (issue #638). Off: Heidrun Code
-   * colors nothing, adds no hover button, and gives no action to the text of any terminal.
-   */
+  /** Show information cards for issues and requests in the terminal. */
   terminalTextDetection: true,
-  /**
-   * Settings window, section Terminal: the identifiers of the detection families that the developer turned off (issue #638).
-   * A family that is not in the list is on. The list is read only while `terminalTextDetection` is on.
-   */
-  disabledDetectionFamilies: [] as string[],
+  /** Make ordinary web addresses clickable in the terminal. */
+  terminalWebAddresses: true,
+	terminalInputImagePreviews: true,
   /** Sidebar section that the left sidebar shows. */
   leftSidebarSection: "launchers" as LeftSidebarSection,
   /** Sidebar section that the right sidebar shows. */
@@ -232,8 +232,6 @@ const defaults = {
   diffMode: "unified" as "unified" | "split",
   /** Side-by-side diff: share of the width for the old version (0.5 = middle). */
   splitRatio: 0.5,
-  /** Markdown reading: centred column, or the whole width. */
-  mdWidth: "center" as "center" | "full",
   /** Language of the user interface. */
   language: "en" as "en" | "fr",
   /** Clock display: "auto" follows the language, "12h" shows AM and PM, "24h" shows the hour from 0 to 23. */
@@ -279,6 +277,8 @@ const defaults = {
   skillsLevel: "workspace" as "workspace" | "user",
   /** The window of a SKILL.md file shows the rendered Markdown (true) or the highlighted source (false). */
   skillsViewRendered: true,
+  /** Sidebar section Source control: the presentation of both change groups. */
+  sourceControlView: 'list' as 'list' | 'tree',
   /** Sidebar section File explorer: the file tree shows the files that Git ignores. */
   filesShowIgnored: false,
   /** Sidebar section File explorer: the space that each level of a folder adds at the left of a row. */
@@ -307,6 +307,8 @@ const defaults = {
   searchThisWorkspace: false,
   /** Clipboard sidebar section: the list shows the notes of every workspace, not only of the selected workspace. */
   notesShowAll: false,
+  /** Code hosting sidebar section: the maximum number of results to fetch for each list. */
+  codeHostingListLimit: CODE_HOSTING_LIST_DEFAULT_LIMIT,
   /** Sidebar section Code hosting: the saved searches of the user level, shown in every workspace, in the order of their buttons. */
   codeHostingSavedSearches: { issues: [], requests: [] } as SavedSearches,
   /**
@@ -359,6 +361,7 @@ const ALLOWED_VALUES: Record<string, readonly unknown[]> = {
   rightSidebarSection: ["toHandle", "notes", "chats", "userActivity"],
   diffMode: ["unified", "split"],
   filesOutsideWorkspace: ["ask", "open", "openDefault", "never"],
+  sourceControlView: ['list', 'tree'],
   filesPanelIndent: ["small", "medium", "large"],
   filesPanelRowHeight: ["compact", "comfortable"],
   agentsActivityScope: ["all", "pane"],
@@ -589,17 +592,33 @@ function load(): typeof defaults {
       const oldList = stored.codeHostingSavedSearches;
       stored.codeHostingSavedSearches = { issues: oldList, requests: structuredClone(oldList) };
     }
+    const disabledFamilies = stored.disabledDetectionFamilies;
+    if (stored.terminalWebAddresses === undefined) {
+      stored.terminalWebAddresses = stored.terminalTextDetection !== false &&
+        (Array.isArray(disabledFamilies) === false || disabledFamilies.includes("webAddresses") === false);
+    }
+    if (Array.isArray(disabledFamilies) &&
+        disabledFamilies.includes("issueReferences") && disabledFamilies.includes("requestReferences")) {
+      stored.terminalTextDetection = false;
+    }
+    delete stored.disabledDetectionFamilies;
     const saved = dropCorruptedValues({ ...defaults, ...stored }) as typeof defaults;
     const commandAgentId = saved.newTabCommand === 'terminal' ? null : NEW_TAB_COMMAND_AGENT_IDS[saved.newTabCommand];
     if (commandAgentId !== null && saved.ownedAgents.includes(commandAgentId) === false) {
       saved.newTabCommand = 'terminal';
     }
+		if (
+			Number.isInteger(saved.codeHostingListLimit) === false ||
+			saved.codeHostingListLimit < 1 ||
+			saved.codeHostingListLimit > CODE_HOSTING_LIST_MAX_LIMIT
+		) {
+			saved.codeHostingListLimit = CODE_HOSTING_LIST_DEFAULT_LIMIT;
+		}
     saved.codeHostingSavedSearches = keepSavedSearchLists(saved.codeHostingSavedSearches);
     saved.codeHostingWorkspaceSavedSearches = keepWorkspaceSavedSearchLists(saved.codeHostingWorkspaceSavedSearches);
     saved.statisticsLegendFilters = keepLegendFilters(saved.statisticsLegendFilters);
     saved.statisticsUserActivityWorkspaces = keepUserActivityWorkspaces(saved.statisticsUserActivityWorkspaces);
     saved.statisticsPersonWorkWorkspaces = keepPersonWorkWorkspaces(saved.statisticsPersonWorkWorkspaces);
-    saved.disabledDetectionFamilies = DetectionFamilies.keepKnownIds(saved.disabledDetectionFamilies);
     saved.notificationChannels = NotificationChannels.keep(saved.notificationChannels);
 		saved.voiceRecordingMaxMinutes = Math.max(2, Math.min(
 			VOICE_RECORDING_MAX_MINUTES, Math.round(saved.voiceRecordingMaxMinutes),
