@@ -37,7 +37,7 @@ export class IssueFixSkill {
 		/mcp__/,
 		/worktree:create/,
 		/\.claude\b/,
-		/docs\/agents_rules/,
+		/docs\/symbio_spec/,
 		/\bClaude\b|\bCodex\b/,
 	];
 

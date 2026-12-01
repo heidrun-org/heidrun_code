@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// The File explorer sidebar section of the left sidebar: the whole folder tree of the Git repository of the selected
-// workspace. A click on a folder folds or unfolds it. A click on a file opens it in a file view pane. The only
-// changes that the section makes are a new empty file and a new empty folder. It has no button to rename, move,
+// The File explorer sidebar section shows the tree rooted at the selected workspace folder. A click on a folder folds
+// or unfolds it. A click on a file opens a file view pane. The only changes the section makes are a new empty file and a
+// new empty folder. It has no button to rename, move,
 // delete, or edit a file. A right click on the row of a file or of a folder opens a context menu that copies the
-// absolute path or the relative path to the clipboard, and starts a chat about the file. The option "Ignored files" of
-// the menu shows the files and the folders that Git ignores, in the muted color. A folder that Git ignores unfolds one
-// level at a time.
+// absolute path or the relative path to the clipboard, starts a chat about the file, or opens a folder as a workspace.
+// The option "Ignored files" of the menu shows the files and the folders that Git ignores, in the muted color.
+// A folder that Git ignores unfolds one level at a time.
 // - issue #349
 // - issue #383
 // - issue #430
@@ -17,7 +17,9 @@ import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { FileGitLinks, type FileGitLinksResult } from "../lib/file_git_links";
 import Icon from "./Icon.vue";
 import SourceControlMenu from "./SourceControlMenu.vue";
+import VoiceRecordingIcon from './VoiceRecordingIcon.vue';
 import { currentGit } from "../stores/git";
+import { WorkspaceFolders } from '../stores/workspace_folders';
 import {
   buildTree,
   files,
@@ -32,13 +34,57 @@ import {
   visibleRows,
   type TreeRow,
 } from "../stores/files";
+import { tabIconName } from "../lib/tab_icon";
+import { VoiceInput } from '../lib/voice_input';
+import { askConfirm } from "../stores/confirm";
 import { FileViewPanes } from "../stores/file_view_panes";
-import { state, toast } from "../stores/session";
+import { closeTab, openFolderAsWorkspace, selectTab, state, tabLabel, tabs, toast, workspacePanes } from '../stores/session';
 import { settings } from "../stores/settings";
 import { chatAboutFile } from "../stores/chat_open";
 import { fileIconName } from "../lib/chat_files";
 import { copy } from "../lib/clipboard";
 import { t } from "../i18n/index";
+
+const tabExplorerExpanded = ref(true);
+const fileTreeExpanded = ref(true);
+const isClosingTabs = ref(false);
+function iconForTab(tabId: string): string {
+  return tabIconName(workspacePanes.value.filter((pane) => pane.tab_id === tabId), state.selectedPaneId);
+}
+
+async function closeExplorerTabs(tabId?: string) {
+  if (isClosingTabs.value) {
+    return;
+  }
+  const tabToKeep = tabs.value.find((tab) => tab.tab_id === state.selectedTabId) ?? tabs.value[0];
+  const tabIds = tabId === undefined
+    ? tabs.value.filter((tab) => tab.tab_id !== tabToKeep?.tab_id).map((tab) => tab.tab_id)
+    : [tabId];
+  isClosingTabs.value = true;
+  try {
+    if (settings.confirmTabClose && tabs.value.length > 1) {
+      const question = tabId === undefined
+        ? t("filesPanel.closeAllQuestion")
+        : t("tabBar.close", { name: tabLabel(tabId) });
+      const confirmLabel = tabId === undefined ? t("filesPanel.closeAllTabs") : t("tabBar.closeConfirm");
+      if (await askConfirm(question, confirmLabel) === false) {
+        return;
+      }
+    }
+    for (const id of tabIds) {
+      if (await closeTab(id) === undefined) {
+        break;
+      }
+    }
+  } finally {
+    isClosingTabs.value = false;
+  }
+}
+
+const workspaceFolder = computed(() => {
+	const workspaceId = state.selectedWorkspaceId;
+	return workspaceId === null ? null : WorkspaceFolders.get(workspaceId);
+});
 
 /** The selected row of the selected workspace, or null. Each workspace has its own selected row. */
 const selection = computed(() => (state.selectedWorkspaceId === null ? null : filesPanelSelections[state.selectedWorkspaceId] ?? null));
@@ -119,17 +165,22 @@ function chooseMenuItem(id: string) {
  * developer removed them in the Finder or in a terminal.
  */
 async function loadTree(root: string) {
-  await loadFiles(root);
+  if ((await loadFiles(root)) === false || workspaceFolder.value !== root) {
+    return false;
+  }
   await loadExpandedIgnoredFolders();
-  const remembered = filesPanelNewFolders[files.root] ?? [];
-  if (remembered.length === 0) {
-    return;
+  const remembered = filesPanelNewFolders[root] ?? [];
+  if (remembered.length > 0) {
+    try {
+      filesPanelNewFolders[root] = await invoke<string[]>('dirs_existing', {
+        root,
+        paths: remembered,
+      });
+    } catch {
+      // The folders stay in the list when the backend cannot answer: the next reading tries again.
+    }
   }
-  try {
-    filesPanelNewFolders[files.root] = await invoke<string[]>("dirs_existing", { root: files.root, paths: remembered });
-  } catch {
-    // The folders stay in the list when the backend cannot answer: the next reading tries again.
-  }
+  return workspaceFolder.value === root;
 }
 
 /** Unfolds the folders above the selected row, so that the selected row shows after the tree is read again. */
@@ -146,23 +197,26 @@ function revealSelection() {
   files.expanded = folders;
 }
 
-// The tree is read again when the repository changes, and when the number of changed files changes. When the
-// repository changes, the folders above the selected row of the new workspace unfold.
+// Workspace selection sets the root. Git status changes refresh badges within that root.
 watch(
-  () => [currentGit.value?.root, currentGit.value?.changed, currentGit.value?.untracked],
-  ([root], previous) => {
-    if (typeof root !== "string") {
-      return;
-    }
-    const isAnotherRepository = previous === undefined || previous[0] !== root;
-    void loadTree(root).then(() => {
-      if (isAnotherRepository) {
-        revealSelection();
-        void loadExpandedIgnoredFolders();
-      }
-    });
-  },
-  { immediate: true },
+	[workspaceFolder, () => state.selectedWorkspaceId, () => currentGit.value?.changed, () => currentGit.value?.untracked],
+	([folder, workspaceId], previous) => {
+		const isAnotherWorkspace = folder !== previous[0] || workspaceId !== previous[1];
+		if (isAnotherWorkspace && previous.length > 0) {
+			closeFileMenu();
+			cancelNaming();
+		}
+		if (folder === null) {
+			return;
+		}
+		void loadTree(folder).then((isLoaded) => {
+			if (isLoaded && isAnotherWorkspace && state.selectedWorkspaceId === workspaceId) {
+				revealSelection();
+				void loadExpandedIgnoredFolders();
+			}
+		});
+	},
+	{ immediate: true },
 );
 
 // The tree is read again when the developer shows or hides the files that Git ignores. A selected row inside a folder
@@ -222,6 +276,7 @@ function startNaming(kind: "file" | "dir") {
     folders.add(parts.slice(0, index).join("/"));
   }
   files.expanded = folders;
+  fileTreeExpanded.value = true;
   naming.value = { kind, value: "", folder };
   void nextTick(() => nameInput?.focus());
 }
@@ -232,7 +287,9 @@ function cancelNaming() {
 
 async function submitNaming() {
   const current = naming.value;
-  if (current === null) {
+  const workspaceId = state.selectedWorkspaceId;
+  const root = files.root;
+  if (current === null || workspaceId === null || workspaceFolder.value !== root) {
     return;
   }
   const name = current.value.trim();
@@ -247,10 +304,13 @@ async function submitNaming() {
   }
   const path = current.folder === "" ? name : `${current.folder}/${name}`;
   try {
-    await invoke("file_create", { root: files.root, path, dir: current.kind === "dir" });
+    await invoke("file_create", { root, path, dir: current.kind === "dir" });
   } catch (error) {
     toast(String(error), "error");
     void nextTick(() => nameInput?.focus());
+    return;
+  }
+  if (state.selectedWorkspaceId !== workspaceId || workspaceFolder.value !== root) {
     return;
   }
   naming.value = null;
@@ -265,9 +325,9 @@ async function submitNaming() {
   }
   files.expanded = folders;
   select(path, current.kind === "dir");
-  await loadTree(files.root);
-  if (current.kind === "file") {
-    void FileViewPanes.open(`${files.root}/${path}`);
+  await loadTree(root);
+  if (current.kind === "file" && state.selectedWorkspaceId === workspaceId) {
+    void FileViewPanes.open(`${root}/${path}`);
   }
 }
 
@@ -281,8 +341,8 @@ function collapseAll() {
 }
 
 function refresh() {
-  const root = currentGit.value?.root;
-  if (root !== undefined) {
+  const root = workspaceFolder.value;
+  if (root !== null) {
     void loadTree(root);
   }
 }
@@ -320,8 +380,24 @@ function chooseRow(row: TreeRow) {
   }
 }
 
-/** The context menu of a file row or a folder row: the relative path, and where the pointer was. Null when closed. */
-const fileMenu = ref<{ path: string; top: number; left: number } | null>(null);
+/** A file or folder row's context menu. */
+type FileMenu = {
+	/** The repository root when the menu opened. */
+	root: string;
+	/** The row's path relative to the root. */
+	path: string;
+	/** The displayed name of the row. */
+	name: string;
+	/** Whether the row represents a folder. */
+	isFolder: boolean;
+	/** The menu's vertical position in pixels. */
+	top: number;
+	/** The menu's horizontal position in pixels. */
+	left: number;
+};
+
+/** The context menu, or null when closed. */
+const fileMenu = ref<FileMenu | null>(null);
 let fileMenuRequest = 0;
 const fileGitLinks = ref<FileGitLinksResult | null>(null);
 const fileMenuElement = ref<HTMLElement>();
@@ -332,7 +408,14 @@ const FILE_MENU_MARGIN = 8;
 /** Opens the context menu at the pointer for the row of a file or of a folder, and hides the default context menu. */
 function openFileMenu(event: MouseEvent, row: TreeRow) {
   event.preventDefault();
-  fileMenu.value = { path: row.path, top: event.clientY, left: event.clientX };
+  fileMenu.value = {
+    root: files.root,
+    path: row.path,
+    name: row.name,
+    isFolder: row.dir,
+    top: event.clientY,
+    left: event.clientX,
+  };
   fileGitLinks.value = null;
   const request = ++fileMenuRequest;
   if (row.dir === false) {
@@ -475,6 +558,19 @@ async function openRowWithVisualStudioCode() {
   await invoke("file_open_external", { root: files.root, path: relativePath }).catch((error) => toast(String(error), "error"));
 }
 
+/**
+ * Closes the context menu and opens its folder as a workspace.
+ * @returns A promise that ends when the workspace is selected or the failure is shown.
+ */
+async function openRowAsWorkspace(): Promise<void> {
+	const menu = fileMenu.value;
+	if (menu === null || menu.isFolder === false) {
+		return;
+	}
+	closeFileMenu();
+	await openFolderAsWorkspace(`${menu.root}/${menu.path}`, menu.name);
+}
+
 onBeforeUnmount(closeFileMenu);
 
 /** The icon of a row: a folder that is closed or open, or the kind of the file. */
@@ -514,14 +610,77 @@ function letterClass(letter: string): string {
 <template>
   <div class="files-panel" @click.self="clearSelection">
     <div v-if="state.selectedWorkspaceId === null" class="muted">{{ t("filesPanel.selectWorkspace") }}</div>
-    <template v-else-if="currentGit">
-      <header class="panel-header d-flex align-items-center">
-        <span class="title me-auto">{{ t("filesPanel.title") }}</span>
+    <template v-else>
+      <header class="panel-header tab-explorer-header d-flex align-items-center">
+        <button
+          type="button"
+          class="section-toggle list-action d-flex align-items-center text-start"
+          :aria-expanded="tabExplorerExpanded"
+          @click="tabExplorerExpanded = !tabExplorerExpanded"
+        >
+          <Icon :name="tabExplorerExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
+          <span class="title">{{ t("filesPanel.tabExplorer") }}</span>
+        </button>
+        <button
+          type="button"
+          class="btn icon btn-sm icon-button"
+          :title="t('filesPanel.closeAllTabs')"
+          :aria-label="t('filesPanel.closeAllTabs')"
+          :disabled="isClosingTabs || tabs.length <= 1"
+          @click="closeExplorerTabs()"
+        >
+          <Icon name="x-square" />
+        </button>
+      </header>
+      <ul v-show="tabExplorerExpanded" class="rows tab-explorer-rows" :style="{ '--row-height': `${rowHeight}px` }">
+        <li
+          v-for="tab in tabs"
+          :key="tab.tab_id"
+          class="row tab-explorer-row d-flex align-items-center gap-2"
+          :class="{ selected: tab.tab_id === state.selectedTabId }"
+        >
+          <button
+            type="button"
+            class="tab-explorer-tab list-action d-flex align-items-center gap-2 text-start"
+            :aria-current="tab.tab_id === state.selectedTabId ? 'true' : undefined"
+            :title="tabLabel(tab.tab_id)"
+            @click="selectTab(tab.tab_id)"
+          >
+            <span class="dot" :class="tab.agent_status === 'idle' ? '' : tab.agent_status"></span>
+            <Icon :name="iconForTab(tab.tab_id)" class="kind" />
+            <span class="name">{{ tabLabel(tab.tab_id) }}</span>
+            <VoiceRecordingIcon :state="VoiceInput.recordingIconState('tab_id', tab.tab_id)" />
+          </button>
+          <button
+            type="button"
+            class="btn icon btn-sm icon-button"
+            :title="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
+            :aria-label="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
+            :disabled="isClosingTabs"
+            @click="closeExplorerTabs(tab.tab_id)"
+          >
+            <Icon name="x-lg" />
+          </button>
+        </li>
+      </ul>
+    </template>
+    <template v-if="workspaceFolder !== null">
+      <header class="panel-header file-tree-header d-flex align-items-center">
+        <button
+          type="button"
+          class="section-toggle list-action d-flex align-items-center text-start"
+          :aria-expanded="fileTreeExpanded"
+          @click="fileTreeExpanded = !fileTreeExpanded"
+        >
+          <Icon :name="fileTreeExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
+          <span class="title">{{ t("filesPanel.title") }}</span>
+        </button>
         <button
           type="button"
           class="btn icon btn-sm icon-button"
           :aria-label="t('filesPanel.newFile')"
           :title="t('filesPanel.newFile')"
+          :disabled="files.root !== workspaceFolder || files.error !== ''"
           @click="startNaming('file')"
         >
           <Icon name="file-earmark-plus" />
@@ -531,6 +690,7 @@ function letterClass(letter: string): string {
           class="btn icon btn-sm icon-button"
           :aria-label="t('filesPanel.newFolder')"
           :title="t('filesPanel.newFolder')"
+          :disabled="files.root !== workspaceFolder || files.error !== ''"
           @click="startNaming('dir')"
         >
           <Icon name="folder-plus" />
@@ -562,8 +722,8 @@ function letterClass(letter: string): string {
           @choose="chooseMenuItem"
         />
       </header>
-      <div v-if="files.error !== ''" class="error">{{ files.error }}</div>
-      <ul v-else class="rows" @click.self="clearSelection" :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }">
+      <div v-show="fileTreeExpanded" v-if="files.error !== ''" class="error">{{ files.error }}</div>
+      <ul v-show="fileTreeExpanded" v-else-if="files.root === workspaceFolder" class="rows file-tree-rows" @click.self="clearSelection" :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }">
         <template v-for="entry in entries" :key="entry.type === 'row' ? entry.row.path + (entry.row.dir ? '/' : '') : 'naming'">
           <li v-if="entry.type === 'naming' && naming !== null" class="naming-row d-flex align-items-center">
             <template v-if="settings.filesPanelIndentGuides">
@@ -608,9 +768,9 @@ function letterClass(letter: string): string {
           </li>
         </template>
       </ul>
-      <div v-if="files.truncated" class="muted">{{ t("filesPanel.truncated") }}</div>
+      <div v-if="fileTreeExpanded && files.root === workspaceFolder && files.truncated" class="muted">{{ t("filesPanel.truncated") }}</div>
     </template>
-    <div v-else class="muted">{{ t("filesPanel.notRepository") }}</div>
+    <div v-else-if="state.selectedWorkspaceId !== null" class="muted">{{ t("filesPanel.chooseWorkspaceFolder") }}</div>
     <Teleport to="body">
       <div
         v-if="fileMenu !== null"
@@ -637,6 +797,15 @@ function letterClass(letter: string): string {
         <button type="button" class="menu-item" role="menuitem" @click="openRowWithVisualStudioCode()">
           {{ t("filesPanel.fileMenu.openWithVisualStudioCode") }}
         </button>
+        <button
+          type="button"
+          class="menu-item"
+          role="menuitem"
+          :disabled="fileMenu.isFolder === false"
+          @click="openRowAsWorkspace()"
+        >
+          {{ t("filesPanel.fileMenu.openAsWorkspace") }}
+        </button>
         <template v-if="fileGitLinks !== null">
           <div class="menu-divider" role="separator"></div>
           <button type="button" class="menu-item" role="menuitem" @click="openGitLink('permalink')">
@@ -655,15 +824,25 @@ function letterClass(letter: string): string {
 .files-panel { flex: 1; min-height: 0; padding: 0 8px 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 /* The header stays at the top while the rows scroll under it. Its own padding replaces the top padding of the panel, so no row shows above it. */
 .panel-header { position: sticky; top: 0; z-index: 2; padding: 12px 0 8px; background: var(--side); }
-.title { font-weight: 600; padding-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-explorer-header { position: static; }
+.file-tree-header { border-top: 1px solid var(--line); }
+.section-toggle, .tab-explorer-tab { flex: 1; min-width: 0; align-self: stretch; color: inherit; border: 0; background: transparent; }
+.section-toggle { padding: 0 0 0 8px; gap: 6px; }
+.tab-explorer-tab { padding: 0; font-weight: 500; }
+.tab-explorer-tab .kind { margin-right: 0; }
+.tab-explorer-tab .name { flex: 1; min-width: 0; }
+.tab-explorer-row.selected .tab-explorer-tab { font-weight: 600; }
+.tab-explorer-tab:hover:not(:disabled) { background: transparent; }
+.tab-explorer-row { padding-left: 18px; }
+.title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .files-panel :deep(.icon-button) { height: 22px; padding: 0 5px; color: var(--muted); border: none; }
 .files-panel :deep(.icon-button:hover:not(:disabled)) { background: var(--hover); color: var(--text); }
 .rows { list-style: none; margin: 0; padding: 0; }
 .row { width: 100%; height: var(--row-height); padding: 0 8px; border: none; border-radius: 5px; color: var(--text); font-size: var(--font-size); white-space: nowrap; }
-.row:hover { background: var(--files-row-hover); }
 .row.ignored { color: var(--muted); }
-/* The selected row is darker than a row under the pointer, and has a blue line, as the selected row of VS Code. */
 .row.selected { background: var(--line-strong); box-shadow: inset 0 0 0 1px var(--done); }
+.row:hover { background: var(--bg-4); }
+.files-panel .tab-explorer-row .icon-button:hover:not(:disabled) { background: transparent; }
 /* One guide for each level: its line sits under the arrow of the folder of that level. */
 .guide { position: relative; flex: 0 0 var(--indent-width); align-self: stretch; }
 .guide::before { content: ""; position: absolute; left: 7px; top: 0; bottom: 0; border-left: 1px solid var(--line); }

@@ -17,5 +17,5 @@ The commands that the Past chats sidebar section calls: the list of chats, the s
 - Every call to a function of a package runs inside `crate::application_log::data_layer_call` or `data_layer_value`, so the application log holds its start, its end, and its duration ([issue #883](https://github.com/heidrun-org/heidrun_code/issues/883)).
 
 ## Background
-- The rule, the audit of the bypasses, and the allowed exceptions are in [data_layer_access.md](../../../../../docs/agents_rules/data_layer_access.md).
+- The rule, the audit of the bypasses, and the allowed exceptions are in [data_layer_access.md](../../../../../docs/architecture/data_layer_access.md).
 - Issue: https://github.com/heidrun-org/heidrun/issues/617

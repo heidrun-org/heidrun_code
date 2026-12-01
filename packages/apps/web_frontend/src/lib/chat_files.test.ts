@@ -34,15 +34,15 @@ describe("chatFiles", () => {
     ]);
   });
 
-  it("counts a file written in a worktree and the same file at the root once", () => {
-    const files = chatFiles("/work/app", [
-      "/work/app/.claude/worktrees/one/src/a.rs",
-      "/work/app/src/a.rs",
-      "/work/app/.claude/worktrees/two/src/a.rs",
-      "/work/app/src/b.rs",
-    ]);
-    expect(files.map((file) => file.label)).toEqual(["src/a.rs", "src/b.rs"]);
-  });
+	it('counts the same file once across both worktree locations and the root', () => {
+		const files = chatFiles('/work/app', [
+			'/work/app/.claude/worktrees/one/src/a.rs',
+			'/work/app/src/a.rs',
+			'/work/app/.agents/worktrees/two/src/a.rs',
+			'/work/app/src/b.rs',
+		]);
+		expect(files.map((file) => file.label)).toEqual(['src/a.rs', 'src/b.rs']);
+	});
 
   it("keeps the absolute paths when the root is not known", () => {
     expect(chatFiles(null, ["/work/app/a.rs"])).toEqual([

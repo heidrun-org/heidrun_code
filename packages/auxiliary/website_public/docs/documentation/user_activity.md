@@ -6,8 +6,9 @@ Use the User activity sidebar section to review recorded activity over time.
 
 ## Open User activity
 
-<!-- source: docs/agents_rules/user_interface/sidebars/user_activity.md -->
-<!-- source: docs/agents_rules/glossary/user_activity.md -->
+<!-- source: docs/symbio_spec/user_interface/user_activity.md -->
+<!-- source: docs/symbio_spec/behaviour/user_activity.md -->
+<!-- source: docs/symbio_spec/glossary/user_activity.md -->
 <!-- source: packages/apps/web_frontend/src/components/UserActivityPanel.vue -->
 
 Select **User activity** in the sidebar. The section shows activity records available to Heidrun Code for the selected workspace.

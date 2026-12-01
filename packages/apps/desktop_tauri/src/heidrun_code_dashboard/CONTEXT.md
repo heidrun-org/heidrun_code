@@ -26,6 +26,6 @@ The live observation sources of the Heidrun Code Dashboard: the one shared colle
 
 ## Background
 - The sources, the identity rules, and the limits: [heidrun_code_dashboard_live_information.md](../../../../../docs/architecture/heidrun_code_dashboard_live_information.md).
-- The display modes: [heidrun_code_dashboard_display_modes.md](../../../../../docs/agents_rules/user_interface/heidrun_code_dashboard/heidrun_code_dashboard_display_modes.md).
-- The Heidrun Code Dashboard on the local network: [heidrun_code_dashboard_local_network.md](../../../../../docs/agents_rules/user_interface/heidrun_code_dashboard/heidrun_code_dashboard_local_network.md).
+- The display modes: [heidrun_code_dashboard_display_modes.md](../../../../../docs/symbio_spec/user_interface/heidrun_code_dashboard.md).
+- The Heidrun Code Dashboard on the local network: [heidrun_code_dashboard_local_network.md](../../../../../docs/symbio_spec/platform_support/heidrun_code_dashboard.md).
 - Issues: https://github.com/heidrun-org/heidrun_code/issues/968, https://github.com/heidrun-org/heidrun_code/issues/969, https://github.com/heidrun-org/heidrun_code/issues/973, and https://github.com/heidrun-org/heidrun_code/issues/978

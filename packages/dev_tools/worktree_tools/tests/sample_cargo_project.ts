@@ -48,6 +48,10 @@ export class SampleCargoProject {
 			].join('\n'),
 		);
 		Fs.writeFileSync(
+			Path.join(packagePath, 'build.rs'),
+			'fn main() { println!("cargo:rerun-if-changed=build.rs"); }\n',
+		);
+		Fs.writeFileSync(
 			Path.join(packagePath, 'src', 'lib.rs'),
 			[
 				'pub fn answer() -> u32 {',
@@ -86,16 +90,37 @@ export class SampleCargoProject {
 	}
 
 	/**
-	 * Builds the package in version 0.1.0, then writes the version 0.2.0, so the files of the first build are obsolete.
+	 * Builds the package in version 0.1.0, then writes the version 0.2.0, so the compilation units of the first build are obsolete.
 	 * @param checkoutPath The absolute path of the root of the checkout.
-	 * @returns The names of the folders of the first build in the folder `.fingerprint`.
+	 * @returns The absolute paths of the compilation unit folders of the first build.
 	 */
 	static buildThenChangeVersion(checkoutPath: string): string[] {
 		SampleCargoProject.write(checkoutPath, '0.1.0');
 		SampleCargoProject.buildAll(checkoutPath);
-		const oldFolderNames = Fs.readdirSync(Path.join(TargetPaths.debugPath(checkoutPath), '.fingerprint'));
+		const oldPaths = SampleCargoProject.unitPaths(checkoutPath);
 		SampleCargoProject.write(checkoutPath, '0.2.0');
-		return oldFolderNames;
+		return oldPaths;
+	}
+
+	/**
+	 * Finds the compilation unit directories created by the real Cargo build.
+	 * @param checkoutPath The absolute path of the root of the checkout.
+	 * @returns The absolute paths of the compilation unit directories.
+	 */
+	static unitPaths(checkoutPath: string): string[] {
+		const debugPath = TargetPaths.debugPath(checkoutPath);
+		const fingerprintPath = Path.join(debugPath, '.fingerprint');
+		if (Fs.existsSync(fingerprintPath) === true) {
+			return Fs.readdirSync(fingerprintPath).map((name) => {
+				return Path.join(fingerprintPath, name);
+			});
+		}
+		const packagePath = Path.join(debugPath, 'build', 'sample_application');
+		return Fs.readdirSync(packagePath).map((name) => {
+			return Path.join(packagePath, name);
+		}).filter((path) => {
+			return Fs.existsSync(Path.join(path, 'fingerprint'));
+		});
 	}
 
 	/**

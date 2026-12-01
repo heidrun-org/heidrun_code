@@ -5,7 +5,7 @@ use std::path::{Component, Path};
 use std::process::Command;
 
 /// Opens the folder of one worktree in VS Code, or in the default application when VS Code is not installed. Only a folder
-/// that exists and sits in a worktree of Claude (`.claude/worktrees/`) or of Codex (`.codex/worktrees/`) opens.
+/// that exists under a recognized worktree location opens.
 #[tauri::command(async)]
 pub fn chats_worktree_open_in_vscode(folder: String) -> Result<(), String> {
     if !is_worktree_folder(&folder) {
@@ -21,10 +21,12 @@ pub fn chats_worktree_open_in_vscode(folder: String) -> Result<(), String> {
     }
 }
 
-/// True for an absolute path of a folder that exists and has `.claude/worktrees/` or `.codex/worktrees/` in its path.
+/// True for an absolute path of a folder that exists under a recognized worktree location.
 fn is_worktree_folder(folder: &str) -> bool {
     let path = Path::new(folder);
-    let is_in_worktrees = folder.contains("/.claude/worktrees/") || folder.contains("/.codex/worktrees/");
+    let is_in_worktrees = ["/.agents/worktrees/", "/.claude/worktrees/", "/.codex/worktrees/"]
+        .iter()
+        .any(|marker| folder.contains(*marker));
     is_in_worktrees && path.is_absolute() && path.is_dir() && path.components().all(|part| part != Component::ParentDir)
 }
 
@@ -41,8 +43,8 @@ mod tests {
     }
 
     #[test]
-    fn accepts_an_existing_folder_below_a_worktree_folder_of_claude_or_of_codex() {
-        for tool in [".claude", ".codex"] {
+    fn accepts_an_existing_folder_below_each_recognized_worktree_location() {
+        for tool in [".agents", ".claude", ".codex"] {
             let folder = std::env::temp_dir().join(format!("hd-worktree-action-{}", std::process::id())).join(tool).join("worktrees").join("fix");
             std::fs::create_dir_all(&folder).unwrap();
             assert!(is_worktree_folder(&folder.display().to_string()));

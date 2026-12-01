@@ -1,6 +1,10 @@
 # Installed packages, created by the command "pnpm install"
 node_modules
 
+# Local Git worktrees
+/.agents/worktrees/
+/.claude/worktrees/
+
 # Local pnpm package store
 .pnpm-store/
 

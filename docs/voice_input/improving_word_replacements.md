@@ -4,7 +4,7 @@
 - Last updated: 7 November 2026
 - Status: Maintained maintenance workflow
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Voice input glossary](../agents_rules/glossary/voice_input.md), [Word replacement list](../agents_rules/user_interface/window/settings_voice_words.md)
+- Related rules: [Voice input glossary](../symbio_spec/glossary/voice_input.md), [Word replacement list](../symbio_spec/user_interface/voice_input.md)
 - Related issue: [issue 1019](https://github.com/heidrun-org/heidrun_code/issues/1019)
 
 Saved conversations can reveal repeated incorrect spellings and corrections by the developer. Use those records to maintain the existing word replacement list with the [heidrun-data skill](../../.agents/skills/heidrun-data/SKILL.md) and the [heidrun-code-ctrl skill](../../.agents/skills/heidrun-code-ctrl/SKILL.md). The first skill finds and reads conversations; the second skill reads and changes the list through `heidrun_code_ctrl voice_words`.
@@ -110,7 +110,7 @@ For example, `"hadron"` to `"Heidrun"` may appear plausible in a product convers
 
 Read `heidrun_code_ctrl voice_words list --format json` again before changes. Preserve unrelated entries. A case-insensitive duplicate of `whisper_writes` is refused: keep an entry whose texts already agree, or update the existing entry by identifier when evidence supports a change. Differences in surrounding spaces matter. Do not invent a second identifier for the same incorrect text.
 
-Use the actual matching rules from the [word replacement list rules](../agents_rules/user_interface/window/settings_voice_words.md):
+Use the actual matching rules from the [word replacement list rules](../symbio_spec/user_interface/voice_input.md):
 
 - Matching ignores letter case. Letters and digits define word boundaries; an entry beginning or ending in a letter or digit cannot match inside a longer word on that side. A space or punctuation character in the entry supplies its own boundary on that side.
 - Leading and trailing spaces are significant and are not trimmed. `" at sign "` to `"@"` changes `"name at sign example"` to `"name@example"`; without the spaces, the result is `"name @ example"`.

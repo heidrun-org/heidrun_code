@@ -39,29 +39,6 @@ class DebugFolder {
 		Fs.mkdirSync(Path.dirname(filePath), { recursive: true });
 		Fs.writeFileSync(filePath, 'content');
 	}
-
-	/**
-	 * Sets the modification time of a folder.
-	 * @param folderPath The absolute path of the folder.
-	 * @param daysAgo The age of the folder in days.
-	 * @returns Nothing.
-	 */
-	static age(folderPath: string, daysAgo: number): void {
-		const time = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
-		Fs.utimesSync(folderPath, time, time);
-	}
-
-	/**
-	 * Finds the entries of a folder whose name holds the hash of a unit.
-	 * @param folderPath The absolute path of the folder.
-	 * @param hash The hash of a unit.
-	 * @returns The names of the entries that hold the hash.
-	 */
-	static findEntriesWithHash(folderPath: string, hash: string): string[] {
-		return Fs.readdirSync(folderPath).filter((entryName) => {
-			return entryName.includes(`-${hash}`);
-		});
-	}
 }
 
 describe('TargetPrune', () => {
@@ -86,6 +63,9 @@ describe('TargetPrune', () => {
 			DebugFolder.write(debugPath, `.fingerprint/serde-${OBSOLETE_HASH}/lib-serde`);
 			DebugFolder.write(debugPath, `.fingerprint/serde-${OBSOLETE_HASH}/lib-serde.json`);
 			DebugFolder.write(debugPath, `build/serde-${OBSOLETE_HASH}/output`);
+			DebugFolder.write(debugPath, `build/package-${OBSOLETE_HASH}/${USED_HASH}/fingerprint/lib-package`);
+			DebugFolder.write(debugPath, `build/package-${OBSOLETE_HASH}/${OBSOLETE_HASH}/fingerprint/lib-package`);
+			DebugFolder.write(debugPath, `build/package-${OBSOLETE_HASH}/00000000000000cc/out/unknown`);
 
 			const plan = TargetPrune.plan({
 				debugPath,
@@ -97,12 +77,13 @@ describe('TargetPrune', () => {
 			}).sort();
 			expect(obsoletePaths).toEqual([
 				`.fingerprint/serde-${OBSOLETE_HASH}`,
+				`build/package-${OBSOLETE_HASH}/${OBSOLETE_HASH}`,
 				`build/serde-${OBSOLETE_HASH}`,
 				`deps/libserde-${OBSOLETE_HASH}.rlib`,
 				`deps/serde-${OBSOLETE_HASH}.d`,
 			]);
-			expect(plan.obsoleteFileCount).toBe(5);
-			expect(plan.keptFileCount).toBe(3);
+			expect(plan.obsoleteFileCount).toBe(6);
+			expect(plan.keptFileCount).toBe(5);
 		});
 
 		it('keeps an entry that has no hash in its name', () => {
@@ -136,18 +117,11 @@ describe('TargetPrune', () => {
 			expect(plan.obsoleteEntries).toEqual([]);
 		});
 
-		it('keeps the most recently changed incremental folders of each crate', () => {
+		it('keeps shared incremental caches whose names do not identify their compilation units', () => {
 			const debugPath = DebugFolder.create();
 			temporaryPaths.push(debugPath);
-			const daysAgoByFolderName = {
-				'sample-aaa': 1,
-				'sample-bbb': 5,
-				'sample-ccc': 9,
-				'other-ddd': 30,
-			};
-			for (const [folderName, daysAgo] of Object.entries(daysAgoByFolderName)) {
-				DebugFolder.write(debugPath, `incremental/${folderName}/s-1/data`);
-				DebugFolder.age(Path.join(debugPath, 'incremental', folderName), daysAgo);
+			for (const name of ['sample-aaa', 'sample-bbb', 'sample-ccc']) {
+				DebugFolder.write(debugPath, 'incremental/' + name + '/s-1/data');
 			}
 
 			const plan = TargetPrune.plan({
@@ -155,10 +129,7 @@ describe('TargetPrune', () => {
 				usedHashes: new Set([USED_HASH]),
 			});
 
-			expect(plan.obsoleteEntries.map((obsoleteEntry) => {
-				return Path.basename(obsoleteEntry.path);
-			})).toEqual(['sample-ccc']);
-			expect(plan.obsoleteEntries[0]?.folderName).toBe('incremental');
+			expect(plan.obsoleteEntries).toEqual([]);
 			expect(plan.keptFileCount).toBe(3);
 		});
 
@@ -195,23 +166,22 @@ describe('TargetPrune', () => {
 	describe('findUsedHashes', () => {
 		it('finds the hash of every unit that the builds use, and of no other unit', () => {
 			const mainCheckoutPath = TestRepository.create();
-			SampleCargoProject.write(mainCheckoutPath, '0.1.0');
-			SampleCargoProject.buildAll(mainCheckoutPath);
-			const fingerprintPath = Path.join(TargetPaths.debugPath(mainCheckoutPath), '.fingerprint');
-			const oldHashes = Fs.readdirSync(fingerprintPath).map((entryName) => {
-				return entryName.slice(-16);
+			const oldPaths = SampleCargoProject.buildThenChangeVersion(mainCheckoutPath);
+			const oldHashes = oldPaths.map((path) => {
+				return path.slice(-16);
 			});
-			SampleCargoProject.write(mainCheckoutPath, '0.2.0');
 
-			const usedHashes = TargetPrune.findUsedHashes({ packagePath: TargetPaths.packagePath(mainCheckoutPath) });
+			const usedHashes = TargetPrune.findUsedHashes({
+				packagePath: TargetPaths.packagePath(mainCheckoutPath),
+			});
 
-			expect(usedHashes.size).toBeGreaterThanOrEqual(4);
-			for (const oldHash of oldHashes) {
-				expect(usedHashes.has(oldHash)).toBe(false);
-			}
-			for (const usedHash of usedHashes) {
-				expect(DebugFolder.findEntriesWithHash(fingerprintPath, usedHash).length).toBeGreaterThan(0);
-			}
+			const currentHashes = SampleCargoProject.unitPaths(mainCheckoutPath).map((path) => {
+				return path.slice(-16);
+			}).filter((hash) => {
+				return oldHashes.includes(hash) === false;
+			});
+			expect(currentHashes.length).toBeGreaterThanOrEqual(6);
+			expect(usedHashes).toEqual(new Set(currentHashes));
 		});
 
 		it('throws when a Cargo command fails, and deletes nothing', () => {

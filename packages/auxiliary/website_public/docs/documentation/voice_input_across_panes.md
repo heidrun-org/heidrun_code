@@ -6,16 +6,19 @@ Record speech in one composition bar and keep its resulting text there while you
 
 ## Start voice input
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/voice_input_across_panes.md -->
-<!-- source: docs/agents_rules/user_interface/window/settings_voice_input.md -->
-<!-- source: docs/agents_rules/glossary/voice_input.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
+<!-- source: docs/symbio_spec/user_interface/voice_input.md -->
+<!-- source: docs/symbio_spec/behaviour/voice_input.md -->
+<!-- source: docs/symbio_spec/glossary/voice_input.md -->
 <!-- source: packages/apps/web_frontend/src/components/PushToTalkButton.vue -->
 
 First enable **Enable voice input** in the **Voice input** section of Settings. Open the composition bar where the spoken text should go. Hold its push-to-talk button while speaking, then release the button to stop recording; a short click starts recording until you click the button again.
 
 ## Continue working while speech is processed
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/voice_input_across_panes.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
 <!-- source: packages/apps/web_frontend/src/lib/voice_input.ts -->
 
 You can switch tabs or workspaces while recording or while speech is being changed into text. The recording and resulting text stay with the composition bar that started the recording.
@@ -24,8 +27,8 @@ Only one composition bar can use the microphone at a time. A red microphone on t
 
 ## Send or cancel the recording
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/voice_input_across_panes.md -->
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/composition_bar.md -->
+<!-- source: docs/symbio_spec/user_interface/composition_bar.md -->
+<!-- source: docs/symbio_spec/behaviour/composition_bar.md -->
 <!-- source: packages/apps/web_frontend/src/components/CompositionBar.vue -->
 
 Select **Send** or press Enter in the composition bar to wait for its speech text and send the images and text together. To cancel recording, waiting, or transcription, select the small **X** beside the level bars; cancellation leaves the existing text and images in place.

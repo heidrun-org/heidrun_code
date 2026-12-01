@@ -7,6 +7,11 @@ const invokeMock = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 const copyMock = vi.hoisted(() => vi.fn(async () => {}));
 const chatAboutFileMock = vi.hoisted(() => vi.fn(async (_absolutePath: string, _label: string, _folder: string | null) => {}));
 const openFileViewMock = vi.hoisted(() => vi.fn(async (_absolutePath: string) => true));
+const openFolderAsWorkspaceMock = vi.hoisted(() => vi.fn(async (_folder: string, _label: string) => {}));
+vi.mock('../stores/session', async (importOriginal) => ({
+	...await importOriginal<typeof import('../stores/session')>(),
+	openFolderAsWorkspace: openFolderAsWorkspaceMock,
+}));
 const openUrlMock = vi.hoisted(() => vi.fn(async (_url: string) => {}));
 const revealItemInDirMock = vi.hoisted(() => vi.fn(async (_path: string) => {}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
@@ -19,12 +24,14 @@ vi.mock("../stores/chat_open", async (importOriginal) => ({
 }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
+import { answerConfirm, confirmDialog } from "../stores/confirm";
 import { FileGitLinks } from "../lib/file_git_links";
 import FilesPanel from "./FilesPanel.vue";
 import { git, type GitStatus } from "../stores/git";
 import { files, filesPanelIgnoredChildren, filesPanelNewFolders, filesPanelSelections } from "../stores/files";
 import { state } from "../stores/session";
 import { settings } from "../stores/settings";
+import { WorkspaceFolders } from '../stores/workspace_folders';
 
 function makeStatus(): GitStatus {
   return {
@@ -53,6 +60,8 @@ async function mountPanel() {
 }
 
 beforeEach(() => {
+  vi.spyOn(WorkspaceFolders, 'get').mockReturnValue('/work/heidrun');
+  openFolderAsWorkspaceMock.mockClear();
   openFileViewMock.mockClear();
   chatAboutFileMock.mockClear();
   revealItemInDirMock.mockClear();
@@ -78,11 +87,15 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.mocked(WorkspaceFolders.get).mockRestore();
   settings.filesPanelIndent = "medium";
   settings.filesPanelRowHeight = "comfortable";
   settings.filesPanelIndentGuides = true;
   settings.filesShowIgnored = false;
   state.selectedWorkspaceId = null;
+  state.selectedTabId = null;
+  state.selectedPaneId = null;
+  state.snapshot = null;
   state.toast = "";
   git.status = {};
   openFileViewMock.mockClear();
@@ -104,6 +117,66 @@ afterEach(() => {
 });
 
 describe("FilesPanel", () => {
+
+  it("lists all tabs in tab bar order and uses the tab close safeguards", async () => {
+    state.snapshot = {
+      version: "test",
+      protocol: 1,
+      focused_workspace_id: "w1",
+      workspaces: [
+        { workspace_id: "w1", number: 1, label: "Project", focused: true, pane_count: 4, tab_count: 3, active_tab_id: "t1", agent_status: "idle" },
+      ],
+      layouts: [],
+      agents: [],
+      panes: [],
+      tabs: [
+        { tab_id: "t2", number: 2, workspace_id: "w1", label: "Codex", pane_count: 2 },
+        { tab_id: "t1", number: 1, workspace_id: "w1", label: "Codex", pane_count: 1 },
+        { tab_id: "t3", number: 3, workspace_id: "w1", label: "Terminal", pane_count: 1 },
+        { tab_id: "t4", number: 4, workspace_id: "w2", label: "Other workspace", pane_count: 1 },
+      ].map((tab) => ({ ...tab, focused: false, agent_status: "idle" as const })),
+    };
+    const wrapper = await mountPanel();
+    const tabRows = wrapper.findAll(".tab-explorer-tab");
+    expect(tabRows.map((row) => row.text())).toEqual(["Codex", "Codex", "Terminal"]);
+    await tabRows[1].trigger("click");
+    expect(state.selectedTabId).toBe("t1");
+    expect(tabRows[1].attributes("aria-current")).toBe("true");
+
+    await wrapper.findAll('[aria-label="Close Codex"]')[0].trigger("click");
+    expect(confirmDialog.open).toBe(true);
+    answerConfirm(false);
+    await vi.waitFor(() => expect(wrapper.get('[aria-label="Close All"]').attributes("disabled")).toBeUndefined());
+    expect(invokeMock).not.toHaveBeenCalledWith("herdr_request", {
+      method: "tab.close",
+      params: { tab_id: "t2" },
+    });
+
+    invokeMock.mockClear();
+    await wrapper.get('[aria-label="Close All"]').trigger("click");
+    expect(confirmDialog.title).toContain("except the active tab");
+    answerConfirm(true);
+    await vi.waitFor(() => expect(invokeMock.mock.calls.filter(([, request]) => request !== undefined && "method" in request && request.method === "tab.close")).toEqual([
+      ["herdr_request", { method: "tab.close", params: { tab_id: "t2" } }],
+      ["herdr_request", { method: "tab.close", params: { tab_id: "t3" } }],
+    ]));
+    wrapper.unmount();
+  });
+
+  it("expands and collapses Tab Explorer and File explorer independently", async () => {
+    const wrapper = await mountPanel();
+    const [tabExplorer, fileExplorer] = wrapper.findAll(".section-toggle");
+    const openFiles = wrapper.get<HTMLUListElement>(".tab-explorer-rows");
+    const fileTree = wrapper.get<HTMLUListElement>(".file-tree-rows");
+    await tabExplorer.trigger("click");
+    expect(openFiles.element.style.display).toBe("none");
+    expect(fileTree.element.style.display).toBe("");
+    await fileExplorer.trigger("click");
+    await tabExplorer.trigger("click");
+    expect(openFiles.element.style.display).toBe("");
+    expect(fileTree.element.style.display).toBe("none");
+    wrapper.unmount();
+  });
 
 	it('browses submodules, opens nested files, and refreshes while keeping folders unfolded', async () => {
 		let paths = ['modules/example/src/main.ts'];
@@ -144,7 +217,7 @@ describe("FilesPanel", () => {
 
   it("shows the title and the folders first, then the files, and folds the folders at the start", async () => {
     const wrapper = await mountPanel();
-    expect(wrapper.get(".title").text()).toBe("File explorer");
+    expect(wrapper.get(".file-tree-header .title").text()).toBe("File explorer");
     expect(wrapper.findAll(".row .name").map((name) => name.text())).toEqual(["src", "README.md"]);
   });
 
@@ -178,7 +251,7 @@ describe("FilesPanel", () => {
 
   it("has no button to rename, move, delete, or edit a file", async () => {
     const wrapper = await mountPanel();
-    expect(wrapper.findAll("header button").map((button) => button.attributes("aria-label"))).toEqual([
+    expect(wrapper.findAll(".file-tree-header .icon-button").map((button) => button.attributes("aria-label"))).toEqual([
       "New file", "New folder", "Refresh", "Collapse all folders", "More options",
     ]);
   });
@@ -356,20 +429,11 @@ describe("FilesPanel", () => {
     expect(rule).toContain("width: 100%");
   });
 
-  it("gives a row under the pointer a background that shows in the dark theme and in the light theme", () => {
+  it("shares the hover background and selection outline between Tab Explorer and File explorer", () => {
     const panel = readFileSync(path.join(import.meta.dirname, "FilesPanel.vue"), "utf8");
-    expect(panel).toMatch(/\.row:hover \{ background: var\(--files-row-hover\); \}/);
-    const styles = readFileSync(path.join(import.meta.dirname, "..", "styles.css"), "utf8");
-    const lightStart = styles.indexOf(':root[data-theme="light"]');
-    const themes = { dark: styles.slice(0, lightStart), light: styles.slice(lightStart) };
-    for (const theme of [themes.dark, themes.light]) {
-      const hover = theme.match(/--files-row-hover: #([0-9a-fA-F]{6});/)?.[1] ?? "";
-      const side = theme.match(/--side: #([0-9a-fA-F]{6});/)?.[1] ?? "";
-      expect(hover).not.toBe("");
-      const channels = (color: string) => [0, 2, 4].map((index) => parseInt(color.slice(index, index + 2), 16));
-      const difference = Math.max(...channels(hover).map((value, index) => Math.abs(value - channels(side)[index])));
-      expect(difference).toBeGreaterThanOrEqual(10);
-    }
+    expect(panel).toMatch(/class="row tab-explorer-row /);
+    expect(panel).toMatch(/class="row list-action /);
+    expect(panel).toMatch(/\.row\.selected \{ background: var\(--line-strong\); box-shadow: inset 0 0 0 1px var\(--done\); \}\s*\.row:hover \{ background: var\(--bg-4\); \}/);
   });
 
   it("keeps the header at the top while the rows scroll: the rule of the header sticks it, with its own background", () => {
@@ -403,13 +467,13 @@ describe("FilesPanel", () => {
 
   it("sets the space of each level and the height of a row from the options", async () => {
     const wrapper = await mountPanel();
-    expect(wrapper.get(".rows").attributes("style")).toContain("--indent-width: 20px");
-    expect(wrapper.get(".rows").attributes("style")).toContain("--row-height: 30px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--indent-width: 20px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--row-height: 30px");
     settings.filesPanelIndent = "small";
     settings.filesPanelRowHeight = "compact";
     await wrapper.vm.$nextTick();
-    expect(wrapper.get(".rows").attributes("style")).toContain("--indent-width: 12px");
-    expect(wrapper.get(".rows").attributes("style")).toContain("--row-height: 24px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--indent-width: 12px");
+    expect(wrapper.get(".file-tree-rows").attributes("style")).toContain("--row-height: 24px");
   });
 
   it("changes the options with the menu of the three dots, and marks the choice that is on", async () => {
@@ -445,21 +509,21 @@ describe("FilesPanel", () => {
     const items = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>("[role=menuitem]"));
     items()[11].click();
     expect(settings.filesShowIgnored).toBe(true);
-    await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("files_list", { cwd: "/work/heidrun", ignored: true }));
+    await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("files_list", { cwd: "/work/heidrun", ignored: true, scopeToFolder: true }));
     await wrapper.get("[aria-label='More options']").trigger("click");
     expect(items().map((item) => item.textContent?.trim()).slice(-3)).toEqual(["Ignored files", "✓ Show", "Hide"]);
     items()[12].click();
     expect(settings.filesShowIgnored).toBe(false);
-    await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("files_list", { cwd: "/work/heidrun", ignored: false }));
+    await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("files_list", { cwd: "/work/heidrun", ignored: false, scopeToFolder: true }));
     wrapper.unmount();
   });
 
-  it("opens a context menu with two copy items, a separator, the item Chat about this file, a separator, Reveal in Finder, and Open with VS Code after a right click on the row of a file", async () => {
+  it('shows the context menu with Open as workspace disabled for a file', async () => {
     const wrapper = await mountPanel();
     expect(document.body.querySelector("[role=menu]")).toBeNull();
     await wrapper.findAll(".row")[1].trigger("contextmenu", { clientX: 40, clientY: 60 });
     const children = Array.from(document.body.querySelector("[role=menu]")?.children ?? []);
-    expect(children.map((child) => child.getAttribute("role"))).toEqual(["menuitem", "menuitem", "separator", "menuitem", "separator", "menuitem", "menuitem"]);
+    expect(children.map((child) => child.getAttribute("role"))).toEqual(["menuitem", "menuitem", "separator", "menuitem", "separator", "menuitem", "menuitem", "menuitem"]);
     const items = Array.from(document.body.querySelectorAll<HTMLButtonElement>("[role=menu] [role=menuitem]"));
     expect(items.map((item) => item.textContent?.trim())).toEqual([
       "Copy absolute path",
@@ -467,14 +531,22 @@ describe("FilesPanel", () => {
       "Chat about this file",
       "Reveal in Finder",
       "Open with VS Code",
+      'Open as workspace',
     ]);
+    const openWorkspace = items.find((item) => item.textContent?.trim() === 'Open as workspace');
+    expect(openWorkspace?.disabled).toBe(true);
+    openWorkspace?.click();
+    expect(openFolderAsWorkspaceMock).not.toHaveBeenCalled();
     expect(openFileViewMock).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 
-  it("opens the same context menu after a right click on the row of a folder, and hides the default context menu of the web view", async () => {
+  it('opens the right-clicked folder as a workspace and hides the default context menu', async () => {
     const wrapper = await mountPanel();
-    const folderRow = wrapper.findAll(".row")[0];
+    files.list = [...files.list, 'src/nested worktree/README.md'];
+    await wrapper.vm.$nextTick();
+    await wrapper.get('[title="src"]').trigger('click');
+    const folderRow = wrapper.get('[title="src/nested worktree"]');
     expect(folderRow.attributes("aria-expanded")).toBeDefined();
     const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 40, clientY: 60 });
     folderRow.element.dispatchEvent(event);
@@ -487,7 +559,14 @@ describe("FilesPanel", () => {
       "Chat about this file",
       "Reveal in Finder",
       "Open with VS Code",
+      'Open as workspace',
     ]);
+    const openWorkspace = items.find((item) => item.textContent?.trim() === 'Open as workspace');
+    expect(openWorkspace?.disabled).toBe(false);
+    openWorkspace?.click();
+    expect(openFolderAsWorkspaceMock).toHaveBeenCalledWith('/work/heidrun/src/nested worktree', 'nested worktree');
+    await wrapper.vm.$nextTick();
+    expect(document.body.querySelector('[role=menu]')).toBeNull();
     wrapper.unmount();
   });
 
@@ -595,11 +674,67 @@ describe("FilesPanel", () => {
     expect(wrapper.text()).toBe("Select a workspace.");
   });
 
-  it("tells the developer when the workspace is not a Git repository", () => {
-    state.selectedWorkspaceId = "w1";
-    git.status = { w1: null };
+  it('asks for a workspace folder when the original folder needs recovery', () => {
+    state.selectedWorkspaceId = 'w1';
+    vi.mocked(WorkspaceFolders.get).mockReturnValue(null);
     const wrapper = mount(FilesPanel);
-    expect(wrapper.text()).toBe("This workspace is not a Git repository.");
+    expect(wrapper.text()).toContain('Choose the workspace folder.');
+    wrapper.unmount();
+  });
+
+  it('switches to the workspace folder even when both workspaces share a Git root', async () => {
+    const folder = '/work/heidrun/docs/architecture';
+    vi.mocked(WorkspaceFolders.get).mockImplementation((workspaceId) => workspaceId === 'w2' ? folder : '/work/heidrun');
+    const wrapper = await mountPanel();
+    expect(wrapper.find('[title="README.md"]').exists()).toBe(true);
+
+    const invokeDefault = invokeMock.getMockImplementation();
+    invokeMock.mockImplementation(async (command: string, args: { cwd?: string }) => {
+      if (command === 'files_list' && args.cwd === folder) {
+        return {
+          root: folder,
+          git: true,
+          files: ['product.md'],
+          status: { 'product.md': 'M' },
+          truncated: false,
+        };
+      }
+      return invokeDefault?.(command, args);
+    });
+    git.status = {
+      ...git.status,
+      w2: makeStatus(),
+    };
+    state.selectedWorkspaceId = 'w2';
+
+    await vi.waitFor(() => expect(wrapper.find('[title="product.md"]').exists()).toBe(true));
+    expect(wrapper.findAll('.row').map((row) => row.attributes('title'))).toEqual(['product.md']);
+    expect(wrapper.get('[title="product.md"]').text()).toContain('M');
+    await wrapper.get('[title="product.md"]').trigger('click');
+    expect(openFileViewMock).toHaveBeenCalledWith('w2', `${folder}/product.md`);
+    wrapper.unmount();
+  });
+
+  it('lists files in a workspace outside Git', async () => {
+    const folder = '/work/notes';
+    vi.mocked(WorkspaceFolders.get).mockReturnValue(folder);
+    state.selectedWorkspaceId = 'w1';
+    const invokeDefault = invokeMock.getMockImplementation();
+    invokeMock.mockImplementation(async (command: string, args: { cwd?: string }) => {
+      if (command === 'files_list' && args.cwd === folder) {
+        return {
+          root: folder,
+          git: false,
+          files: ['notes.md'],
+          status: {},
+          truncated: false,
+        };
+      }
+      return invokeDefault?.(command, args);
+    });
+    const wrapper = mount(FilesPanel);
+    await vi.waitFor(() => expect(wrapper.find('[title="notes.md"]').exists()).toBe(true));
+    wrapper.unmount();
   });
 });
 
@@ -664,7 +799,7 @@ describe("FilesPanel, the files and the folders that Git ignores", () => {
   it("does not list a folder or a file that Git ignores when the option is off, and reads no folder", async () => {
     const wrapper = await mountPanel();
     expect(rowNames(wrapper)).toEqual(["src", "README.md"]);
-    expect(invokeMock).toHaveBeenCalledWith("files_list", { cwd: "/work/heidrun", ignored: false });
+    expect(invokeMock).toHaveBeenCalledWith("files_list", { cwd: "/work/heidrun", ignored: false, scopeToFolder: true });
     expect(invokeMock).not.toHaveBeenCalledWith("folder_children", expect.anything());
   });
 

@@ -46,9 +46,13 @@ export class TargetPruneCli {
 					return `"cargo ${cargoArguments.join(' ')}"`;
 				}).join(' and ')} to find the files that the builds use.\n`,
 			);
-			const usedHashes = TargetPrune.findUsedHashes({ packagePath: TargetPaths.packagePath(checkoutPath) });
+			const debugPath = TargetPaths.debugPath(checkoutPath);
+			const usedHashes = TargetPrune.findUsedHashes({
+				packagePath: TargetPaths.packagePath(checkoutPath),
+				debugPath,
+			});
 			const plan = TargetPrune.plan({
-				debugPath: TargetPaths.debugPath(checkoutPath),
+				debugPath,
 				usedHashes,
 			});
 			const fileCountByFolder = new Map<string, number>();

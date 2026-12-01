@@ -1,8 +1,12 @@
 {
   "selectWorkspace": "Sélectionne un workspace.",
-  "notRepository": "Ce workspace n’est pas un dépôt Git.",
+  "chooseWorkspaceFolder": "Choisissez le dossier de l’espace de travail.",
   "title": "Explorateur de fichiers",
-  "sidebarSection": "Explorateur de fichiers",
+  "sidebarSection": "Explorateur d’espace de travail",
+  "tabExplorer": "Explorateur d’onglets",
+  "closeAllTabs": "Tout fermer",
+  "closeAllQuestion": "Fermer tous les onglets de cet espace de travail sauf l’onglet actif ?",
+  "closeTab": "Fermer {name}",
   "refresh": "Rafraîchir",
   "truncated": "La liste est trop longue : seuls les premiers fichiers sont affichés.",
   "menu.label": "Plus d’options",
@@ -31,6 +35,7 @@
   "fileMenu.chatAboutFile": "Discuter de ce fichier",
   "fileMenu.revealInFinder": "Afficher dans le Finder",
   "fileMenu.openWithVisualStudioCode": "Ouvrir avec VS Code",
+  "fileMenu.openAsWorkspace": "Ouvrir comme espace de travail",
   "fileMenu.openPermalink": "Ouvrir le lien permanent {service}",
   "fileMenu.openHeadlink": "Ouvrir le lien de branche {service}"
 }

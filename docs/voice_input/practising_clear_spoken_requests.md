@@ -4,7 +4,7 @@
 - Last updated: 7 November 2026
 - Status: Maintained practice guide
 - Related framing: [Project instructions](../../AGENTS.md)
-- Related rules: [Voice input glossary](../agents_rules/glossary/voice_input.md)
+- Related rules: [Voice input glossary](../symbio_spec/glossary/voice_input.md)
 - Related issue: [Source issue](https://github.com/heidrun-org/heidrun_code/issues/1018)
 
 ## Goal

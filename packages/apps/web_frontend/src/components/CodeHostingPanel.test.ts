@@ -16,11 +16,11 @@ vi.mock("../lib/refs", async (importOriginal) => {
 
 import CodeHostingPanel from "./CodeHostingPanel.vue";
 import { refContext } from "../lib/refs";
-import { codeHosting, CODE_HOSTING_LIMIT } from "../stores/code_hosting";
+import { codeHosting } from '../stores/code_hosting';
 import { git, type GitStatus } from "../stores/git";
 import { state } from "../stores/session";
 import { savedSearchModal } from "../stores/saved_search_modal";
-import { settings } from "../stores/settings";
+import { CODE_HOSTING_LIST_DEFAULT_LIMIT, settings } from '../stores/settings';
 
 function makeStatus(): GitStatus {
   return {
@@ -108,6 +108,7 @@ beforeEach(() => {
   codeHosting.folded.issues = false;
   codeHosting.folded.requests = false;
   codeHosting.search = { issues: "", requests: "" };
+  settings.codeHostingListLimit = CODE_HOSTING_LIST_DEFAULT_LIMIT;
   settings.codeHostingSavedSearches = { issues: [], requests: [] };
   settings.codeHostingWorkspaceSavedSearches = {};
   savedSearchModal.open = false;
@@ -145,6 +146,62 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(scrollArea.findAll("[data-saved-search='all']")).toHaveLength(1);
     expect(scrollArea.findAll(".group")).toHaveLength(2);
   });
+
+	it('opens the current GitHub query in the browser without running the sidebar search', async () => {
+		answerGithub();
+		const wrapper = await mountPanel();
+		const issues = wrapper.get('[data-group="issues"]');
+		const requests = wrapper.get('[data-group="requests"]');
+		const issueButton = issues.get('[data-open-search]');
+		expect(issueButton.attributes('aria-label')).toBe('Open search in GitHub');
+		expect(issueButton.find('.bi-github').exists()).toBe(true);
+		vi.mocked(invoke).mockClear();
+
+		await issues.get('input').setValue('is:closed label:"Design & Work"');
+		await issueButton.trigger('click');
+		await requests.get('[data-open-search]').trigger('click');
+		await flushPromises();
+
+		expect(openUrl).toHaveBeenNthCalledWith(
+			1,
+			'https://example.com/team/app/issues?q=is%3Aclosed+label%3A%22Design+%26+Work%22',
+		);
+		expect(openUrl).toHaveBeenNthCalledWith(2, 'https://example.com/team/app/pulls?q=is%3Aopen');
+		expect(invoke).not.toHaveBeenCalled();
+	});
+
+	it('opens GitLab issues and merge requests with matching web filters', async () => {
+		vi.mocked(refContext).mockResolvedValue(contextOf('gitlab'));
+		vi.mocked(invoke).mockImplementation(async (_command, payload) => {
+			const { args } = payload as { args: string[] };
+			return args[1] === 'user' ? '{"username":"developer"}' : '[]';
+		});
+		const wrapper = await mountPanel();
+		const issues = wrapper.get('[data-group="issues"]');
+		const requests = wrapper.get('[data-group="requests"]');
+		const issueButton = issues.get('[data-open-search]');
+		expect(issueButton.attributes('aria-label')).toBe('Open search in GitLab');
+		expect(issueButton.find('.bi-gitlab').exists()).toBe(true);
+
+		await issues.get('input').setValue('label:"Good First Issue" label:bug runner');
+		await issueButton.trigger('click');
+		await requests.get('input').setValue('is:merged review-requested:@me');
+		await requests.get('[data-open-search]').trigger('click');
+		await flushPromises();
+
+		expect(openUrl).toHaveBeenNthCalledWith(
+			1,
+			'https://example.com/team/app/-/work_items?type%5B%5D=ISSUE&state=opened'
+				+ '&label_name%5B%5D=Good+First+Issue&label_name%5B%5D=bug&search=runner',
+		);
+		expect(openUrl).toHaveBeenNthCalledWith(
+			2,
+			'https://example.com/team/app/-/merge_requests?state=merged&reviewer_username=developer',
+		);
+
+		await issues.get('input').setValue('is:merged');
+		expect(issueButton.attributes('disabled')).toBeDefined();
+	});
 
   it("shows one row for each item, with its number and its title on the first line", async () => {
     answerGithub();
@@ -268,7 +325,7 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(card).toContain("jeromeetienne opened this issue");
   });
 
-  it("shows in the card the repository line with the four buttons, then the whole title with its number, then the state", async () => {
+  it("shows in the card the repository line with the three buttons, then the whole title with its number, then the state", async () => {
     answerGithub();
     const wrapper = await mountPanel();
     await wrapper.findAll(".row-card")[0].trigger("click");
@@ -277,7 +334,7 @@ describe("CodeHostingPanel on GitHub", () => {
     const line = card.get("[data-reference-repository-line]");
     expect(line.text()).toBe("team/app on Oct 13");
     expect(line.get("a").attributes("href")).toBe("https://example.com/team/app");
-    expect(line.element.parentElement?.querySelectorAll(".btn-group button")).toHaveLength(4);
+    expect(line.element.parentElement?.querySelectorAll(".btn-group button")).toHaveLength(3);
     expect(card.get("[data-reference-title]").text()).toBe("Add the Code hosting sidebar section #370");
     expect(card.get(".badge.state").classes()).toContain("state-open");
     await line.get("a").trigger("click");
@@ -454,19 +511,42 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(wrapper.findAll(".empty").map((text) => text.text())).toEqual(["No open issue.", "No open pull request."]);
   });
 
-  it("warns that a list may hold more items when it reaches the limit", async () => {
-    vi.mocked(refContext).mockResolvedValue(contextOf("github"));
-    const many = Array.from({ length: CODE_HOSTING_LIMIT }, (_, index) => ({
-      number: index + 1,
-      title: `Issue ${index + 1}`,
-      url: `https://github.com/o/r/issues/${index + 1}`,
-    }));
-    vi.mocked(invoke).mockImplementation(async (_command, payload) =>
-      JSON.stringify((payload as { args: string[] }).args[0] === "issue" ? many : []),
-    );
-    const wrapper = await mountPanel();
-    expect(wrapper.text()).toContain("The list is too long: only the first 30 are shown.");
-  });
+	it('shows the limit used for the displayed rows until the list is loaded again', async () => {
+		vi.mocked(refContext).mockResolvedValue(contextOf('github'));
+		settings.codeHostingListLimit = 50;
+		const issues = Array.from({
+			length: 50,
+		}, (_, index) => ({
+			number: index + 1,
+			title: `Issue ${index + 1}`,
+			url: `https://github.com/o/r/issues/${index + 1}`,
+		}));
+		vi.mocked(invoke).mockImplementation(async (command, payload) => {
+			const { args } = payload as { args: string[] };
+			const limit = Number(args[args.indexOf('--limit') + 1]);
+			const output = JSON.stringify(args[0] === 'issue' ? issues.slice(0, limit) : []);
+			if (command === 'forge_cli_cached_with_source') {
+				return {
+					output,
+					failure: null,
+					keptAt: null,
+				};
+			}
+			return output;
+		});
+		const wrapper = await mountPanel();
+		expect(wrapper.findAll('.item')).toHaveLength(50);
+		expect(wrapper.text()).toContain('The list is too long: only the first 50 are shown.');
+
+		settings.codeHostingListLimit = 20;
+		await flushPromises();
+		expect(wrapper.text()).toContain('The list is too long: only the first 50 are shown.');
+		await wrapper.get('button[aria-label="Refresh"]').trigger('click');
+		await flushPromises();
+
+		expect(wrapper.findAll('.item')).toHaveLength(20);
+		expect(wrapper.text()).toContain('The list is too long: only the first 20 are shown.');
+	});
 });
 
 describe("CodeHostingPanel on GitLab", () => {
@@ -705,19 +785,22 @@ describe("CodeHostingPanel search lines", () => {
     }
   });
 
-  it("puts Search, Save this search, and Edit the saved search beside each field", async () => {
+  it("puts all four search buttons beside each field", async () => {
     answerSearches();
     const wrapper = await mountPanel();
     for (const group of ["issues", "requests"] as const) {
       const form = groupOf(wrapper, group).get("form.search");
-      expect(Array.from(form.element.children).map((part) => part.tagName)).toEqual(["INPUT", "BUTTON", "BUTTON", "BUTTON"]);
+      expect(Array.from(form.element.children).map((part) => part.tagName)).toEqual([
+        "INPUT", "BUTTON", "BUTTON", "BUTTON", "BUTTON",
+      ]);
       expect(form.findAll("button").map((button) => button.attributes("aria-label"))).toEqual([
         "Search",
         "Save this search",
         "Edit the saved search",
+        "Open search in GitHub",
       ]);
       expect(form.findAll("button i").map((icon) => icon.classes()[1])).toEqual([
-        "bi-search", "bi-bookmark-plus", "bi-pencil",
+        "bi-search", "bi-bookmark-plus", "bi-pencil", "bi-github",
       ]);
       expect(form.findAll("button").every((button) => button.text() === "")).toBe(true);
     }

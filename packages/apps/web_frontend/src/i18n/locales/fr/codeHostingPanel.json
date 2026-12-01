@@ -25,6 +25,8 @@
   "searchPlaceholder": "Rechercher",
   "searchHint": "Écris une recherche, par exemple : author:@me label:bug",
   "searchRun": "Rechercher",
+  "openSearch": "Ouvrir la recherche dans {host}",
+  "openSearchUnavailable": "Cette recherche n’a pas de page correspondante dans GitLab.",
   "saveSearch": "Enregistrer cette recherche",
   "savedSearches": "Recherches enregistrées",
   "allItems": "Tout",

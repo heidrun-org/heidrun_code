@@ -3,5 +3,6 @@
   "pastChatsTitle": "Conversations passées",
   "sourceControlTitle": "Contrôle de code source",
   "codeHostingTitle": "Hébergement du code",
+  "codeHostingListLimit": "Nombre maximal de résultats par liste",
   "mergePermanentBranches": "Branches permanentes, jamais supprimées par un merge"
 }

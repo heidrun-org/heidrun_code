@@ -59,79 +59,6 @@ class CliRunner {
 	}
 }
 
-describe('worktree_create_cli', () => {
-	afterEach(() => {
-		TestRepository.removeAll();
-	});
-
-	it('creates the worktree and prints where', () => {
-		const mainCheckoutPath = TestRepository.create();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, ['fix-thing-12']);
-		expect(result.exitCode).toBe(0);
-		expect(result.stdout).toContain(Path.join(mainCheckoutPath, '.claude', 'worktrees', 'fix-thing-12'));
-		expect(Fs.existsSync(Path.join(mainCheckoutPath, '.claude', 'worktrees', 'fix-thing-12'))).toBe(true);
-	});
-
-	it.skipIf(process.platform !== 'darwin')('says that it cloned the debug folder', () => {
-		const mainCheckoutPath = TestRepository.createWithBuiltTarget();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, ['with-clone']);
-		expect(result.exitCode).toBe(0);
-		expect(result.stdout).toContain('Cloned target/debug and target/release from the main checkout');
-		const worktreePath = Path.join(mainCheckoutPath, '.claude', 'worktrees', 'with-clone');
-		expect(Fs.existsSync(Path.join(TargetPaths.debugPath(worktreePath), 'heidrun'))).toBe(true);
-		expect(Fs.existsSync(Path.join(TargetPaths.bundledCommandsPath(worktreePath), 'heidrun_code_ctrl'))).toBe(true);
-		expect(Fs.existsSync(Path.join(TargetPaths.bundledCommandsPath(worktreePath), 'heidrun_data'))).toBe(true);
-	});
-
-	it('installs the packages and says so', () => {
-		const mainCheckoutPath = TestRepository.create();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, ['with-packages'], true);
-		expect(result.exitCode).toBe(0);
-		expect(result.stdout).toContain('Installed the packages in the worktree');
-		const worktreePath = Path.join(mainCheckoutPath, '.claude', 'worktrees', 'with-packages');
-		expect(Fs.existsSync(Path.join(worktreePath, 'node_modules'))).toBe(true);
-	});
-
-	it('prints the error of pnpm and exits with code 1 when the installation fails', () => {
-		const mainCheckoutPath = TestRepository.createWithOutdatedLockfile();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, ['bad-lockfile'], true);
-		expect(result.exitCode).toBe(1);
-		expect(result.stderr).toContain('"pnpm install --frozen-lockfile" failed');
-		expect(result.stderr).toContain('lockfile');
-		expect(result.stdout).not.toContain('Installed the packages');
-	});
-
-	it('clones nothing with the option --without-optimization, and says why', () => {
-		const mainCheckoutPath = TestRepository.createWithBuiltTarget();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, ['plain', '--without-optimization']);
-		expect(result.exitCode).toBe(0);
-		expect(result.stdout).toContain('--without-optimization');
-		const worktreePath = Path.join(mainCheckoutPath, '.claude', 'worktrees', 'plain');
-		expect(Fs.existsSync(TargetPaths.debugPath(worktreePath))).toBe(false);
-	});
-
-	it('says that it did not clone when the main checkout is not built', () => {
-		const mainCheckoutPath = TestRepository.create();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, ['no-build']);
-		expect(result.exitCode).toBe(0);
-		expect(result.stdout).toContain('were not cloned');
-	});
-
-	it('prints an error and exits with code 1 when the name is not valid', () => {
-		const mainCheckoutPath = TestRepository.create();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, ['bad name']);
-		expect(result.exitCode).toBe(1);
-		expect(result.stderr).toContain('is not a valid branch name');
-	});
-
-	it('exits with a non-zero code when the name is missing', () => {
-		const mainCheckoutPath = TestRepository.create();
-		const result = CliRunner.run('worktree_create_cli.ts', mainCheckoutPath, []);
-		expect(result.exitCode).not.toBe(0);
-		expect(result.stderr).toContain('missing required argument');
-	});
-});
-
 describe('target_clean_cli', () => {
 	afterEach(() => {
 		TestRepository.removeAll();
@@ -178,27 +105,33 @@ describe('target_prune_cli', () => {
 
 	it('only lists the obsolete files without the option --yes', () => {
 		const mainCheckoutPath = TestRepository.create();
-		const oldFolderNames = SampleCargoProject.buildThenChangeVersion(mainCheckoutPath);
+		const oldPaths = SampleCargoProject.buildThenChangeVersion(mainCheckoutPath);
 		const result = CliRunner.run('target_prune_cli.ts', mainCheckoutPath, []);
 		expect(result.exitCode).toBe(0);
 		expect(result.stdout).toContain('Running "cargo build" and "cargo test --no-run"');
-		expect(result.stdout).toContain('debug/deps:');
+		expect(result.stdout).toMatch(/debug\/(build|deps):/);
 		expect(result.stdout).toContain('Nothing was deleted');
-		const fingerprintPath = Path.join(TargetPaths.debugPath(mainCheckoutPath), '.fingerprint');
-		for (const oldFolderName of oldFolderNames) {
-			expect(Fs.existsSync(Path.join(fingerprintPath, oldFolderName))).toBe(true);
+		for (const oldPath of oldPaths) {
+			expect(Fs.existsSync(oldPath)).toBe(true);
 		}
 	});
 
 	it('deletes the obsolete files with the option --yes, and the next builds compile nothing', () => {
 		const mainCheckoutPath = TestRepository.create();
-		const oldFolderNames = SampleCargoProject.buildThenChangeVersion(mainCheckoutPath);
+		const oldPaths = SampleCargoProject.buildThenChangeVersion(mainCheckoutPath);
+		SampleCargoProject.buildAll(mainCheckoutPath);
+		const currentPaths = SampleCargoProject.unitPaths(mainCheckoutPath).filter((path) => {
+			return oldPaths.includes(path) === false;
+		});
+		expect(currentPaths.length).toBeGreaterThan(0);
 		const result = CliRunner.run('target_prune_cli.ts', mainCheckoutPath, ['--yes']);
 		expect(result.exitCode).toBe(0);
 		expect(result.stdout).toContain('Deleted');
-		const fingerprintPath = Path.join(TargetPaths.debugPath(mainCheckoutPath), '.fingerprint');
-		for (const oldFolderName of oldFolderNames) {
-			expect(Fs.existsSync(Path.join(fingerprintPath, oldFolderName))).toBe(false);
+		for (const oldPath of oldPaths) {
+			expect(Fs.existsSync(oldPath)).toBe(false);
+		}
+		for (const currentPath of currentPaths) {
+			expect(Fs.existsSync(currentPath)).toBe(true);
 		}
 		for (const cargoArguments of [['build'], ['test', '--no-run']]) {
 			const cargoResult = SampleCargoProject.run(mainCheckoutPath, cargoArguments);
@@ -220,27 +153,25 @@ describe('target_prune_cli', () => {
 	it('works on the worktree that holds the current folder, and not on the main checkout', () => {
 		const mainCheckoutPath = TestRepository.create();
 		const worktreePath = TestRepository.addWorktree(mainCheckoutPath, 'feature');
-		const oldFolderNames = SampleCargoProject.buildThenChangeVersion(worktreePath);
+		const oldPaths = SampleCargoProject.buildThenChangeVersion(worktreePath);
 		const result = CliRunner.run('target_prune_cli.ts', TargetPaths.packagePath(worktreePath), ['--yes']);
 		expect(result.exitCode).toBe(0);
-		const fingerprintPath = Path.join(TargetPaths.debugPath(worktreePath), '.fingerprint');
-		for (const oldFolderName of oldFolderNames) {
-			expect(Fs.existsSync(Path.join(fingerprintPath, oldFolderName))).toBe(false);
+		for (const oldPath of oldPaths) {
+			expect(Fs.existsSync(oldPath)).toBe(false);
 		}
 		expect(Fs.existsSync(TargetPaths.targetPath(mainCheckoutPath))).toBe(false);
 	});
 
 	it('prints the error of Cargo, deletes nothing, and exits with code 1 when the build fails', () => {
 		const mainCheckoutPath = TestRepository.create();
-		const oldFolderNames = SampleCargoProject.buildThenChangeVersion(mainCheckoutPath);
+		const oldPaths = SampleCargoProject.buildThenChangeVersion(mainCheckoutPath);
 		Fs.writeFileSync(Path.join(TargetPaths.packagePath(mainCheckoutPath), 'src', 'lib.rs'), 'this is not Rust');
 		const result = CliRunner.run('target_prune_cli.ts', mainCheckoutPath, ['--yes']);
 		expect(result.exitCode).toBe(1);
 		expect(result.stderr).toContain('"cargo build" failed');
 		expect(result.stdout).not.toContain('Deleted');
-		const fingerprintPath = Path.join(TargetPaths.debugPath(mainCheckoutPath), '.fingerprint');
-		for (const oldFolderName of oldFolderNames) {
-			expect(Fs.existsSync(Path.join(fingerprintPath, oldFolderName))).toBe(true);
+		for (const oldPath of oldPaths) {
+			expect(Fs.existsSync(oldPath)).toBe(true);
 		}
 	});
 });

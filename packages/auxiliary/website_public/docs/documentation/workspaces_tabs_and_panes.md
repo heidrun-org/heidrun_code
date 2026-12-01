@@ -6,8 +6,8 @@ Use workspaces to keep projects apart, tabs to group layouts, and panes to view 
 
 ## Open and organize a workspace
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/workspace.md -->
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/workspace_commands.md -->
+<!-- source: docs/symbio_spec/user_interface/workspaces.md -->
+<!-- source: docs/symbio_spec/behaviour/workspaces.md -->
 <!-- source: packages/apps/web_frontend/src/App.vue -->
 
 A workspace represents a project folder. Select a workspace from the workspace bar, or use the workspace controls to open a folder; the selected workspace and its tabs appear in the main window.
@@ -16,9 +16,10 @@ A workspace represents a project folder. Select a workspace from the workspace b
 
 ## Use tabs and panes
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/tabs.md -->
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/panes.md -->
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/pane_headers.md -->
+<!-- source: docs/symbio_spec/user_interface/tabs.md -->
+<!-- source: docs/symbio_spec/behaviour/tabs.md -->
+<!-- source: docs/symbio_spec/user_interface/panes.md -->
+<!-- source: docs/symbio_spec/behaviour/panes.md -->
 <!-- source: packages/apps/web_frontend/src/components/PaneGrid.vue -->
 <!-- source: packages/apps/web_frontend/src/components/PaneCard.vue -->
 
@@ -28,7 +29,8 @@ A tab holds a layout of panes. Select a tab to restore its layout, then use the 
 
 ## Move between panes
 
-<!-- source: docs/agents_rules/user_interface/workspaces_tabs_and_panes/pane_move.md -->
+<!-- source: docs/symbio_spec/user_interface/panes.md -->
+<!-- source: docs/symbio_spec/behaviour/panes.md -->
 <!-- source: packages/apps/web_frontend/src/components/PaneGrid.vue -->
 
 Drag a pane by its header and drop it on the indicated side of another pane to place the pane there. The preview shows the destination before release; drop on the tab bar plus control to move the pane into a new tab.
