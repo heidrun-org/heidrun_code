@@ -4,6 +4,46 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-01
+
+### Release notes
+
+Workspace Explorer now brings open tabs and files into one sidebar. You can open folders and Git submodules as workspaces, browse changed files by folder in Source Control, and see individual edits within a line in the Diff pane.
+
+Code hosting searches can open in the browser. Codex image attachments are available while a reply is still in progress, and you can filter installed skills or manage them through Heidrun Code Control.
+
+### Added
+
+- Browse, activate, and close tabs in Tab Explorer, with the same activity, tab type, and voice input indicators as the tab bar. ([#1188](https://github.com/heidrun-org/heidrun_code/pull/1188), [#1198](https://github.com/heidrun-org/heidrun_code/pull/1198))
+- Open folders from File explorer and direct Git submodules from the Workspace card as workspaces. ([#1137](https://github.com/heidrun-org/heidrun_code/pull/1137), [#1123](https://github.com/heidrun-org/heidrun_code/pull/1123))
+- Switch Source Control between List and Tree views and open changed files from the tree in focused tabs. ([#1122](https://github.com/heidrun-org/heidrun_code/pull/1122))
+- See individual edits within changed lines in both Diff and Side by side views. ([#1185](https://github.com/heidrun-org/heidrun_code/pull/1185))
+- Open Code hosting searches in the browser and set the maximum results per list in Settings. ([#1184](https://github.com/heidrun-org/heidrun_code/pull/1184), [#1191](https://github.com/heidrun-org/heidrun_code/pull/1191))
+- Filter Installed skill by User and Workflow and manage installed skills through Heidrun Code Control. ([#1105](https://github.com/heidrun-org/heidrun_code/pull/1105), [#1101](https://github.com/heidrun-org/heidrun_code/pull/1101))
+- Copy an audit prompt for the Voice Input word replacement list. ([#1080](https://github.com/heidrun-org/heidrun_code/pull/1080))
+- Turn Input image previews on or off independently in Text detection settings. ([change](https://github.com/heidrun-org/heidrun_code/commit/c9ce971eae81bc7161f917a3f5743f14f559a411))
+
+### Changed
+
+- Rename the left sidebar to Workspace Explorer, with independently collapsible Tab Explorer and File explorer sections. ([#1190](https://github.com/heidrun-org/heidrun_code/pull/1190), [#1188](https://github.com/heidrun-org/heidrun_code/pull/1188))
+- Place new workspaces opened from a Git checkout immediately below their source workspace. ([#1197](https://github.com/heidrun-org/heidrun_code/pull/1197))
+- Use more of the window for the Workspace card and keep the opening actions visible while the workspace list scrolls. ([#1106](https://github.com/heidrun-org/heidrun_code/pull/1106), [#1107](https://github.com/heidrun-org/heidrun_code/pull/1107), [#1109](https://github.com/heidrun-org/heidrun_code/pull/1109))
+- Show GitHub and GitLab issue and request references in shared Information cards on terminal hover. ([#1091](https://github.com/heidrun-org/heidrun_code/pull/1091))
+- Default new developer worktrees to `.agents/worktrees` and reuse Cargo build output through Faster Rust Work Trees. ([#1086](https://github.com/heidrun-org/heidrun_code/pull/1086), [#1196](https://github.com/heidrun-org/heidrun_code/pull/1196))
+- Pin Rust 1.100.0 for local macOS builds and Linux and Windows build jobs. ([#1087](https://github.com/heidrun-org/heidrun_code/pull/1087))
+- Maintain product rules in Symbiospec and engineering rules in Architecture. ([#1180](https://github.com/heidrun-org/heidrun_code/pull/1180), [#1181](https://github.com/heidrun-org/heidrun_code/pull/1181))
+
+### Removed
+
+- Remove the separate issue and request preview window. Command-click opens terminal references in the browser, and hovering still shows the Information card. ([#1093](https://github.com/heidrun-org/heidrun_code/pull/1093))
+
+### Fixed
+
+- Keep Codex images in the correct session, show attachments during replies, and make image viewer captions and dismissal easier to use. ([change](https://github.com/heidrun-org/heidrun_code/commit/c448e4a24a944043538aeaaf726c1556a0c6ec5d), [#1119](https://github.com/heidrun-org/heidrun_code/pull/1119), [#1116](https://github.com/heidrun-org/heidrun_code/pull/1116))
+- Keep terminal Information cards open and interactive when they cover a link. ([#1096](https://github.com/heidrun-org/heidrun_code/pull/1096))
+- Keep the pane header clear of the macOS window buttons in Zen Mode. ([change](https://github.com/heidrun-org/heidrun_code/commit/2ef2c679183fb50ebc4f2a5a27bde95c42bf750c))
+- Repair stale Tauri permission paths in copied worktree caches and clean obsolete Cargo 1.100.0 build output while preserving files still in use. ([#1118](https://github.com/heidrun-org/heidrun_code/pull/1118), [#1201](https://github.com/heidrun-org/heidrun_code/pull/1201))
+
 ## [0.4.5] - 2026-11-24
 
 ### Release notes
@@ -339,5 +379,6 @@ Merge GitHub pull requests and GitLab merge requests from Code hosting, open fil
 - Show a modal dialog to confirm closing the application. ([#29](https://github.com/heidrun-org/heidrun/pull/29))
 - Make the scroll bar of the terminal panel no longer white. ([#108](https://github.com/heidrun-org/heidrun/pull/108))
 
+[0.5.0]: https://github.com/heidrun-org/heidrun_code/compare/v0.4.5...v0.5.0
 [0.4.5]: https://github.com/heidrun-org/heidrun_code/compare/v0.4.0...v0.4.5
 [0.4.0]: https://github.com/heidrun-org/heidrun_code/compare/v0.3.5...v0.4.0
