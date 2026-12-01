@@ -1,7 +1,7 @@
 # Desktop Voice input controls
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 1 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1164](https://github.com/heidrun-org/heidrun_code/issues/1164)
@@ -36,8 +36,12 @@ The final option in the Voice input section is **Word replacement list**, with a
 
 An empty list says **No word in the list.** as plain text. Preserve spaces at the start and end of either input. For example, the Information card illustrates replacing ` at sign ` with `@`. An invalid saved list shows a red alert with the reason and disables the inputs and buttons that alter the list. [Word replacement behaviour](../behaviour/voice_input.md#3-word-replacement) · [Word replacement request](https://github.com/heidrun-org/heidrun_code/issues/836).
 
-### 3.1. Audit prompt
+### 3.1. Word replacement copy
 
-**Copy audit prompt** sits above the Word replacement list and briefly confirms a successful copy. The question-mark Information card explains the **Intended words** and **Conversations** filters. The latter includes any date range. The developer can edit, combine, or remove the two filter bullets in the prompt.
+**Word replacement copy** appears directly above **Word replacement list** and contains **Copy audit prompt** beside **Copy data**. Both buttons have bilingual question-mark Information cards and briefly confirm a successful copy. [Word replacement copy request](https://github.com/heidrun-org/heidrun_code/issues/1206).
+
+**Copy audit prompt** copies instructions for reviewing Voice input transcriptions. The question-mark Information card explains the **Intended words** and **Conversations** filters. The latter includes any date range. The developer can edit, combine, or remove the two filter bullets in the prompt.
 
 The audit checks the existing list and presents proposed replacements with examples. Apply and verify approved entries through the controller after the developer approves each replacement. See [the audit procedure](../../voice_input/improving_word_replacements.md).
+
+**Copy data** copies Markdown with a **Word replacement list** heading and every saved entry in list order. Each entry shows **Whisper writes** and **Heidrun Code writes instead** as quoted values. An empty list copies the heading and the empty-list message. The button is disabled until the list is read and while the saved list is invalid.
