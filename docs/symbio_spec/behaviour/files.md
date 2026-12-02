@@ -1,7 +1,7 @@
 # Workspace Explorer and Search in files behaviour
 
 - Created: 28 November 2026
-- Last updated: 30 November 2026
+- Last updated: 2 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157)
@@ -16,7 +16,7 @@ This page describes browsing, creating and opening files, and searching their co
 
 ### 1.1. What the tree reads
 
-The **File explorer** tree in [Workspace Explorer](../glossary/sidebars.md#11-workspace-explorer) starts at the selected Workspace folder, including when that folder is smaller than the Git repository. Within Git it lists tracked and untracked entries. **Ignored files** adds entries that Git ignores. Outside Git the tree reads the Workspace folder from disk. The internal `.git` directory never appears. An ignored folder appears once even when Git also reports an entry inside it. The folder's contents come from [a disk read](#14-folders-read-from-disk).
+The **File explorer** tree in [Workspace Explorer](../glossary/sidebars.md#11-workspace-explorer) starts at the selected Workspace folder, including when that folder is smaller than the Git repository. The tree includes empty folders, including folders that contain only empty subfolders. Within Git it lists tracked and untracked entries. **Ignored files** adds entries that Git ignores. Outside Git the tree reads the Workspace folder from disk. The internal `.git` directory never appears. An ignored folder appears once even when Git also reports an entry inside it. The folder's contents come from [a disk read](#14-folders-read-from-disk).
 
 The tree reloads after a Workspace change, a change to the Git counts for changed or untracked files, a change to **Ignored files**, or **Refresh**. Refresh also rereads submodules and open folders read from disk, preserving folds. Browsing an initialized submodule uses the submodule's own ignore rules. Browsing an uninitialized submodule leaves it empty and never initializes it. Folders and files within initialized submodules can be browsed and opened normally.
 
