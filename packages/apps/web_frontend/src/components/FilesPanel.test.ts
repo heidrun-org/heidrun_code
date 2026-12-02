@@ -366,6 +366,16 @@ describe("FilesPanel", () => {
     await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("file_create", { root: "/work/heidrun", path: "top", dir: true }));
   });
 
+	it('expands empty folders listed by the backend without requesting their contents again', async () => {
+		const wrapper = await mountPanel();
+		files.list = [...files.list, 'empty/', 'empty/nested/', 'src/empty/'];
+		await wrapper.vm.$nextTick();
+		expect(wrapper.findAll('.row .name').map((name) => name.text())).toEqual(['empty', 'src', 'README.md']);
+		await wrapper.findAll('.row')[0].trigger('click');
+		expect(wrapper.findAll('.row .name').map((name) => name.text())).toEqual(['empty', 'nested', 'src', 'README.md']);
+		expect(invokeMock).not.toHaveBeenCalledWith('folder_children', expect.anything());
+	});
+
   it("shows a new empty folder in the tree, although Git does not list it", async () => {
     const wrapper = await mountPanel();
     await wrapper.get("[aria-label='New folder']").trigger("click");
