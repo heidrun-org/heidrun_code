@@ -133,19 +133,58 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(headers.map((header) => header.get(".count").text())).toEqual(["2", "1"]);
   });
 
-  it("keeps only the header outside of the scroll area, and puts the search lines of the two lists inside of it", async () => {
-    settings.codeHostingSavedSearches = { issues: [{ name: "Mine", query: "author:@me" }], requests: [] };
-    answerGithub();
-    const wrapper = await mountPanel();
-    const scrollArea = wrapper.get(".scroll-area");
-    const panel = wrapper.get(".code-hosting").element;
-    expect(scrollArea.find("header").exists()).toBe(false);
-    expect(wrapper.get("header").element.parentElement).toBe(panel);
-    expect(wrapper.findAll("[role='search']")).toHaveLength(2);
-    expect(scrollArea.findAll("[role='search']")).toHaveLength(2);
-    expect(scrollArea.findAll("[data-saved-search='all']")).toHaveLength(1);
-    expect(scrollArea.findAll(".group")).toHaveLength(2);
-  });
+	it('keeps the title, list headers and search controls outside the independent results areas', async () => {
+		settings.codeHostingSavedSearches = {
+			issues: [{
+				name: 'Mine',
+				query: 'author:@me',
+			}],
+			requests: [],
+		};
+		answerGithub();
+		const wrapper = await mountPanel();
+		expect(wrapper.get('header').element.parentElement).toBe(wrapper.get('.code-hosting').element);
+		for (const group of ['issues', 'requests'] as const) {
+			const section = groupOf(wrapper, group);
+			const results = section.get('.results');
+			expect(results.find('.items').exists()).toBe(true);
+			expect(results.find('.group-header, [role="search"], .saved').exists()).toBe(false);
+			expect(section.findAll('[role="search"]')).toHaveLength(1);
+		}
+		expect(wrapper.findAll('[data-saved-search="all"]')).toHaveLength(1);
+	});
+
+	it('folds both lists in either order and restores their search text and results', async () => {
+		answerGithub();
+		const wrapper = await mountPanel();
+		const issues = groupOf(wrapper, 'issues');
+		const requests = groupOf(wrapper, 'requests');
+		const separator = () => wrapper.get('.section-divider');
+		await issues.get('input').setValue('label:bug');
+		await requests.get('input').setValue('is:draft');
+		const issueResults = issues.get('.results').text();
+		const requestResults = requests.get('.results').text();
+
+		for (const [first, second] of [[issues, requests], [requests, issues]] as const) {
+			await first.get('.group-toggle').trigger('click');
+			expect(first.find('.results').exists()).toBe(false);
+			expect(second.find('.results').exists()).toBe(true);
+			expect(separator().attributes('tabindex')).toBeUndefined();
+			await second.get('.group-toggle').trigger('click');
+			expect(wrapper.findAll('.results')).toHaveLength(0);
+			expect(wrapper.findAll('.group-header')).toHaveLength(2);
+			expect(separator().attributes('tabindex')).toBeUndefined();
+			await first.get('.group-toggle').trigger('click');
+			expect(first.find('.results').exists()).toBe(true);
+			expect(second.find('.results').exists()).toBe(false);
+			await second.get('.group-toggle').trigger('click');
+			expect(separator().attributes('tabindex')).toBe('0');
+		}
+		expect((issues.get('input').element as HTMLInputElement).value).toBe('label:bug');
+		expect((requests.get('input').element as HTMLInputElement).value).toBe('is:draft');
+		expect(issues.get('.results').text()).toBe(issueResults);
+		expect(requests.get('.results').text()).toBe(requestResults);
+	});
 
 	it('opens the current GitHub query in the browser without running the sidebar search', async () => {
 		answerGithub();
@@ -780,8 +819,9 @@ describe("CodeHostingPanel search lines", () => {
     answerSearches();
     const wrapper = await mountPanel();
     for (const group of ["issues", "requests"] as const) {
-      const parts = Array.from(groupOf(wrapper, group).element.children).map((part) => part.classList[0]);
-      expect(parts).toEqual(["group-header", "search", "saved", "list-separator", "items"]);
+      const section = groupOf(wrapper, group);
+      const parts = section.findAll('.group-header, .search, .saved, .list-separator, .items');
+      expect(parts.map((part) => part.element.classList[0])).toEqual(['group-header', 'search', 'saved', 'list-separator', 'items']);
     }
   });
 
