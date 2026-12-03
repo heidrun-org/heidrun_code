@@ -66,8 +66,8 @@ export type CodeHostingItem = {
  */
 export type CodeHostingStatus = "idle" | "loading" | "ready" | "noRemote" | "failed";
 
-/** What one list shows: "idle" before its first load, then "loading", "ready", or "failed". */
-export type CodeHostingListStatus = "idle" | "loading" | "ready" | "failed";
+/** What one list shows, including "refreshing" while its current results stay visible. */
+export type CodeHostingListStatus = "idle" | "loading" | "refreshing" | "ready" | "failed";
 
 /** The state of the Code hosting sidebar section. */
 export const codeHosting = reactive({
@@ -537,19 +537,22 @@ async function keptAfterFailureNotice(folder: string, forge: Forge, keptFailures
  * @param folder - the root folder of the Git repository of the selected workspace
  * @param group - the list to load
  * @param isRefresh - true to ask the hosting service again, and not to use the cache
- * @returns nothing
+ * @returns whether this load published a result or failure for the current list
  */
-async function loadCodeHostingList(folder: string, group: CodeHostingGroup, isRefresh = false): Promise<void> {
+export async function loadCodeHostingList(folder: string, group: CodeHostingGroup, isRefresh = false): Promise<boolean> {
   const thisLoad = ++lastListLoad[group];
-  codeHosting[group] = [];
+  const isKeepingResults = isRefresh && codeHosting.listStatus[group] === "ready";
+  if (isKeepingResults === false) {
+    codeHosting[group] = [];
+    codeHosting.listNotice[group] = "";
+  }
   codeHosting.listError[group] = "";
-  codeHosting.listNotice[group] = "";
   const forge = codeHosting.forge;
   if (forge === null) {
     codeHosting.listStatus[group] = "idle";
-    return;
+    return false;
   }
-  codeHosting.listStatus[group] = "loading";
+  codeHosting.listStatus[group] = isKeepingResults ? "refreshing" : "loading";
   try {
     const search = codeHosting.search[group];
     const limit = settings.codeHostingListLimit;
@@ -560,24 +563,28 @@ async function loadCodeHostingList(folder: string, group: CodeHostingGroup, isRe
         : await readGitlabGroup(folder, group, isRefresh, search, limit, keptFailures);
     const notice = keptFailures.length === 0 ? "" : await keptAfterFailureNotice(folder, forge, keptFailures);
     if (thisLoad !== lastListLoad[group]) {
-      return;
+      return false;
     }
     codeHosting[group] = items;
     codeHosting.loadedListLimit[group] = limit;
     codeHosting.listNotice[group] = notice;
     codeHosting.listStatus[group] = "ready";
+    return true;
   } catch (failure) {
     if (thisLoad !== lastListLoad[group]) {
-      return;
+      return false;
     }
     const message =
       failure instanceof CodeHostingSearchError ? failure.message : String(failure).split("\n")[0].slice(0, 300);
     const limitMessage = await rateLimitMessage(folder, forge, message);
     if (thisLoad !== lastListLoad[group]) {
-      return;
+      return false;
     }
+    codeHosting[group] = [];
+    codeHosting.listNotice[group] = "";
     codeHosting.listError[group] = limitMessage ?? message;
     codeHosting.listStatus[group] = "failed";
+    return true;
   }
 }
 

@@ -126,6 +126,8 @@ export const state = reactive({
   renaming: null as string | null,
   starting: false,
   toast: "" as string,
+  toastTitle: "",
+  toastDetails: [] as readonly string[],
   /** "error" shows the toast in red, with a danger icon. */
   toastKind: "info" as "info" | "error",
 });
@@ -1100,12 +1102,35 @@ export function selectPane(p: PaneInfo) {
 
 // ---- Actions --------------------------------------------------------------
 
-export function toast(message: string, kind: "info" | "error" = "info") {
+let toastTimeout: number | undefined;
+
+/**
+ * Shows an application notification with an optional list of details.
+ * @param message - the notification title or message
+ * @param kind - whether to show the notification as an error
+ * @param content - an optional custom title and list of details
+ * @returns nothing
+ */
+export function toast(
+  message: string,
+  kind: 'info' | 'error' = 'info',
+  content: { title?: string; details?: readonly string[] } = {},
+): void {
+  window.clearTimeout(toastTimeout);
   state.toast = message;
   state.toastKind = kind;
-  window.setTimeout(() => {
-    if (state.toast === message) state.toast = "";
-  }, 4000);
+  state.toastTitle = content.title ?? '';
+  state.toastDetails = content.details ?? [];
+  toastTimeout = window.setTimeout(dismissToast, 4000);
+}
+
+/** Closes the current notification and cancels its automatic dismissal. */
+export function dismissToast(): void {
+  window.clearTimeout(toastTimeout);
+  toastTimeout = undefined;
+  state.toast = '';
+  state.toastTitle = '';
+  state.toastDetails = [];
 }
 
 async function guard<T>(fn: () => Promise<T>): Promise<T | undefined> {
