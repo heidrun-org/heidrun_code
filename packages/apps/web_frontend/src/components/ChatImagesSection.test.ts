@@ -97,18 +97,18 @@ describe("ChatImagesSection", () => {
     expect(wrapper.text()).toContain("The chat of the selected pane has no image.");
   });
 
-  it("shows each image with the text [Image #N] of the chat, in the order of the numbers", async () => {
+  it("shows Claude Code images newest first without captions below the thumbnails", async () => {
     state.snapshot = snapshotWith({ hd_sid: "chat-1" });
     answerImages([1, 2, 6, 7]);
     const wrapper = mount(ChatImagesSection);
     await flushPromises();
     expect(invoke).toHaveBeenCalledWith("chat_images_find", { sessionId: "chat-1", afterKey: 0 });
-    expect(wrapper.findAll("li span").map((span) => span.text())).toEqual(["[Image #1]", "[Image #2]", "[Image #6]", "[Image #7]"]);
+		expect(wrapper.get('.images').text()).toBe('');
     expect(wrapper.findAll("li img").map((image) => image.attributes("src"))).toEqual([
-      "data:image/png;base64,D1",
-      "data:image/png;base64,D2",
-      "data:image/png;base64,D6",
       "data:image/png;base64,D7",
+      "data:image/png;base64,D6",
+      "data:image/png;base64,D2",
+      "data:image/png;base64,D1",
     ]);
   });
 
@@ -118,7 +118,7 @@ describe("ChatImagesSection", () => {
     mount(ChatImagesViewer, { attachTo: document.body });
     const wrapper = mount(ChatImagesSection, { attachTo: document.body });
     await flushPromises();
-    await wrapper.findAll("li button")[1].trigger("click");
+    await wrapper.get("li .thumbnail").trigger("click");
     const caption = () => document.body.querySelector(".overlay figcaption .mono")?.textContent;
     expect(caption()).toBe("[Image #2]");
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
@@ -168,12 +168,12 @@ describe("ChatImagesSection", () => {
       await flushPromises();
       await vi.advanceTimersByTimeAsync(2000);
       expect(vi.mocked(invoke).mock.lastCall?.[1]).toEqual({ sessionId: "chat-1", afterKey: 1 });
-      expect(wrapper.findAll("li span").map((span) => span.text())).toEqual(["[Image #1]", "[Image #2]"]);
+      expect(wrapper.findAll("li img").map((image) => image.attributes("alt"))).toEqual(["[Image #2]", "[Image #1]"]);
       answerImages([5]);
       state.snapshot = snapshotWith({ hd_sid: "chat-2", hd_ts: "3" });
       await flushPromises();
       expect(vi.mocked(invoke).mock.lastCall?.[1]).toEqual({ sessionId: "chat-2", afterKey: 0 });
-      expect(wrapper.findAll("li span").map((span) => span.text())).toEqual(["[Image #5]"]);
+      expect(wrapper.findAll("li img").map((image) => image.attributes("alt"))).toEqual(["[Image #5]"]);
     } finally {
       vi.useRealTimers();
     }
@@ -184,22 +184,45 @@ describe("ChatImagesSection", () => {
     const wrapper = mount(ChatImagesSection);
     await flushPromises();
     expect(invoke).toHaveBeenCalledWith("chat_images_find", { sessionId: CODEX_CHAT, afterKey: 0 });
-    expect(wrapper.findAll("li button").map((button) => button.findAll("span").map((span) => span.text()))).toEqual([
-      ["[Image #1]", "Message 1"],
-      ["[Image #1]", "Message 2"],
-      ["[Image #2]", "Message 2"],
-    ]);
     expect(wrapper.findAll("li img").map((image) => image.attributes("alt"))).toEqual([
-      "Message 1 · [Image #1]",
-      "Message 2 · [Image #1]",
       "Message 2 · [Image #2]",
+      "Message 2 · [Image #1]",
+      "Message 1 · [Image #1]",
     ]);
     expect(wrapper.findAll("li img").map((image) => image.attributes("src"))).toEqual([
-      "data:image/png;base64,D1",
-      "data:image/png;base64,D2",
       "data:image/png;base64,D3",
+      "data:image/png;base64,D2",
+      "data:image/png;base64,D1",
     ]);
   });
+
+	it('reveals only the requested image details on hover or keyboard focus', async () => {
+		state.snapshot = snapshotWith({}, CODEX_PANE);
+		answerCodexImages([[1, 1], [1, 2]]);
+		const wrapper = mount(ChatImagesSection, {
+			attachTo: document.body,
+		});
+		await flushPromises();
+
+		const informationButton = wrapper.get('li .image-information');
+		expect(informationButton.find('.bi-info-circle-fill').exists()).toBe(true);
+		const card = () => document.body.querySelector('[role="tooltip"]');
+		expect(card()).toBeNull();
+
+		for (const [openEvent, closeEvent] of [['pointerenter', 'pointerleave'], ['focusin', 'focusout']]) {
+			await informationButton.trigger(openEvent);
+			await vi.waitFor(() => {
+				expect(card()?.textContent).toContain('[Image #1]');
+				expect(card()?.textContent).toContain('Message 2');
+				expect(card()?.textContent).not.toContain('Message 1');
+			});
+			expect(card()?.querySelector('.bi-question-circle')).toBeNull();
+			expect(informationButton.attributes('aria-describedby')).toBe(card()?.id);
+			await informationButton.trigger(closeEvent);
+			expect(card()).toBeNull();
+		}
+		expect(ChatImages.state.viewerKey).toBeNull();
+	});
 
 	it('clears the closed Codex chat when a fresh pane has the same terminal title and folder', async () => {
 		state.snapshot = snapshotWith({}, CODEX_PANE);
@@ -290,7 +313,7 @@ describe("ChatImagesSection", () => {
       await flushPromises();
       await vi.advanceTimersByTimeAsync(2000);
       expect(vi.mocked(invoke).mock.lastCall?.[1]).toEqual({ sessionId: CODEX_CHAT, afterKey: 1 });
-      expect(wrapper.findAll("li img").map((image) => image.attributes("alt"))).toEqual(["Message 1 · [Image #1]", "Message 2 · [Image #1]"]);
+      expect(wrapper.findAll("li img").map((image) => image.attributes("alt"))).toEqual(["Message 2 · [Image #1]", "Message 1 · [Image #1]"]);
     } finally {
       vi.useRealTimers();
     }

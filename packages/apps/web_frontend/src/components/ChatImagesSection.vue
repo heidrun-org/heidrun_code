@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
+import Icon from "./Icon.vue";
+import InformationCardTooltip from "./InformationCardTooltip.vue";
 import { ChatImages } from "../stores/chat_images";
 import { ChatImagesFollower } from "../stores/chat_images_follower";
 import { ChatImageLinks } from "../lib/chat_image_links";
@@ -12,6 +14,7 @@ const imageName = ChatImageLinks.imageName;
 
 const state = ChatImages.state;
 const followed = ChatImagesFollower.state;
+const newestImages = computed(() => [...state.images].reverse());
 onMounted(() => ChatImagesFollower.start());
 </script>
 
@@ -20,30 +23,50 @@ onMounted(() => ChatImagesFollower.start());
     <p v-if="followed.sessionId === null" class="empty text-body-secondary m-0">{{ t("chatImagesSection.noChat") }}</p>
     <p v-else-if="state.error !== ''" class="empty text-danger-emphasis m-0">{{ t("chatImagesSection.failed", { error: state.error }) }}</p>
     <p v-else-if="state.images.length === 0" class="empty text-body-secondary m-0">{{ t("chatImagesSection.noImage") }}</p>
-    <ul v-else class="images">
-      <li v-for="image in state.images" :key="image.key">
+    <ul v-else :key="state.sessionId ?? undefined" class="images">
+      <li v-for="image in newestImages" :key="image.key" class="position-relative">
         <button
-          class="btn thumbnail d-flex flex-column gap-1 p-2"
+          class="btn thumbnail d-block p-0"
+          type="button"
           :title="t('chatImagesSection.openLarge')"
           @click="ChatImages.openViewer(image.key)"
         >
           <img :src="image.source" :alt="imageName(image)" />
-          <span class="mono label">{{ t("chatImagesSection.imageName", { number: image.number }) }}</span>
-          <span v-if="image.message !== null" class="label small text-body-secondary">{{ t("chatImagesSection.messageName", { message: image.message }) }}</span>
         </button>
+        <InformationCardTooltip
+          :title="t('chatImagesSection.imageName', { number: image.number })"
+          :blocks="image.message === null ? [] : [{ title: t('chatImagesSection.messageName', { message: image.message }), text: '' }]"
+          :open-delay="0"
+          maximum-width="11rem"
+          placement="side"
+          center-side-arrow
+          hide-heading-icon
+          v-slot="{ triggerProps }"
+        >
+          <button
+            v-bind="triggerProps"
+            class="btn icon small solid-icon image-information position-absolute"
+            type="button"
+            :aria-label="t('chatImagesSection.imageDetails', { image: imageName(image) })"
+          >
+            <Icon name="info-circle-fill" />
+          </button>
+        </InformationCardTooltip>
       </li>
     </ul>
   </section>
 </template>
 
 <style scoped>
-.empty, .mono { font-size: var(--font-size); }
+.empty { font-size: var(--font-size); }
 .chat-images { padding: 4px 14px 12px; }
 .empty { line-height: 1.6; }
 /* A grid of thumbnails that fills the width of the sidebar: Bootstrap has no utility class for it. */
-.images { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.images { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .thumbnail { width: 100%; height: auto; min-width: 0; }
-/* A label longer than the thumbnail ends with an ellipsis instead of covering the next thumbnail. */
-.label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.images img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--bg); }
+.image-information.btn.icon {
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+}
+.images img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--bg); }
 </style>
