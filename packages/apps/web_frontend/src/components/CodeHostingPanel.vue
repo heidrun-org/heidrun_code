@@ -5,7 +5,7 @@
 // right, with the details that the forge gives (see `ChatReferenceDetails.vue`), and a button that opens the web page of
 // the item in the web browser. Each list has its own search line under its title: a search field with the buttons that
 // run the search, save it, edit the saved search that runs, and open the search in the browser.
-// The developer keeps a search under a name as a saved search. The button of the header refreshes the two lists. Saving
+// The developer keeps a search under a name as a saved search. Each list has its own refresh button. Saving
 // and editing open a modal window (see `SavedSearchModal.vue`).
 // - issue #370
 // - issue #374
@@ -31,7 +31,7 @@ import { loadForgeReferenceDetails } from "../stores/forge_reference_details";
 import { loadMergeFacts, pullRequestMerge, type MergeFacts } from "../stores/pull_request_merge";
 import { shownSavedSearches, type ShownSavedSearch } from "../stores/code_hosting_searches";
 import { currentGit } from "../stores/git";
-import { selectedWorkspace, state } from "../stores/session";
+import { selectedWorkspace, state, toast } from "../stores/session";
 import {
   CODE_HOSTING_GROUPS,
   codeHosting,
@@ -39,6 +39,7 @@ import {
   codeHostingSearchUrl,
   itemPrefix,
   loadCodeHosting,
+  loadCodeHostingList,
   searchCodeHosting,
   type CodeHostingGroup,
   type CodeHostingItem,
@@ -120,6 +121,70 @@ function groupTitle(group: CodeHostingGroup): string {
 }
 
 /**
+ * Takes a snapshot of the list fields by item number, ignoring the order of the rows and labels.
+ * @param group - the list to compare
+ * @returns the list fields known for each item
+ */
+function snapshotList(group: CodeHostingGroup): Map<number, string> {
+  return new Map(codeHosting[group].map((item) => [
+    item.number,
+    JSON.stringify({
+      ...item,
+      labels: item.labels.map((label) => JSON.stringify([label.name, label.color])).sort(),
+    }),
+  ]));
+}
+
+/**
+ * Refreshes one list and reports how its results changed.
+ * @param folder - the root folder of the selected repository
+ * @param group - the list to refresh
+ * @returns nothing
+ */
+async function refreshList(folder: string, group: CodeHostingGroup): Promise<void> {
+  const previous = codeHosting.listStatus[group] === 'ready' ? snapshotList(group) : null;
+  const list = groupTitle(group);
+  const isCurrent = await loadCodeHostingList(folder, group, true);
+  if (isCurrent === false) {
+    return;
+  }
+  if (codeHosting.listStatus[group] === 'failed' || codeHosting.listNotice[group] !== '') {
+    toast(t('codeHostingPanel.refreshFailed', { list }), 'error');
+    return;
+  }
+  if (previous === null) {
+    toast(t('codeHostingPanel.refreshFinished', { list }));
+    return;
+  }
+
+  const current = snapshotList(group);
+  let added = 0;
+  let modified = 0;
+  let removed = 0;
+  for (const [number, fields] of current) {
+    const previousFields = previous.get(number);
+    if (previousFields === undefined) {
+      added += 1;
+    } else if (previousFields !== fields) {
+      modified += 1;
+    }
+  }
+  for (const number of previous.keys()) {
+    if (current.has(number) === false) {
+      removed += 1;
+    }
+  }
+  toast('', 'info', {
+    title: t('codeHostingPanel.refreshFinished', { list }),
+    details: [
+      t('codeHostingPanel.refreshAdded', { amount: added }),
+      t('codeHostingPanel.refreshModified', { amount: modified }),
+      t('codeHostingPanel.refreshRemoved', { amount: removed }),
+    ],
+  });
+}
+
+/**
  * The search that the button "All" of a list writes in the search field: `is:issue` for the issues and `is:pr` for the
  * pull requests of GitHub. GitLab cannot read these words, so the button writes no search there.
  * @param group - the list
@@ -174,11 +239,6 @@ for (const group of CODE_HOSTING_GROUPS) {
     },
   );
 }
-
-/** True while the remote address or one of the two lists loads. */
-const isLoading = computed(() => {
-  return codeHosting.status === "loading" || CODE_HOSTING_GROUPS.some((group) => codeHosting.listStatus[group] === "loading");
-});
 
 /**
  * The saved search of a list that runs now.
@@ -341,21 +401,16 @@ watch(
     <div v-else-if="currentGit === null" class="muted">{{ t("codeHostingPanel.notRepository") }}</div>
     <template v-else>
       <header class="d-flex align-items-center">
-        <span class="title me-auto">{{ t("codeHostingPanel.title") }}</span>
-        <button
-          type="button"
-          class="btn icon btn-sm icon-button"
-          :aria-label="t('codeHostingPanel.refresh')"
-          :title="t('codeHostingPanel.refresh')"
-          :disabled="isLoading"
-          @click="loadCodeHosting(currentGit.root, true)"
-        >
-          <Icon name="arrow-clockwise" />
-        </button>
+        <span class="title">{{ t("codeHostingPanel.title") }}</span>
       </header>
 
-      <div v-if="codeHosting.status === 'noRemote'" class="panel-message muted">{{ t("codeHostingPanel.noRemote") }}</div>
-      <div v-else-if="codeHosting.status === 'failed'" class="panel-message failure">{{ codeHosting.error }}</div>
+      <div v-if="codeHosting.status === 'noRemote' || codeHosting.status === 'failed'" class="panel-message">
+        <div v-if="codeHosting.status === 'noRemote'" class="muted">{{ t("codeHostingPanel.noRemote") }}</div>
+        <div v-else class="failure">{{ codeHosting.error }}</div>
+        <button type="button" class="btn btn-sm" @click="loadCodeHosting(currentGit.root, true)">
+          {{ t("codeHostingPanel.retry") }}
+        </button>
+      </div>
       <div v-else-if="codeHosting.status !== 'ready'" class="panel-message muted">{{ t("codeHostingPanel.loading") }}</div>
       <CollapsibleSectionLayout
         v-show="codeHosting.status === 'ready'"
@@ -380,7 +435,21 @@ watch(
               :is-requests="section.group === 'requests'"
               @click.stop
             />
-            <span v-if="codeHosting.listStatus[section.group] === 'ready'" class="badge count">{{ section.rows.length }}</span>
+            <span
+              v-if="['ready', 'refreshing'].includes(codeHosting.listStatus[section.group])"
+              class="badge count"
+            >{{ section.rows.length }}</span>
+            <button
+              type="button"
+              class="btn icon btn-sm icon-button ms-1 flex-shrink-0 list-refresh"
+              :aria-label="t('codeHostingPanel.refreshList', { list: groupTitle(section.group) })"
+              :title="t('codeHostingPanel.refreshList', { list: groupTitle(section.group) })"
+              :disabled="['loading', 'refreshing'].includes(codeHosting.listStatus[section.group])"
+              :aria-busy="['loading', 'refreshing'].includes(codeHosting.listStatus[section.group])"
+              @click.stop="refreshList(currentGit.root, section.group)"
+            >
+              <Icon name="arrow-clockwise" />
+            </button>
           </div>
         </template>
         <template #controls="{ section }">
@@ -540,7 +609,7 @@ watch(
             </ul>
             <div v-else class="muted empty">{{ emptyText(section.group) }}</div>
             <div
-              v-if="codeHosting.listStatus[section.group] === 'ready'
+              v-if="['ready', 'refreshing'].includes(codeHosting.listStatus[section.group])
                 && section.rows.length >= codeHosting.loadedListLimit[section.group]"
               class="muted empty"
             >
@@ -575,6 +644,10 @@ watch(
 .group-header:hover { background: var(--hover-soft); }
 .group-toggle { border: none; background: none; padding: 0; color: var(--text); font-size: var(--font-size); text-align: left; min-width: 0; font-weight: 600; }
 .count { background: var(--line-strong); color: var(--text-2); margin-left: 4px; }
+.list-refresh[aria-busy="true"] .bi {
+  display: inline-block;
+  animation: status-spin 0.8s linear infinite;
+}
 .items { list-style: none; margin: 0; padding: 0; }
 /* A row takes the whole width of the sidebar section, has square corners, and has a very light line under it. */
 .items .row-card { margin: 0; padding: 0; border-radius: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }

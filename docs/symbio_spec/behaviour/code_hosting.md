@@ -1,10 +1,10 @@
 # Code hosting searches, requests, and merge behaviour
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 3 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
-- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183), [issue 1189](https://github.com/heidrun-org/heidrun_code/issues/1189)
+- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183), [issue 1189](https://github.com/heidrun-org/heidrun_code/issues/1189), [issue 1216](https://github.com/heidrun-org/heidrun_code/issues/1216)
 
 ## 0. Introduction
 
@@ -14,11 +14,11 @@ This page describes reading and searching the [Code hosting sidebar section](../
 
 ## 1. Lists and refresh
 
-Heidrun Code reads the two lists when the sidebar section opens or the selected repository or its remote address changes. The remote address alone identifies the hosting service for the sidebar icon. GitHub uses the GitHub lists. Another recognized hosting address uses the GitLab lists. When there is no selected Workspace, no Git repository, or no usable remote, the section explains the state and shows no list. A failure to read the remote shows the first line of the error.
+Heidrun Code reads the two lists when the sidebar section opens or the selected repository or its remote address changes. The remote address alone identifies the hosting service for the sidebar icon. GitHub uses the GitHub lists. Another recognized hosting address uses the GitLab lists. When there is no selected Workspace, no Git repository, or no usable remote, the section explains the state and shows no list. A failure to read the remote shows the first line of the error. **Retry** reads the remote again after a failure or when there is no usable remote.
 
 **Maximum results per list** sets how many items each list can fetch from GitHub or GitLab. The setting accepts whole numbers from 1 to 100, defaults to 30 and is saved across application restarts. Each list uses the saved limit the next time the list loads, is searched, or is refreshed. Before the next load, the current rows and any limit notice reflect the previous load. See [Code hosting settings](../user_interface/code_hosting.md#5-settings).
 
-The default is open items. [State filters](#32-github-and-gitlab-search-syntax) can change which items are included. A list reuses a saved response for the same repository, remote, list, query and result limit regardless of age until refreshed. **Refresh** rereads the remote and requests both lists from the service, saves successful responses, and keeps both searches.
+The default is open items. [State filters](#32-github-and-gitlab-search-syntax) can change which items are included. A list reuses a saved response for the same repository, remote, list, query and result limit regardless of age until refreshed. Each refresh button requests fresh results for its own list using its active search. The current rows and count stay visible while the request runs. Both lists can refresh independently, and successful responses are saved. A manual refresh shows a notification in the bottom right naming the list and counting results added, modified, and removed since the previous load. Changes to list order do not count as modifications. Under the title, a bulleted list shows added, modified, and removed results on separate lines, including zero counts. A failed refresh shows an error. The Close notification button sits to the right of the title and dismisses the notification immediately. When there is no previous result to compare, the notification confirms the update.
 
 After a failed refresh, a saved response up to seven days old can replace the failure. The list reports the age and time of the saved response and the first line of the failure, or a rate limit message. Ages below 48 hours use hours once the response is at least an hour old. A rate limit message gives the reset time if available, or tells the developer to try again in a few minutes. If there is no eligible saved response, the failure appears under the affected search line and that list shows no rows. The other list can still load independently.
 

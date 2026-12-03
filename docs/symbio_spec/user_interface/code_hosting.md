@@ -4,7 +4,7 @@
 - Last updated: 3 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
-- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183), [issue 1186](https://github.com/heidrun-org/heidrun_code/issues/1186), [issue 1189](https://github.com/heidrun-org/heidrun_code/issues/1189)
+- Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158), [issue 1183](https://github.com/heidrun-org/heidrun_code/issues/1183), [issue 1186](https://github.com/heidrun-org/heidrun_code/issues/1186), [issue 1189](https://github.com/heidrun-org/heidrun_code/issues/1189), [issue 1216](https://github.com/heidrun-org/heidrun_code/issues/1216)
 
 ## 0. Introduction
 
@@ -14,9 +14,9 @@ The [Code hosting sidebar section](../glossary/sidebars.md#27-code-hosting-sideb
 
 ## 1. Sidebar and list layout
 
-The sidebar icon shows the GitHub or GitLab logo when the remote address identifies the hosting service, and a cloud otherwise. It has no count. The fixed header contains **Code hosting** and a circular arrow icon button labelled **Refresh**. The title and list headers stay visible when the results scroll. Each unfolded list scrolls its results independently and keeps the search controls above the results.
+The sidebar icon shows the GitHub or GitLab logo when the remote address identifies the hosting service, and a cloud otherwise. It has no count. The fixed header contains **Code hosting**. The title and list headers stay visible when the results scroll. Each unfolded list scrolls its results independently and keeps the search controls above the results.
 
-**Issues** is above **Pull requests** on GitHub or **Merge requests** on GitLab. Each list header has a folding arrow, title, a smaller circled question mark, and an item count. Clicking the header, including empty space or the count, folds or unfolds that list. The arrow and title share a button for keyboard use. The separate question mark stays visible when folded. An unfolded list shows the search line, any saved searches, a separator, then the results. Folding hides these together.
+**Issues** is above **Pull requests** on GitHub or **Merge requests** on GitLab. Each list header has a folding arrow, title, a smaller circled question mark, and a right-aligned item count followed by a circular refresh button. Clicking the header, including empty space or the count, folds or unfolds that list. The arrow and title share a button for keyboard use. The question mark and refresh button stay visible when folded. The refresh button preserves the folding state and is disabled while its own list loads or refreshes. The circular arrow rotates in place during the request when reduced motion is off. An unfolded list shows the search line, any saved searches, a separator, then the results. Folding hides these together.
 
 A visible divider separates the two lists in every folding state. When both lists are folded, both headers sit at the top. One unfolded list takes the available height, with any folded header above or below it in list order. When both lists are unfolded, drag the horizontal separator or focus the separator and press Up or Down to redistribute the height. The separator uses the same full-width green highlight as the Needs you separator when hovered, dragged, or focused with the keyboard. Before manual resizing, a short list takes only the height its contents need where space allows. Folding gives space to the remaining list. Reopening restores the previous share where space allows. Folding and resizing preserve both searches and their results.
 
