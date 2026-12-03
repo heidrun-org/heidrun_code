@@ -109,4 +109,8 @@ function selectSidebarSection(id: string) {
   flex: 1 1 auto; min-width: 0; border-left: 1px solid var(--line); padding: 5px 0 16px; overflow-y: auto;
   display: flex; flex-direction: column;
 }
+.sidebar-section-body:has(> .code-hosting) {
+  padding-bottom: 2px;
+  overflow-y: hidden;
+}
 </style>

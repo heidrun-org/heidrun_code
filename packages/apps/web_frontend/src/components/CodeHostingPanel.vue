@@ -16,6 +16,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { computed, reactive, ref, watch } from "vue";
 import CodeHostingReferenceCard from "./CodeHostingReferenceCard.vue";
 import CodeHostingSearchHelp from "./CodeHostingSearchHelp.vue";
+import CollapsibleSectionLayout from "./CollapsibleSectionLayout.vue";
 import Icon from "./Icon.vue";
 import InformationCard from "./InformationCard.vue";
 import InformationCardTooltip from "./InformationCardTooltip.vue";
@@ -353,195 +354,200 @@ watch(
         </button>
       </header>
 
-      <div class="scroll-area">
-        <div v-if="codeHosting.status === 'noRemote'" class="muted">{{ t("codeHostingPanel.noRemote") }}</div>
-        <div v-else-if="codeHosting.status === 'failed'" class="failure">{{ codeHosting.error }}</div>
-        <div v-else-if="codeHosting.status !== 'ready'" class="muted">{{ t("codeHostingPanel.loading") }}</div>
-        <div v-else class="groups">
-          <section v-for="section in sections" :key="section.group" class="group" :data-group="section.group">
-            <div class="group-header d-flex align-items-center" @click="toggleGroup(section.group)">
+      <div v-if="codeHosting.status === 'noRemote'" class="panel-message muted">{{ t("codeHostingPanel.noRemote") }}</div>
+      <div v-else-if="codeHosting.status === 'failed'" class="panel-message failure">{{ codeHosting.error }}</div>
+      <div v-else-if="codeHosting.status !== 'ready'" class="panel-message muted">{{ t("codeHostingPanel.loading") }}</div>
+      <CollapsibleSectionLayout
+        v-show="codeHosting.status === 'ready'"
+        :sections="codeHosting.status === 'ready' ? sections : []"
+        :is-collapsed="section => codeHosting.folded[section.group]"
+        :section-label="section => groupTitle(section.group)"
+      >
+        <template #header="{ section }">
+          <div class="group-header d-flex align-items-center" @click="toggleGroup(section.group)">
+            <button
+              type="button"
+              class="group-toggle list-action d-flex align-items-center gap-2"
+              :aria-expanded="codeHosting.folded[section.group] === false"
+            >
+              <Icon :name="codeHosting.folded[section.group] ? 'chevron-right' : 'chevron-down'" />
+              {{ groupTitle(section.group) }}
+            </button>
+            <CodeHostingSearchHelp
+              class="ms-1 me-auto"
+              :forge="forge"
+              :title="groupTitle(section.group)"
+              :is-requests="section.group === 'requests'"
+              @click.stop
+            />
+            <span v-if="codeHosting.listStatus[section.group] === 'ready'" class="badge count">{{ section.rows.length }}</span>
+          </div>
+        </template>
+        <template #controls="{ section }">
+            <form class="search d-flex align-items-center" role="search" @submit.prevent="runSearch(section.group)">
+              <input
+                v-model="searchTexts[section.group]"
+                type="text"
+                class="form-control form-control-sm"
+                spellcheck="false"
+                autocomplete="off"
+                :placeholder="t('codeHostingPanel.searchPlaceholder')"
+                :title="t('codeHostingPanel.searchHint')"
+                :aria-label="searchLabel(section.group)"
+              />
+              <button
+                type="submit"
+                class="btn icon btn-sm icon-button"
+                data-run-search
+                :aria-label="t('codeHostingPanel.searchRun')"
+                :title="t('codeHostingPanel.searchRun')"
+              >
+                <Icon name="search" />
+              </button>
               <button
                 type="button"
-                class="group-toggle list-action d-flex align-items-center gap-2"
-                :aria-expanded="codeHosting.folded[section.group] === false"
+                class="btn icon btn-sm icon-button"
+                data-save-search
+                :aria-label="t('codeHostingPanel.saveSearch')"
+                :title="t('codeHostingPanel.saveSearch')"
+                :disabled="canSaveSearch(section.group) === false"
+                @click="saveCurrentSearch(section.group)"
               >
-                <Icon :name="codeHosting.folded[section.group] ? 'chevron-right' : 'chevron-down'" />
-                {{ groupTitle(section.group) }}
+                <Icon name="bookmark-plus" />
               </button>
-              <CodeHostingSearchHelp
-                class="ms-1 me-auto"
-                :forge="forge"
-                :title="groupTitle(section.group)"
-                :is-requests="section.group === 'requests'"
-                @click.stop
-              />
-              <span v-if="codeHosting.listStatus[section.group] === 'ready'" class="badge count">{{ section.rows.length }}</span>
-            </div>
-            <template v-if="codeHosting.folded[section.group] === false">
-              <form class="search d-flex align-items-center" role="search" @submit.prevent="runSearch(section.group)">
-                <input
-                  v-model="searchTexts[section.group]"
-                  type="text"
-                  class="form-control form-control-sm"
-                  spellcheck="false"
-                  autocomplete="off"
-                  :placeholder="t('codeHostingPanel.searchPlaceholder')"
-                  :title="t('codeHostingPanel.searchHint')"
-                  :aria-label="searchLabel(section.group)"
-                />
-                <button
-                  type="submit"
-                  class="btn icon btn-sm icon-button"
-                  data-run-search
-                  :aria-label="t('codeHostingPanel.searchRun')"
-                  :title="t('codeHostingPanel.searchRun')"
-                >
-                  <Icon name="search" />
-                </button>
-                <button
-                  type="button"
-                  class="btn icon btn-sm icon-button"
-                  data-save-search
-                  :aria-label="t('codeHostingPanel.saveSearch')"
-                  :title="t('codeHostingPanel.saveSearch')"
-                  :disabled="canSaveSearch(section.group) === false"
-                  @click="saveCurrentSearch(section.group)"
-                >
-                  <Icon name="bookmark-plus" />
-                </button>
-                <button
-                  type="button"
-                  class="btn icon btn-sm icon-button"
-                  data-edit-saved-search
-                  :aria-label="t('codeHostingPanel.editSearch')"
-                  :title="t('codeHostingPanel.editSearch')"
-                  :disabled="runningSearch(section.group) === undefined"
-                  @click="editRunningSearch(section.group)"
-                >
-                  <Icon name="pencil" />
-                </button>
-                <button
-                  type="button"
-                  class="btn icon btn-sm icon-button"
-                  data-open-search
-                  :aria-label="openSearchLabel"
-                  :title="browserSearches[section.group] ? openSearchLabel : t('codeHostingPanel.openSearchUnavailable')"
-                  :disabled="browserSearches[section.group] === false"
-                  @click="openSearchInBrowser(section.group)"
-                >
-                  <Icon :name="forge" />
-                </button>
-              </form>
-              <div
-                v-if="shownSavedSearches(section.group).length > 0"
-                class="saved d-flex flex-wrap align-items-center gap-1"
-                role="group"
-                :aria-label="t('codeHostingPanel.savedSearches')"
+              <button
+                type="button"
+                class="btn icon btn-sm icon-button"
+                data-edit-saved-search
+                :aria-label="t('codeHostingPanel.editSearch')"
+                :title="t('codeHostingPanel.editSearch')"
+                :disabled="runningSearch(section.group) === undefined"
+                @click="editRunningSearch(section.group)"
+              >
+                <Icon name="pencil" />
+              </button>
+              <button
+                type="button"
+                class="btn icon btn-sm icon-button"
+                data-open-search
+                :aria-label="openSearchLabel"
+                :title="browserSearches[section.group] ? openSearchLabel : t('codeHostingPanel.openSearchUnavailable')"
+                :disabled="browserSearches[section.group] === false"
+                @click="openSearchInBrowser(section.group)"
+              >
+                <Icon :name="forge" />
+              </button>
+            </form>
+            <div
+              v-if="shownSavedSearches(section.group).length > 0"
+              class="saved d-flex flex-wrap align-items-center gap-1"
+              role="group"
+              :aria-label="t('codeHostingPanel.savedSearches')"
+            >
+              <button
+                type="button"
+                class="btn btn-sm saved-button"
+                data-saved-search="all"
+                :class="{ active: isAllSearch(section.group) }"
+                :aria-pressed="isAllSearch(section.group)"
+                @click="applySearch(section.group, allSearch(section.group))"
+              >
+                {{ t("codeHostingPanel.allItems") }}
+              </button>
+              <InformationCardTooltip
+                v-for="saved in shownSavedSearches(section.group)"
+                :key="`${saved.level}:${saved.name}`"
+                :title="saved.name"
+                :blocks="savedSearchBlocks(saved, section.group)"
+                v-slot="{ triggerProps }"
               >
                 <button
+                  v-bind="triggerProps"
                   type="button"
                   class="btn btn-sm saved-button"
-                  data-saved-search="all"
-                  :class="{ active: isAllSearch(section.group) }"
-                  :aria-pressed="isAllSearch(section.group)"
-                  @click="applySearch(section.group, allSearch(section.group))"
+                  data-saved-search
+                  :data-saved-search-level="saved.level"
+                  :class="{ active: codeHosting.search[section.group] === saved.query }"
+                  :aria-pressed="codeHosting.search[section.group] === saved.query"
+                  @click="applySearch(section.group, saved.query)"
                 >
-                  {{ t("codeHostingPanel.allItems") }}
+                  <span class="saved-name">{{ saved.name }}</span>
                 </button>
-                <InformationCardTooltip
-                  v-for="saved in shownSavedSearches(section.group)"
-                  :key="`${saved.level}:${saved.name}`"
-                  :title="saved.name"
-                  :blocks="savedSearchBlocks(saved, section.group)"
-                  v-slot="{ triggerProps }"
+              </InformationCardTooltip>
+            </div>
+            <div class="list-separator" role="separator"></div>
+        </template>
+        <template #contents="{ section }">
+            <div v-if="codeHosting.listNotice[section.group] !== ''" class="failure empty" data-code-hosting-notice>
+              {{ codeHosting.listNotice[section.group] }}
+            </div>
+            <div v-if="codeHosting.listStatus[section.group] === 'loading'" class="muted empty">
+              {{ t("codeHostingPanel.loading") }}
+            </div>
+            <div v-else-if="codeHosting.listStatus[section.group] === 'failed'" class="failure empty">
+              {{ codeHosting.listError[section.group] }}
+            </div>
+            <ul v-else-if="section.rows.length > 0" class="items">
+              <li v-for="row in section.rows" :key="row.key">
+                <InformationCard
+                  class="row-card"
+                  placement="end"
+                  :label="t('codeHostingPanel.cardLabel', { name: row.name })"
+                  :busy-label="t('codeHostingPanel.cardBusy', { name: row.name })"
+                  :prepare="() => readDetails(row)"
                 >
-                  <button
-                    v-bind="triggerProps"
-                    type="button"
-                    class="btn btn-sm saved-button"
-                    data-saved-search
-                    :data-saved-search-level="saved.level"
-                    :class="{ active: codeHosting.search[section.group] === saved.query }"
-                    :aria-pressed="codeHosting.search[section.group] === saved.query"
-                    @click="applySearch(section.group, saved.query)"
+                  <div
+                    class="item d-flex align-items-center gap-2"
+                    data-code-hosting-item
+                    @pointerenter="startScrolling"
+                    @pointerleave="stopScrolling"
                   >
-                    <span class="saved-name">{{ saved.name }}</span>
-                  </button>
-                </InformationCardTooltip>
-              </div>
-              <div class="list-separator" role="separator"></div>
-              <div v-if="codeHosting.listNotice[section.group] !== ''" class="failure empty" data-code-hosting-notice>
-                {{ codeHosting.listNotice[section.group] }}
-              </div>
-              <div v-if="codeHosting.listStatus[section.group] === 'loading'" class="muted empty">
-                {{ t("codeHostingPanel.loading") }}
-              </div>
-              <div v-else-if="codeHosting.listStatus[section.group] === 'failed'" class="failure empty">
-                {{ codeHosting.listError[section.group] }}
-              </div>
-              <ul v-else-if="section.rows.length > 0" class="items">
-                <li v-for="row in section.rows" :key="row.key">
-                  <InformationCard
-                    class="row-card"
-                    placement="end"
-                    :label="t('codeHostingPanel.cardLabel', { name: row.name })"
-                    :busy-label="t('codeHostingPanel.cardBusy', { name: row.name })"
-                    :prepare="() => readDetails(row)"
-                  >
-                    <div
-                      class="item d-flex align-items-center gap-2"
-                      data-code-hosting-item
-                      @pointerenter="startScrolling"
-                      @pointerleave="stopScrolling"
-                    >
-                      <div class="item-lines">
-                        <div class="title-line">
-                          <span class="number">{{ row.name }}</span>
-                          <ScrollingLine class="title-text">{{ row.item.title }}</ScrollingLine>
-                        </div>
-                        <div class="detail-line">{{ row.opened }}</div>
-                        <div v-if="row.labels.length > 0" class="detail-line labels-line">
-                          <span
-                            v-for="label in row.labels"
-                            :key="label.name"
-                            class="badge label-badge"
-                            :style="referenceLabelStyle(label.color)"
-                          >
-                            {{ label.name }}
-                          </span>
-                        </div>
-                        <div v-else class="detail-line">{{ row.extra }}</div>
+                    <div class="item-lines">
+                      <div class="title-line">
+                        <span class="number">{{ row.name }}</span>
+                        <ScrollingLine class="title-text">{{ row.item.title }}</ScrollingLine>
                       </div>
+                      <div class="detail-line">{{ row.opened }}</div>
+                      <div v-if="row.labels.length > 0" class="detail-line labels-line">
+                        <span
+                          v-for="label in row.labels"
+                          :key="label.name"
+                          class="badge label-badge"
+                          :style="referenceLabelStyle(label.color)"
+                        >
+                          {{ label.name }}
+                        </span>
+                      </div>
+                      <div v-else class="detail-line">{{ row.extra }}</div>
                     </div>
-                    <template #card>
-                      <CodeHostingReferenceCard
-                        :reference="row.reference"
-                        :details="answers[row.key]"
-                        :folder="currentGit.root"
-                        :forge="forge"
-                        :web-base="codeHosting.webBase"
-                        :title="row.item.title"
-                        :name="row.name"
-                        :search="searchTexts[section.group]"
-                        :facts="mergeFacts[row.key]"
-                        @toggle-label="toggleLabel(section.group, $event)"
-                      />
-                    </template>
-                  </InformationCard>
-                </li>
-              </ul>
-              <div v-else class="muted empty">{{ emptyText(section.group) }}</div>
-              <div
-                v-if="codeHosting.listStatus[section.group] === 'ready'
-                  && section.rows.length >= codeHosting.loadedListLimit[section.group]"
-                class="muted empty"
-              >
-                {{ t("codeHostingPanel.truncated", { limit: codeHosting.loadedListLimit[section.group] }) }}
-              </div>
-            </template>
-          </section>
-        </div>
-      </div>
+                  </div>
+                  <template #card>
+                    <CodeHostingReferenceCard
+                      :reference="row.reference"
+                      :details="answers[row.key]"
+                      :folder="currentGit.root"
+                      :forge="forge"
+                      :web-base="codeHosting.webBase"
+                      :title="row.item.title"
+                      :name="row.name"
+                      :search="searchTexts[section.group]"
+                      :facts="mergeFacts[row.key]"
+                      @toggle-label="toggleLabel(section.group, $event)"
+                    />
+                  </template>
+                </InformationCard>
+              </li>
+            </ul>
+            <div v-else class="muted empty">{{ emptyText(section.group) }}</div>
+            <div
+              v-if="codeHosting.listStatus[section.group] === 'ready'
+                && section.rows.length >= codeHosting.loadedListLimit[section.group]"
+              class="muted empty"
+            >
+              {{ t("codeHostingPanel.truncated", { limit: codeHosting.loadedListLimit[section.group] }) }}
+            </div>
+        </template>
+      </CollapsibleSectionLayout>
     </template>
   </div>
 </template>
@@ -549,13 +555,12 @@ watch(
 <style scoped>
 .code-hosting { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .code-hosting > .muted { padding: 12px 16px; }
-/* The header stays at the top of the sidebar section: only the scroll area under it scrolls, with the search lines of the two lists. */
 .code-hosting > header { flex: 0 0 auto; padding: 12px 16px 8px; }
 /* The search line and the line of saved searches of a list sit under its title, with the same side space as the header. */
 .search { gap: 2px; padding: 4px 16px 8px; }
 .saved { padding: 0 16px 8px; }
 .list-separator { border-top: 1px solid var(--line); }
-.scroll-area { flex: 1; min-height: 0; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.panel-message { padding: 0 16px 12px; }
 .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .code-hosting :deep(.icon-button) { height: 22px; padding: 0 5px; color: var(--muted); border: none; }
 .code-hosting :deep(.icon-button:hover:not(:disabled)) { background: var(--hover); color: var(--text); }
@@ -565,9 +570,8 @@ watch(
 .saved-button { display: inline-flex; align-items: center; max-width: 100%; white-space: nowrap; }
 /* A name that does not fit ends with an ellipsis. A button cannot show one itself, so the name is in its own span. */
 .saved-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.groups { display: flex; flex-direction: column; gap: 4px; margin: 0 -16px; }
 /* A click anywhere on the header folds or unfolds the list: the button inside it gives the keyboard access. */
-.group-header { height: 26px; margin: 0 8px; padding: 0 8px; border-radius: 5px; cursor: pointer; }
+.group-header { height: 42px; padding: 0 16px; cursor: pointer; }
 .group-header:hover { background: var(--hover-soft); }
 .group-toggle { border: none; background: none; padding: 0; color: var(--text); font-size: var(--font-size); text-align: left; min-width: 0; font-weight: 600; }
 .count { background: var(--line-strong); color: var(--text-2); margin-left: 4px; }
