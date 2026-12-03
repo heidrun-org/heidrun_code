@@ -30,7 +30,7 @@ When both lists are unfolded, the shared layout gives a short list only the heig
 
 ## 3. Clipboard notes
 
-A pinned note belongs to the Workspace in which the text was pinned. Heidrun Code saves the Workspace name with the note because a new Herdr session can assign different identifiers. The Clipboard sidebar section normally shows the selected Workspace’s notes. **All workspaces** shows every note, including notes from Workspaces that no longer exist. The icon count counts only the notes currently included in the list.
+A pinned note belongs to the Workspace in which the text was pinned. Heidrun Code saves the Workspace name with the note because a new Herdr session can assign different identifiers. The Clipboard sidebar section normally shows the selected Workspace’s notes. **All workspaces** shows every note, including notes from Workspaces that no longer exist. The icon count counts only the notes currently included in the list. Folding either section leaves the Workspace filter and selected Pane unchanged. The shared layout gives the available height to an unfolded section when the other section is folded and restores the previous share when both are unfolded again where space allows.
 
 ## 4. Chat image selection and refresh
 

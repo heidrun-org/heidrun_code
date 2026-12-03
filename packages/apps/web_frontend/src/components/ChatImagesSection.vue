@@ -16,8 +16,7 @@ onMounted(() => ChatImagesFollower.start());
 </script>
 
 <template>
-  <section class="chat-images d-flex flex-column gap-2 border-top pt-2" :aria-label="t('chatImagesSection.title')">
-    <h3 class="fw-semibold m-0">{{ t("chatImagesSection.title") }}</h3>
+  <section class="chat-images d-flex flex-column gap-2" :aria-label="t('chatImagesSection.title')">
     <p v-if="followed.sessionId === null" class="empty text-body-secondary m-0">{{ t("chatImagesSection.noChat") }}</p>
     <p v-else-if="state.error !== ''" class="empty text-danger-emphasis m-0">{{ t("chatImagesSection.failed", { error: state.error }) }}</p>
     <p v-else-if="state.images.length === 0" class="empty text-body-secondary m-0">{{ t("chatImagesSection.noImage") }}</p>
@@ -38,9 +37,8 @@ onMounted(() => ChatImagesFollower.start());
 </template>
 
 <style scoped>
-h3, .empty, .mono { font-size: var(--font-size); }
-/* The part sits at the bottom of the column of the Clipboard sidebar section, below the notes. */
-.chat-images { margin-top: auto; }
+.empty, .mono { font-size: var(--font-size); }
+.chat-images { padding: 4px 14px 12px; }
 .empty { line-height: 1.6; }
 /* A grid of thumbnails that fills the width of the sidebar: Bootstrap has no utility class for it. */
 .images { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
