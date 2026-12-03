@@ -1,7 +1,7 @@
 # Pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 3 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1153](https://github.com/heidrun-org/heidrun_code/issues/1153)
@@ -48,7 +48,7 @@ The Needs you sidebar section shows one card per Pane with a coding agent that i
 
 Hiding a Finished card or selecting its Pane acknowledges that completion and changes the displayed Pane status to Idle. Tab, Workspace, and application indicators then reflect the remaining Pane statuses. Acknowledgement itself leaves Herdr focus in place. A Finished status also becomes Idle when its configured delay expires, unless the delay is set to **Never** or a detected question is still present. The default is 15 minutes. Each completion has its own delay, so a previous completion or delay cannot replace a newer Working or Blocked status. [Finished status tests](../../../packages/apps/web_frontend/src/stores/session_finished_status.test.ts).
 
-The **Workspaces** list below the cards is controlled by `showWorkspacesInNeedsYou`, on by default. [Workspace list request](https://github.com/heidrun-org/heidrun/issues/417) · [Sidebar setting](../../../packages/apps/web_frontend/src/components/settings/SettingsSidebarsSection.vue).
+The **Workspace** section below **Agent** is controlled by `showWorkspacesInNeedsYou`, on by default. [Workspace list request](https://github.com/heidrun-org/heidrun/issues/417) · [Sidebar setting](../../../packages/apps/web_frontend/src/components/settings/SettingsSidebarsSection.vue).
 
 ## 7. Copying terminal text
 

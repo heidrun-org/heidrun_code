@@ -1,7 +1,7 @@
 # Sidebar controls, Needs you, and Clipboard
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 3 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155)
@@ -29,11 +29,11 @@ An expanded sidebar shows the Sidebar icon bar and section content in one frame 
 
 ## 2. Workspace list in Needs you
 
-The Workspace list sits at the bottom of the Needs you sidebar section, below the coding agent cards. It has a resizable separator, a **Workspaces** title, and one 40 pixel row for each Workspace. If the cards do not fit, they scroll independently. If the rows do not fit, only the rows scroll within the list and the title stays visible. See [Sidebar appearance](../styling/sidebars_status_and_settings.md#1-sidebars) for the selected row, insets, and highlights.
+The fixed **Needs you** title sits above two folding sections. **Agent** contains the coding agent cards. **Workspace** contains one 40 pixel row for each Workspace. The sections use the shared collapsible layout, and each list scrolls independently below its header. A click anywhere on a header folds or unfolds its section. The header can also be activated with the keyboard. See [Sidebar appearance](../styling/sidebars_status_and_settings.md#1-sidebars) for the selected row, insets, and highlights.
 
 Each row shows the same kind of status dot as the [Workspace Information card](workspaces.md#11-workspace-information-card), then the Workspace name. A recording Pane adds the recording icon after the name. The Git branch, when available, appears at the right in secondary text. It takes at most half the row. A long branch name ends with an ellipsis, and its tooltip gives the full name. The [Workspace Information card](workspaces.md#12-workspace-row-actions) holds the rename and close buttons.
 
-Drag the separator upward to give the list more room. The separator uses the same resize appearance and tooltip as the outer resize handles, with a vertical resize cursor. Double-click to restore the default height. The separator is reachable from the keyboard. Up and Down Arrow resize by ten pixels, or by forty pixels with Shift. See [Workspace list behaviour](../behaviour/sidebars.md#2-workspace-list-in-needs-you) for the limits and saving.
+When both sections are unfolded, drag the separator or focus it and press Up or Down to redistribute the height. The separator uses the shared full-width green highlight on hover, drag, and keyboard focus. Double-click the separator to restore automatic sizing. See [Workspace list behaviour](../behaviour/sidebars.md#2-workspace-list-in-needs-you) for the limits and saving.
 
 ### 2.1. Settings window
 

@@ -5,16 +5,26 @@ const props = defineProps<{
 	sections: readonly Section[];
 	isCollapsed: (section: Section) => boolean;
 	sectionLabel: (section: Section) => string;
+	resizeTitle?: string;
 }>();
 
 const emit = defineEmits<{
 	emptyClick: [group: string | null];
 }>();
 
+// The optional saved height includes the lower section's header and controls. Zero uses automatic sizing.
+const lowerSectionHeight = defineModel<number>('lowerSectionHeight');
+const lowerSectionFixedHeight = ref(0);
+
 const MINIMUM_CONTENT_HEIGHT = 24;
 const KEYBOARD_STEP = 16;
 const layout = ref<HTMLElement | null>(null);
 const expanded = computed(() => props.sections.filter((section) => props.isCollapsed(section) === false));
+const savedLowerSection = computed(() =>
+	lowerSectionHeight.value !== undefined && props.sections.length === 2 && expanded.value.length === 2
+		? expanded.value[1]
+		: undefined,
+);
 const boundaries = computed(() => new Map(expanded.value.slice(0, -1).map((section, index) => [
 	section.group, expanded.value[index + 1]!.group,
 ])));
@@ -28,11 +38,21 @@ const drag = ref<{
 	height: number;
 } | null>(null);
 
+const lowerSectionMinimumHeight = computed(() => lowerSectionFixedHeight.value + MINIMUM_CONTENT_HEIGHT);
+
 const heights = computed(() => {
 	const remaining = expanded.value.map(({ group }) => group);
 	const result = new Map<string, number>();
 	let space = available.value;
 	if (shares.value.size === 0) {
+		const lower = savedLowerSection.value;
+		const savedHeight = lowerSectionHeight.value ?? 0;
+		if (lower !== undefined && savedHeight > 0) {
+			const lowerHeight = Math.min(space, Math.max(0, savedHeight - lowerSectionMinimumHeight.value));
+			result.set(remaining[0]!, space - lowerHeight);
+			result.set(lower.group, lowerHeight);
+			return result;
+		}
 		const natural = (group: string) => naturalHeights.value.get(group) ?? 0;
 		remaining.sort((first, second) => natural(first) - natural(second));
 		while (remaining.length > 1 && natural(remaining[0]!) < space / remaining.length) {
@@ -61,6 +81,11 @@ function measure() {
 	);
 	// Measure fractional heights so rounding each header cannot make the layout overflow by a pixel.
 	const fixedHeight = fixed.reduce((sum, part) => sum + part.getBoundingClientRect().height, 0);
+	lowerSectionFixedHeight.value = fixed.reduce((sum, part) =>
+		part.parentElement?.dataset.group === savedLowerSection.value?.group && part.hasAttribute('data-fixed')
+			? sum + part.getBoundingClientRect().height
+			: sum,
+	0);
 	const remaining = element.getBoundingClientRect().height - fixedHeight - expanded.value.length * MINIMUM_CONTENT_HEIGHT;
 	available.value = Math.max(0, Math.floor(remaining));
 }
@@ -85,6 +110,30 @@ function resize(group: string, requested: number) {
 	updated.set(group, pair * ratio);
 	updated.set(next, pair * (1 - ratio));
 	shares.value = updated;
+	if (drag.value === null) {
+		saveLowerSectionHeight();
+	}
+}
+
+function saveLowerSectionHeight() {
+	const lower = savedLowerSection.value;
+	if (lower === undefined || shares.value.size === 0) {
+		return;
+	}
+	lowerSectionHeight.value = Math.round((heights.value.get(lower.group) ?? 0) + lowerSectionMinimumHeight.value);
+	shares.value = new Map();
+}
+
+function finishDrag() {
+	drag.value = null;
+	saveLowerSectionHeight();
+}
+
+function resetHeight() {
+	if (savedLowerSection.value !== undefined) {
+		lowerSectionHeight.value = 0;
+		shares.value = new Map();
+	}
 }
 
 function startDrag(event: PointerEvent, group: string) {
@@ -144,6 +193,9 @@ onMounted(() => {
 	observeParts();
 });
 watch(() => JSON.stringify(props.sections.map((section) => [section.group, props.isCollapsed(section)])), () => {
+	if (lowerSectionHeight.value !== undefined && drag.value !== null) {
+		shares.value = new Map();
+	}
 	drag.value = null;
 	observeParts();
 }, {
@@ -173,9 +225,11 @@ onUnmounted(() => observer?.disconnect());
 				aria-orientation="horizontal"
 				:aria-label="sectionLabel(section)"
 				:aria-valuenow="separatorValue(section.group)"
+				:title="resizeTitle"
 				@pointerdown="startDrag($event, section.group)"
 				@pointermove="moveDrag($event, section.group)"
-				@lostpointercapture="drag = null"
+				@lostpointercapture="finishDrag"
+				@dblclick="resetHeight"
 				@keydown="resizeWithKeyboard($event, section.group)"
 			/>
 			<div v-else-if="index < sections.length - 1" class="section-divider" aria-hidden="true" />

@@ -144,7 +144,7 @@ describe("ToHandlePanel cards", () => {
     expect(title.classes()).toContain("fw-semibold");
     expect(wrapper.find(".eyebrow").exists()).toBe(false);
     expect(wrapper.element.children[0]).toBe(wrapper.get("header.needs-you-title").element);
-    expect(wrapper.element.children[1]).toBe(wrapper.get(".to-handle").element);
+		expect(wrapper.element.children[1]).toBe(wrapper.get('.section-layout').element);
   });
 
   it("shows the title Needs you above the message when no agent calls", async () => {
@@ -294,22 +294,86 @@ describe("ToHandlePanel colors of a blocked card", () => {
 });
 
 describe("ToHandlePanel list of workspaces", () => {
-  it("shows the list of workspaces after the cards, by default", async () => {
-    const { wrapper } = await mountToHandlePanel();
-    const list = wrapper.find(".needs-you-workspaces");
-    expect(list.exists()).toBe(true);
-    expect(list.findAll(".workspace-row .name").map((name) => name.text())).toEqual(["heidrun", "website"]);
-    const children = Array.from(wrapper.element.children);
-    expect(children.indexOf(wrapper.get(".to-handle").element)).toBeLessThan(children.indexOf(list.element));
-  });
+	it('shows Agent above Workspace in the shared layout and scrolls the two lists separately', async () => {
+		const { wrapper } = await mountToHandlePanel();
+		const agent = wrapper.get('[data-group="agent"]');
+		const workspace = wrapper.get('[data-group="workspace"]');
+		expect(wrapper.findAll('.section-toggle').map((header) => header.text())).toEqual(['Agent', 'Workspace']);
+		expect(agent.get('.results .to-handle').findAll('.card')).toHaveLength(2);
+		expect(workspace.get('.results').findAll('.workspace-row .name').map((name) => name.text()))
+			.toEqual(['heidrun', 'website']);
+		expect(workspace.find('.results .section-toggle').exists()).toBe(false);
+		expect(agent.find('.results .section-toggle').exists()).toBe(false);
+		expect(wrapper.get('.resize-separator').attributes('tabindex')).toBe('0');
+	});
 
-  it("keeps the list at the bottom while the cards scroll above it", async () => {
-    const { wrapper } = await mountToHandlePanel();
-    const sourceText = Fs.readFileSync(Path.resolve(import.meta.dirname, "ToHandlePanel.vue"), "utf8");
-    expect(sourceText).toMatch(/\.needs-you \{[^}]*flex-direction: column;/);
-    expect(sourceText).toMatch(/\.to-handle \{[^}]*overflow-y: auto;/);
-    expect(wrapper.get(".to-handle").findAll(".workspace-row")).toHaveLength(0);
-  });
+	it('folds both sections independently and restores the cards and workspace selection', async () => {
+		const { wrapper } = await mountToHandlePanel();
+		const [agent, workspace] = wrapper.findAll('.section-toggle');
+		await agent.trigger('click');
+		expect(wrapper.find('.card').exists()).toBe(false);
+		expect(wrapper.findAll('.workspace-row')).toHaveLength(2);
+		expect(wrapper.find('.resize-separator').exists()).toBe(false);
+		await workspace.trigger('click');
+		expect(wrapper.findAll('.results')).toHaveLength(0);
+		expect(wrapper.get('.needs-you-title').text()).toBe('Needs you');
+		await agent.trigger('click');
+		expect(wrapper.findAll('.card')).toHaveLength(2);
+		await workspace.trigger('click');
+		expect(wrapper.get('.workspace-row.active .name').text()).toBe('heidrun');
+		expect(wrapper.find('.resize-separator').exists()).toBe(true);
+	});
+
+	it('restores a saved workspace height, saves after dragging, and resets on double-click', async () => {
+		const { settings } = await import('../stores/settings');
+		const previousHeight = settings.needsYouWorkspacesHeight;
+		settings.needsYouWorkspacesHeight = 160;
+		const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+			if (this.matches('.section-layout')) {
+				return new DOMRect(0, 0, 0, 400);
+			}
+			if (this.matches('.section-divider')) {
+				return new DOMRect(0, 0, 0, 6);
+			}
+			if (this.hasAttribute('data-contents')) {
+				return new DOMRect(0, 0, 0, 300);
+			}
+			return new DOMRect(0, 0, 0, this.textContent === '' ? 0 : 42);
+		});
+		const { wrapper } = await mountToHandlePanel();
+		try {
+			const separator = wrapper.get('.resize-separator');
+			Object.defineProperty(separator.element, 'setPointerCapture', {
+				value: vi.fn(),
+			});
+			const lowerHeight = () => wrapper.get<HTMLElement>('[data-group="workspace"] .results').element.style.height;
+			expect(lowerHeight()).toBe('118px');
+			await separator.trigger('pointerdown', {
+				pointerId: 1,
+				clientY: 200,
+				button: 0,
+			});
+			await separator.trigger('pointermove', {
+				pointerId: 1,
+				clientY: 180,
+			});
+			expect(lowerHeight()).toBe('138px');
+			expect(settings.needsYouWorkspacesHeight).toBe(160);
+			await separator.trigger('lostpointercapture');
+			expect(settings.needsYouWorkspacesHeight).toBe(180);
+			await separator.trigger('keydown', {
+				key: 'ArrowDown',
+			});
+			expect(settings.needsYouWorkspacesHeight).toBe(164);
+			await separator.trigger('dblclick');
+			expect(settings.needsYouWorkspacesHeight).toBe(0);
+			expect(lowerHeight()).toBe('155px');
+		} finally {
+			wrapper.unmount();
+			measure.mockRestore();
+			settings.needsYouWorkspacesHeight = previousHeight;
+		}
+	});
 
   it("shows only the cards when the setting is off, and the list again when the setting is on", async () => {
     const { wrapper } = await mountToHandlePanel();
@@ -317,6 +381,8 @@ describe("ToHandlePanel list of workspaces", () => {
     settings.showWorkspacesInNeedsYou = false;
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".needs-you-workspaces").exists()).toBe(false);
+		expect(wrapper.find('[data-group="workspace"]').exists()).toBe(false);
+		expect(wrapper.find('.section-divider').exists()).toBe(false);
     expect(wrapper.findAll(".card")).toHaveLength(2);
     settings.showWorkspacesInNeedsYou = true;
     await wrapper.vm.$nextTick();
