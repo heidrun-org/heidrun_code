@@ -367,7 +367,7 @@ watch(
           <div class="group-header d-flex align-items-center" @click="toggleGroup(section.group)">
             <button
               type="button"
-              class="group-toggle list-action d-flex align-items-center gap-2"
+              class="group-toggle d-flex align-items-center gap-2"
               :aria-expanded="codeHosting.folded[section.group] === false"
             >
               <Icon :name="codeHosting.folded[section.group] ? 'chevron-right' : 'chevron-down'" />
