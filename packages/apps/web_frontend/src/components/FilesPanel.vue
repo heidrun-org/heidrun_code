@@ -15,6 +15,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { FileGitLinks, type FileGitLinksResult } from "../lib/file_git_links";
+import CollapsibleSectionLayout from './CollapsibleSectionLayout.vue';
 import Icon from "./Icon.vue";
 import SourceControlMenu from "./SourceControlMenu.vue";
 import VoiceRecordingIcon from './VoiceRecordingIcon.vue';
@@ -85,6 +86,24 @@ const workspaceFolder = computed(() => {
 	const workspaceId = state.selectedWorkspaceId;
 	return workspaceId === null ? null : WorkspaceFolders.get(workspaceId);
 });
+
+const tabExplorerSection = {
+  group: 'tabs',
+  title: 'filesPanel.tabExplorer',
+} as const;
+const fileExplorerSection = {
+  group: 'files',
+  title: 'filesPanel.title',
+} as const;
+const sections = computed(() => workspaceFolder.value === null
+  ? [tabExplorerSection]
+  : [tabExplorerSection, fileExplorerSection]);
+
+function clearSelectionInEmptyArea(group: string | null) {
+  if (group !== tabExplorerSection.group) {
+    clearSelection();
+  }
+}
 
 /** The selected row of the selected workspace, or null. Each workspace has its own selected row. */
 const selection = computed(() => (state.selectedWorkspaceId === null ? null : filesPanelSelections[state.selectedWorkspaceId] ?? null));
@@ -609,168 +628,189 @@ function letterClass(letter: string): string {
 
 <template>
   <div class="files-panel" @click.self="clearSelection">
+    <header class="workspace-explorer-heading d-flex align-items-center">
+      <span class="title">{{ t("filesPanel.sidebarSection") }}</span>
+    </header>
     <div v-if="state.selectedWorkspaceId === null" class="muted">{{ t("filesPanel.selectWorkspace") }}</div>
-    <template v-else>
-      <header class="panel-header tab-explorer-header d-flex align-items-center">
-        <button
-          type="button"
-          class="section-toggle list-action d-flex align-items-center text-start"
-          :aria-expanded="tabExplorerExpanded"
-          @click="tabExplorerExpanded = !tabExplorerExpanded"
-        >
-          <Icon :name="tabExplorerExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
-          <span class="title">{{ t("filesPanel.tabExplorer") }}</span>
-        </button>
-        <button
-          type="button"
-          class="btn icon btn-sm icon-button"
-          :title="t('filesPanel.closeAllTabs')"
-          :aria-label="t('filesPanel.closeAllTabs')"
-          :disabled="isClosingTabs || tabs.length <= 1"
-          @click="closeExplorerTabs()"
-        >
-          <Icon name="x-square" />
-        </button>
-      </header>
-      <ul v-show="tabExplorerExpanded" class="rows tab-explorer-rows" :style="{ '--row-height': `${rowHeight}px` }">
-        <li
-          v-for="tab in tabs"
-          :key="tab.tab_id"
-          class="row tab-explorer-row d-flex align-items-center gap-2"
-          :class="{ selected: tab.tab_id === state.selectedTabId }"
+    <CollapsibleSectionLayout
+      v-else
+      :sections="sections"
+      :is-collapsed="section => section.group === 'tabs' ? !tabExplorerExpanded : !fileTreeExpanded"
+      :section-label="section => t(section.title)"
+      @empty-click="clearSelectionInEmptyArea"
+    >
+      <template #header="{ section }">
+        <header
+          v-if="section.group === 'tabs'"
+          class="panel-header tab-explorer-header d-flex align-items-center"
+          @click.self="tabExplorerExpanded = !tabExplorerExpanded"
         >
           <button
             type="button"
-            class="tab-explorer-tab list-action d-flex align-items-center gap-2 text-start"
-            :aria-current="tab.tab_id === state.selectedTabId ? 'true' : undefined"
-            :title="tabLabel(tab.tab_id)"
-            @click="selectTab(tab.tab_id)"
+            class="section-toggle d-flex align-items-center text-start"
+            :aria-expanded="tabExplorerExpanded"
+            @click="tabExplorerExpanded = !tabExplorerExpanded"
           >
-            <span class="dot" :class="tab.agent_status === 'idle' ? '' : tab.agent_status"></span>
-            <Icon :name="iconForTab(tab.tab_id)" class="kind" />
-            <span class="name">{{ tabLabel(tab.tab_id) }}</span>
-            <VoiceRecordingIcon :state="VoiceInput.recordingIconState('tab_id', tab.tab_id)" />
+            <Icon :name="tabExplorerExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
+            <span class="title">{{ t("filesPanel.tabExplorer") }}</span>
           </button>
           <button
             type="button"
             class="btn icon btn-sm icon-button"
-            :title="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
-            :aria-label="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
-            :disabled="isClosingTabs"
-            @click="closeExplorerTabs(tab.tab_id)"
+            :title="t('filesPanel.closeAllTabs')"
+            :aria-label="t('filesPanel.closeAllTabs')"
+            :disabled="isClosingTabs || tabs.length <= 1"
+            @click="closeExplorerTabs()"
           >
-            <Icon name="x-lg" />
+            <Icon name="x-square" />
           </button>
-        </li>
-      </ul>
-    </template>
-    <template v-if="workspaceFolder !== null">
-      <header class="panel-header file-tree-header d-flex align-items-center">
-        <button
-          type="button"
-          class="section-toggle list-action d-flex align-items-center text-start"
-          :aria-expanded="fileTreeExpanded"
-          @click="fileTreeExpanded = !fileTreeExpanded"
+        </header>
+        <header
+          v-else
+          class="panel-header file-tree-header d-flex align-items-center"
+          @click.self="fileTreeExpanded = !fileTreeExpanded"
         >
-          <Icon :name="fileTreeExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
-          <span class="title">{{ t("filesPanel.title") }}</span>
-        </button>
-        <button
-          type="button"
-          class="btn icon btn-sm icon-button"
-          :aria-label="t('filesPanel.newFile')"
-          :title="t('filesPanel.newFile')"
-          :disabled="files.root !== workspaceFolder || files.error !== ''"
-          @click="startNaming('file')"
-        >
-          <Icon name="file-earmark-plus" />
-        </button>
-        <button
-          type="button"
-          class="btn icon btn-sm icon-button"
-          :aria-label="t('filesPanel.newFolder')"
-          :title="t('filesPanel.newFolder')"
-          :disabled="files.root !== workspaceFolder || files.error !== ''"
-          @click="startNaming('dir')"
-        >
-          <Icon name="folder-plus" />
-        </button>
-        <button
-          type="button"
-          class="btn icon btn-sm icon-button"
-          :aria-label="t('filesPanel.refresh')"
-          :title="t('filesPanel.refresh')"
-          :disabled="files.loading"
-          @click="refresh()"
-        >
-          <Icon name="arrow-clockwise" />
-        </button>
-        <button
-          type="button"
-          class="btn icon btn-sm icon-button"
-          :aria-label="t('filesPanel.collapseAll')"
-          :title="t('filesPanel.collapseAll')"
-          @click="collapseAll()"
-        >
-          <Icon name="dash-square" />
-        </button>
-        <SourceControlMenu
-          button-class="btn btn-sm icon-button"
-          icon="three-dots-vertical"
-          :label="t('filesPanel.menu.label')"
-          :items="menuItems"
-          @choose="chooseMenuItem"
-        />
-      </header>
-      <div v-show="fileTreeExpanded" v-if="files.error !== ''" class="error">{{ files.error }}</div>
-      <ul v-show="fileTreeExpanded" v-else-if="files.root === workspaceFolder" class="rows file-tree-rows" @click.self="clearSelection" :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }">
-        <template v-for="entry in entries" :key="entry.type === 'row' ? entry.row.path + (entry.row.dir ? '/' : '') : 'naming'">
-          <li v-if="entry.type === 'naming' && naming !== null" class="naming-row d-flex align-items-center">
-            <template v-if="settings.filesPanelIndentGuides">
-              <span v-for="level in entry.depth" :key="level" class="guide"></span>
-            </template>
-            <span v-else :style="{ width: `${entry.depth * indentWidth}px` }" class="flex-shrink-0"></span>
-            <span class="arrow"></span>
-            <Icon :name="naming.kind === 'dir' ? 'folder2' : 'file-earmark'" class="kind" />
-            <input
-              :ref="setNameInput"
-              v-model="naming.value"
-              class="form-control form-control-sm"
-              spellcheck="false"
-              :aria-label="naming.kind === 'dir' ? t('filesPanel.newFolder') : t('filesPanel.newFile')"
-              @keydown.enter.prevent="submitNaming"
-              @keydown.esc.prevent="cancelNaming"
-              @blur="cancelNaming"
-            />
-          </li>
-          <li v-else-if="entry.type === 'row'">
+          <button
+            type="button"
+            class="section-toggle d-flex align-items-center text-start"
+            :aria-expanded="fileTreeExpanded"
+            @click="fileTreeExpanded = !fileTreeExpanded"
+          >
+            <Icon :name="fileTreeExpanded ? 'chevron-down' : 'chevron-right'" class="arrow" />
+            <span class="title">{{ t("filesPanel.title") }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn icon btn-sm icon-button"
+            :aria-label="t('filesPanel.newFile')"
+            :title="t('filesPanel.newFile')"
+            :disabled="files.root !== workspaceFolder || files.error !== ''"
+            @click="startNaming('file')"
+          >
+            <Icon name="file-earmark-plus" />
+          </button>
+          <button
+            type="button"
+            class="btn icon btn-sm icon-button"
+            :aria-label="t('filesPanel.newFolder')"
+            :title="t('filesPanel.newFolder')"
+            :disabled="files.root !== workspaceFolder || files.error !== ''"
+            @click="startNaming('dir')"
+          >
+            <Icon name="folder-plus" />
+          </button>
+          <button
+            type="button"
+            class="btn icon btn-sm icon-button"
+            :aria-label="t('filesPanel.refresh')"
+            :title="t('filesPanel.refresh')"
+            :disabled="files.loading"
+            @click="refresh()"
+          >
+            <Icon name="arrow-clockwise" />
+          </button>
+          <button
+            type="button"
+            class="btn icon btn-sm icon-button"
+            :aria-label="t('filesPanel.collapseAll')"
+            :title="t('filesPanel.collapseAll')"
+            @click="collapseAll()"
+          >
+            <Icon name="dash-square" />
+          </button>
+          <SourceControlMenu
+            button-class="btn btn-sm icon-button"
+            icon="three-dots-vertical"
+            :label="t('filesPanel.menu.label')"
+            :items="menuItems"
+            @choose="chooseMenuItem"
+          />
+        </header>
+      </template>
+      <template #contents="{ section }">
+        <ul v-if="section.group === 'tabs'" class="rows tab-explorer-rows" :style="{ '--row-height': `${rowHeight}px` }">
+          <li
+            v-for="tab in tabs"
+            :key="tab.tab_id"
+            class="row tab-explorer-row d-flex align-items-center gap-2"
+            :class="{ selected: tab.tab_id === state.selectedTabId }"
+          >
             <button
               type="button"
-              class="row list-action d-flex align-items-center text-start"
-              :class="{ selected: entry.row.path === selection?.path, ignored: entry.row.isGitIgnored }"
-              :title="entry.row.path"
-              :aria-expanded="entry.row.dir ? files.expanded.has(entry.row.path) : undefined"
-              @click="chooseRow(entry.row)"
-              @contextmenu="openFileMenu($event, entry.row)"
+              class="tab-explorer-tab list-action d-flex align-items-center gap-2 text-start"
+              :aria-current="tab.tab_id === state.selectedTabId ? 'true' : undefined"
+              :title="tabLabel(tab.tab_id)"
+              @click="selectTab(tab.tab_id)"
             >
-              <template v-if="settings.filesPanelIndentGuides">
-                <span v-for="level in entry.row.depth" :key="level" class="guide"></span>
-              </template>
-              <span v-else :style="{ width: `${entry.row.depth * indentWidth}px` }" class="flex-shrink-0"></span>
-              <span class="arrow">
-                <Icon v-if="arrowIcon(entry.row) !== null" :name="arrowIcon(entry.row) ?? ''" />
-              </span>
-              <Icon :name="rowIcon(entry.row)" class="kind" />
-              <span class="name me-auto">{{ entry.row.name }}</span>
-              <span v-if="entry.row.status !== null && entry.row.dir" class="letter modified">•</span>
-              <span v-else-if="entry.row.status !== null" class="letter" :class="letterClass(entry.row.status)">{{ entry.row.status === "?" ? "U" : entry.row.status }}</span>
+              <span class="dot" :class="tab.agent_status === 'idle' ? '' : tab.agent_status"></span>
+              <Icon :name="iconForTab(tab.tab_id)" class="kind" />
+              <span class="name">{{ tabLabel(tab.tab_id) }}</span>
+              <VoiceRecordingIcon :state="VoiceInput.recordingIconState('tab_id', tab.tab_id)" />
+            </button>
+            <button
+              type="button"
+              class="btn icon btn-sm icon-button"
+              :title="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
+              :aria-label="t('filesPanel.closeTab', { name: tabLabel(tab.tab_id) })"
+              :disabled="isClosingTabs"
+              @click="closeExplorerTabs(tab.tab_id)"
+            >
+              <Icon name="x-lg" />
             </button>
           </li>
+        </ul>
+        <template v-else>
+          <div v-if="files.error !== ''" class="error">{{ files.error }}</div>
+          <ul v-else-if="files.root === workspaceFolder" class="rows file-tree-rows" @click.self="clearSelection" :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }">
+            <template v-for="entry in entries" :key="entry.type === 'row' ? entry.row.path + (entry.row.dir ? '/' : '') : 'naming'">
+              <li v-if="entry.type === 'naming' && naming !== null" class="naming-row d-flex align-items-center">
+                <template v-if="settings.filesPanelIndentGuides">
+                  <span v-for="level in entry.depth" :key="level" class="guide"></span>
+                </template>
+                <span v-else :style="{ width: `${entry.depth * indentWidth}px` }" class="flex-shrink-0"></span>
+                <span class="arrow"></span>
+                <Icon :name="naming.kind === 'dir' ? 'folder2' : 'file-earmark'" class="kind" />
+                <input
+                  :ref="setNameInput"
+                  v-model="naming.value"
+                  class="form-control form-control-sm"
+                  spellcheck="false"
+                  :aria-label="naming.kind === 'dir' ? t('filesPanel.newFolder') : t('filesPanel.newFile')"
+                  @keydown.enter.prevent="submitNaming"
+                  @keydown.esc.prevent="cancelNaming"
+                  @blur="cancelNaming"
+                />
+              </li>
+              <li v-else-if="entry.type === 'row'">
+                <button
+                  type="button"
+                  class="row list-action d-flex align-items-center text-start"
+                  :class="{ selected: entry.row.path === selection?.path, ignored: entry.row.isGitIgnored }"
+                  :title="entry.row.path"
+                  :aria-expanded="entry.row.dir ? files.expanded.has(entry.row.path) : undefined"
+                  @click="chooseRow(entry.row)"
+                  @contextmenu="openFileMenu($event, entry.row)"
+                >
+                  <template v-if="settings.filesPanelIndentGuides">
+                    <span v-for="level in entry.row.depth" :key="level" class="guide"></span>
+                  </template>
+                  <span v-else :style="{ width: `${entry.row.depth * indentWidth}px` }" class="flex-shrink-0"></span>
+                  <span class="arrow">
+                    <Icon v-if="arrowIcon(entry.row) !== null" :name="arrowIcon(entry.row) ?? ''" />
+                  </span>
+                  <Icon :name="rowIcon(entry.row)" class="kind" />
+                  <span class="name me-auto">{{ entry.row.name }}</span>
+                  <span v-if="entry.row.status !== null && entry.row.dir" class="letter modified">•</span>
+                  <span v-else-if="entry.row.status !== null" class="letter" :class="letterClass(entry.row.status)">{{ entry.row.status === "?" ? "U" : entry.row.status }}</span>
+                </button>
+              </li>
+            </template>
+          </ul>
+          <div v-if="files.root === workspaceFolder && files.truncated" class="muted">{{ t("filesPanel.truncated") }}</div>
         </template>
-      </ul>
-      <div v-if="fileTreeExpanded && files.root === workspaceFolder && files.truncated" class="muted">{{ t("filesPanel.truncated") }}</div>
-    </template>
-    <div v-else-if="state.selectedWorkspaceId !== null" class="muted">{{ t("filesPanel.chooseWorkspaceFolder") }}</div>
+      </template>
+    </CollapsibleSectionLayout>
+    <div v-if="state.selectedWorkspaceId !== null && workspaceFolder === null" class="muted">{{ t("filesPanel.chooseWorkspaceFolder") }}</div>
     <Teleport to="body">
       <div
         v-if="fileMenu !== null"
@@ -821,11 +861,10 @@ function letterClass(letter: string): string {
 </template>
 
 <style scoped>
-.files-panel { flex: 1; min-height: 0; padding: 0 8px 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-/* The header stays at the top while the rows scroll under it. Its own padding replaces the top padding of the panel, so no row shows above it. */
-.panel-header { position: sticky; top: 0; z-index: 2; padding: 12px 0 8px; background: var(--side); }
-.tab-explorer-header { position: static; }
-.file-tree-header { border-top: 1px solid var(--line); }
+.files-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.workspace-explorer-heading { flex: 0 0 auto; min-height: 42px; padding: 12px 16px 8px; }
+.panel-header { height: 42px; padding: 0 8px; cursor: pointer; }
+.panel-header:hover { background: var(--hover-soft); }
 .section-toggle, .tab-explorer-tab { flex: 1; min-width: 0; align-self: stretch; color: inherit; border: 0; background: transparent; }
 .section-toggle { padding: 0 0 0 8px; gap: 6px; }
 .tab-explorer-tab { padding: 0; font-weight: 500; }
@@ -837,7 +876,7 @@ function letterClass(letter: string): string {
 .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .files-panel :deep(.icon-button) { height: 22px; padding: 0 5px; color: var(--muted); border: none; }
 .files-panel :deep(.icon-button:hover:not(:disabled)) { background: var(--hover); color: var(--text); }
-.rows { list-style: none; margin: 0; padding: 0; }
+.rows { list-style: none; margin: 0 8px; padding: 0; }
 .row { width: 100%; height: var(--row-height); padding: 0 8px; border: none; border-radius: 5px; color: var(--text); font-size: var(--font-size); white-space: nowrap; }
 .row.ignored { color: var(--muted); }
 .row.selected { background: var(--line-strong); box-shadow: inset 0 0 0 1px var(--done); }
@@ -856,6 +895,6 @@ function letterClass(letter: string): string {
 .letter.renamed { color: var(--done-text); }
 .naming-row { height: var(--row-height); padding: 0 8px; }
 .naming-row .form-control { flex: 1 1 auto; min-width: 0; }
-.error { font-size: var(--font-size); color: var(--fail); }
-.muted { font-size: var(--font-size); color: var(--muted); padding: 0 8px; }
+.error { font-size: var(--font-size); color: var(--fail); padding: 0 8px; }
+.muted { font-size: var(--font-size); color: var(--muted); padding: 0 16px; }
 </style>

@@ -163,20 +163,44 @@ describe("FilesPanel", () => {
     wrapper.unmount();
   });
 
-  it("expands and collapses Tab Explorer and File explorer independently", async () => {
-    const wrapper = await mountPanel();
-    const [tabExplorer, fileExplorer] = wrapper.findAll(".section-toggle");
-    const openFiles = wrapper.get<HTMLUListElement>(".tab-explorer-rows");
-    const fileTree = wrapper.get<HTMLUListElement>(".file-tree-rows");
-    await tabExplorer.trigger("click");
-    expect(openFiles.element.style.display).toBe("none");
-    expect(fileTree.element.style.display).toBe("");
-    await fileExplorer.trigger("click");
-    await tabExplorer.trigger("click");
-    expect(openFiles.element.style.display).toBe("");
-    expect(fileTree.element.style.display).toBe("none");
-    wrapper.unmount();
-  });
+	it('keeps the headers available and preserves the file tree when folding and reopening either section', async () => {
+		const wrapper = await mountPanel();
+		const [tabExplorer, fileExplorer] = wrapper.findAll('.section-toggle');
+		const separator = () => wrapper.find('.resize-separator');
+		expect(separator().attributes('aria-label')).toBe('Tab Explorer');
+		expect(wrapper.findAll('.results')).toHaveLength(2);
+		const heading = wrapper.get('.files-panel > header');
+		expect(heading.text()).toBe('Workspace Explorer');
+		expect(heading.find('button').exists()).toBe(false);
+		expect(wrapper.get('.tab-explorer-header').element.closest('.results')).toBeNull();
+		expect(wrapper.get('.file-tree-header').element.closest('.results')).toBeNull();
+		await wrapper.get('[title="src"]').trigger('click');
+
+		await tabExplorer.trigger('click');
+		expect(wrapper.find('.tab-explorer-rows').exists()).toBe(false);
+		expect(wrapper.find('.file-tree-rows').exists()).toBe(true);
+		expect(separator().exists()).toBe(false);
+
+		await fileExplorer.trigger('click');
+		expect(wrapper.findAll('.results')).toHaveLength(0);
+		expect(wrapper.get('.files-panel > header').element).toBe(heading.element);
+		expect(wrapper.findAll('.section-toggle')).toHaveLength(2);
+		expect(wrapper.get('.section-divider').attributes('tabindex')).toBeUndefined();
+
+		await tabExplorer.trigger('click');
+		expect(wrapper.find('.tab-explorer-rows').exists()).toBe(true);
+		expect(wrapper.find('.file-tree-rows').exists()).toBe(false);
+		expect(separator().exists()).toBe(false);
+
+		await fileExplorer.trigger('click');
+		expect(wrapper.get('[title="src"]').attributes('aria-expanded')).toBe('true');
+		expect(wrapper.get('[title="src"]').classes()).toContain('selected');
+		expect(wrapper.find('[title="src/main.ts"]').exists()).toBe(true);
+		expect(separator().exists()).toBe(true);
+		await wrapper.get('[data-group="files"] .results').trigger('click');
+		expect(wrapper.get('[title="src"]').classes()).not.toContain('selected');
+		wrapper.unmount();
+	});
 
 	it('browses submodules, opens nested files, and refreshes while keeping folders unfolded', async () => {
 		let paths = ['modules/example/src/main.ts'];
@@ -446,13 +470,19 @@ describe("FilesPanel", () => {
     expect(panel).toMatch(/\.row\.selected \{ background: var\(--line-strong\); box-shadow: inset 0 0 0 1px var\(--done\); \}\s*\.row:hover \{ background: var\(--bg-4\); \}/);
   });
 
-  it("keeps the header at the top while the rows scroll: the rule of the header sticks it, with its own background", () => {
-    const source = readFileSync(path.join(import.meta.dirname, "FilesPanel.vue"), "utf8");
-    const rule = source.match(/\.panel-header \{([^}]*)\}/)?.[1] ?? "";
-    expect(rule).toContain("position: sticky");
-    expect(rule).toContain("top: 0");
-    expect(rule).toContain("background:");
-  });
+	it('keeps Tab Explorer available without a folder and omits the resize separator', async () => {
+		vi.mocked(WorkspaceFolders.get).mockReturnValue(null);
+		state.selectedWorkspaceId = 'w1';
+		const wrapper = mount(FilesPanel);
+		expect(wrapper.get('.tab-explorer-header').text()).toContain('Tab Explorer');
+		expect(wrapper.find('.file-tree-header').exists()).toBe(false);
+		expect(wrapper.find('.resize-separator').exists()).toBe(false);
+		expect(wrapper.findAll('.results')).toHaveLength(1);
+		expect(wrapper.get('.muted').text()).not.toBe('');
+		await wrapper.get('.section-toggle').trigger('click');
+		expect(wrapper.get('.muted').text()).not.toBe('');
+		wrapper.unmount();
+	});
 
   it("gives a file and a folder of the same level the same space at the left, so their names line up", async () => {
     const wrapper = await mountPanel();
@@ -678,11 +708,12 @@ describe("FilesPanel", () => {
   });
 
 
-  it("tells the developer to select a workspace when none is selected", () => {
-    state.selectedWorkspaceId = null;
-    const wrapper = mount(FilesPanel);
-    expect(wrapper.text()).toBe("Select a workspace.");
-  });
+	it('keeps the title above the prompt when no workspace is selected', () => {
+		state.selectedWorkspaceId = null;
+		const wrapper = mount(FilesPanel);
+		expect(wrapper.get('.files-panel > header').text()).toBe('Workspace Explorer');
+		expect(wrapper.get('.files-panel > .muted').text()).toBe('Select a workspace.');
+	});
 
   it('asks for a workspace folder when the original folder needs recovery', () => {
     state.selectedWorkspaceId = 'w1';

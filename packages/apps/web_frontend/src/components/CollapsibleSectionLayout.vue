@@ -7,6 +7,10 @@ const props = defineProps<{
 	sectionLabel: (section: Section) => string;
 }>();
 
+const emit = defineEmits<{
+	emptyClick: [group: string | null];
+}>();
+
 const MINIMUM_CONTENT_HEIGHT = 24;
 const KEYBOARD_STEP = 16;
 const layout = ref<HTMLElement | null>(null);
@@ -149,13 +153,13 @@ onUnmounted(() => observer?.disconnect());
 </script>
 
 <template>
-	<div ref="layout" class="section-layout">
+	<div ref="layout" class="section-layout" @click.self="emit('emptyClick', null)">
 		<template v-for="(section, index) in sections" :key="section.group">
 			<section :data-group="section.group">
 				<div data-fixed><slot name="header" :section="section" /></div>
 				<template v-if="isCollapsed(section) === false">
 					<div data-fixed><slot name="controls" :section="section" /></div>
-					<div class="results" :style="{ height: `${MINIMUM_CONTENT_HEIGHT + (heights.get(section.group) ?? 0)}px` }">
+					<div class="results" @click.self="emit('emptyClick', section.group)" :style="{ height: `${MINIMUM_CONTENT_HEIGHT + (heights.get(section.group) ?? 0)}px` }">
 						<div :data-contents="section.group"><slot name="contents" :section="section" /></div>
 					</div>
 				</template>

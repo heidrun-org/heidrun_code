@@ -1,10 +1,10 @@
 # Workspace Explorer and Search in files controls
 
 - Created: 28 November 2026
-- Last updated: 30 November 2026
+- Last updated: 3 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
-- Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157)
+- Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157), [issue 1212](https://github.com/heidrun-org/heidrun_code/issues/1212)
 
 ## 0. Introduction
 
@@ -16,7 +16,11 @@ The [Workspace Explorer](../glossary/sidebars.md#11-workspace-explorer) is first
 
 ### 1.1. Header and options
 
-The **Tab Explorer** header sits above the **File explorer** header. A horizontal divider separates the sections. Each header has an arrow beside its title. Select either title or arrow to collapse or expand its section independently. The right side of the Tab Explorer header has a **Close All** icon button.
+The fixed **Workspace Explorer** title uses the same size and spacing as the **Code hosting** title. It sits above both folding headers and remains visible while their lists scroll or are collapsed.
+
+The **Tab Explorer** header sits above the **File explorer** header. Each header has an arrow beside its title. Select anywhere on a header outside its action buttons to collapse or expand its section independently. The arrow and title share a button for keyboard use. The right side of the Tab Explorer header has a **Close All** icon button.
+
+A full-width divider separates the two lists in every folding state. Both lists scroll independently, with their headers and controls visible. With both sections collapsed, both headers sit at the top. With one section expanded, that section fills the space between any collapsed headers above and below it. With both sections expanded, drag the horizontal separator or focus it and press Up or Down to redistribute the height. The separator uses the same full-width green highlight as Code hosting when hovered, dragged, or focused with the keyboard. Before manual resizing, a short list takes only the height its contents need where space allows. Reopening a section restores its previous share where space allows. Folding and resizing preserve the open tabs, unfolded folders, and file tree selection.
 
 Each row shows the activity dot, tab type icon, and tab name on the left, in that order. The voice input microphone appears on the right, just before the close button, when the corresponding tab has a voice input state shown in the tab bar. The activity dot matches the tab bar in appearance, colour, and animation. The microphone uses the tab bar's icon and colours. See [Decision 000015](../decisions/2026/11/decision-000015-tab-explorer-indicators.md).
 
