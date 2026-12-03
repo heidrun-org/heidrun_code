@@ -3,7 +3,6 @@ import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { invoke } from "@tauri-apps/api/core";
 import ChatImagesSection from "./ChatImagesSection.vue";
 import ChatImagesViewer from "./ChatImagesViewer.vue";
-import chatImagesSectionSource from "./ChatImagesSection.vue?raw";
 import { ChatImages } from "../stores/chat_images";
 import { ChatImagesFollower } from "../stores/chat_images_follower";
 import { state } from "../stores/session";
@@ -85,16 +84,9 @@ describe("ChatImagesSection", () => {
     state.snapshot = snapshotWith({});
     const wrapper = mount(ChatImagesSection);
     await flushPromises();
-    expect(wrapper.get("h3").text()).toBe("Images of the chat");
+		expect(wrapper.get('section').attributes('aria-label')).toBe('Chat Images');
     expect(wrapper.text()).toContain("The selected pane shows no chat of Claude Code or Codex.");
     expect(invoke).not.toHaveBeenCalled();
-  });
-
-  it("sits at the bottom of the column of the Clipboard sidebar section, below the notes", async () => {
-    state.snapshot = snapshotWith({});
-    const wrapper = mount(ChatImagesSection);
-    expect(wrapper.get("section").classes()).toContain("chat-images");
-    expect(chatImagesSectionSource).toMatch(/\.chat-images \{ margin-top: auto; \}/);
   });
 
   it("says that the chat has no image", async () => {

@@ -41,9 +41,9 @@ The **Sidebars** section uses the sidebar icon. Its headings are **Needs you**, 
 
 ## 3. Clipboard sidebar section
 
-The Clipboard header contains the **Clipboard** title and the **All workspaces** switch to its right on the same line. The icon count reflects the [visible notes](../behaviour/sidebars.md#3-clipboard-notes). See [Sidebar appearance](../styling/sidebars_status_and_settings.md#1-sidebars) for the title spacing.
+The fixed **Clipboard** title sits above two folding sections. The **More options** button at the right of the **Pinned Text** heading opens a menu with one setting, **All workspaces**. The setting shows a check mark when enabled. **Chat Images** sits below **Pinned Text**. Both headings stay visible when the lists scroll or are empty. Click a heading or activate it with the keyboard to fold its section. When both sections are unfolded, drag the divider or use the Up and Down arrow keys on it to redistribute the height. The icon count reflects the [visible notes](../behaviour/sidebars.md#3-clipboard-notes). See [Sidebar appearance](../styling/sidebars_status_and_settings.md#1-sidebars) for the title spacing.
 
-**Images of the chat** sits at the bottom, below the notes, even if there is space between them. The thumbnails follow Chat order, with the attachment number below each image. For Codex, the caption also gives the message number. When there is no associated Chat or the Chat has no images, the section shows a text message. See [Chat image selection and refresh](../behaviour/sidebars.md#4-chat-image-selection-and-refresh).
+The **Chat Images** thumbnails follow Chat order, with the attachment number below each image. For Codex, the caption also gives the message number. When there is no associated Chat or the Chat has no images, the section shows a text message. See [Chat image selection and refresh](../behaviour/sidebars.md#4-chat-image-selection-and-refresh).
 
 ### 3.1. Big view
 

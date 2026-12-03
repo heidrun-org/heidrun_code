@@ -2,6 +2,8 @@
   "copied": "Copié",
   "sentTo": "Note envoyée à {agent}",
   "title": "Presse-papiers",
+  "pinnedText": "Texte épinglé",
+  "moreOptions": "Plus d’options",
   "allWorkspaces": "Tous les workspaces",
   "emptyBefore": "Sélectionne du texte dans un terminal, puis « Épingler » ou ",
   "emptyAfter": ".",

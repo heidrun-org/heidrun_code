@@ -1,5 +1,5 @@
 {
-  "title": "Images of the chat",
+  "title": "Chat Images",
   "noChat": "The selected pane shows no chat of Claude Code or Codex.",
   "noImage": "The chat of the selected pane has no image.",
   "failed": "The images cannot be read: {error}",
