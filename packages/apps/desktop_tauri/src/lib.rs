@@ -6,6 +6,8 @@ mod application_profile;
 mod applicationUpdate;
 mod build_settings;
 mod antigravity;
+#[allow(non_snake_case)]
+mod chatTitles;
 mod chat_images;
 mod claude;
 mod clipboard;
@@ -361,6 +363,7 @@ pub fn run() {
         .manage(voice_commands::VoiceState::default())
         .manage(status_item::StatusItemState::default())
         .manage(file_watch::FileWatchState::default())
+        .manage(chatTitles::ChatTitleState::default())
         .setup(|app| {
             if application_profile::is_development() == false {
                 claude::migrate_legacy();
@@ -472,6 +475,7 @@ pub fn run() {
             voice_words::voice_words_update,
             voice_words::voice_words_delete,
             usage::codex_usage,
+            chatTitles::chatTitles,
             heidrun_code_dashboard::collector::heidrun_code_dashboard_subscribe,
             heidrun_code_dashboard::collector::heidrun_code_dashboard_unsubscribe,
             heidrun_code_dashboard::claude_observer_mod::heidrun_code_dashboard_claude_observer_mod_path,

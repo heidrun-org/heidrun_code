@@ -1,10 +1,10 @@
 # Tab creation, switching, and closing
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 5 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
-- Related issue: [issue 1152](https://github.com/heidrun-org/heidrun_code/issues/1152)
+- Related issue: [issue 1152](https://github.com/heidrun-org/heidrun_code/issues/1152), [issue 1226](https://github.com/heidrun-org/heidrun_code/issues/1226)
 
 ## 0. Introduction
 
@@ -35,3 +35,7 @@ After closing the selected Tab, use [Pane focus history](../glossary/pane_focus_
 ## 4. Tab status icon
 
 A Pane with a recognized coding agent supplies the icon in preference to a terminal. The status priority runs from blocked through working, done, and idle, with unknown last. For equal status, prefer the selected Pane, then the focused Pane, then the first Pane in Tab order. A Tab with no recognized coding agent uses the terminal icon.
+
+## 5. Names from coding chats
+
+A Tab with a default name and a single Codex or Claude Code Pane uses a short label from the saved title when Heidrun Code knows the chat identifier. The label updates when that title changes, including after the developer uses `/rename`. Heidrun Code shortens the title on the computer and shows the full title when the developer hovers over the Tab. A Tab uses its stored name when it has a custom name, has several coding agents, or has no specific saved chat title. See [issue 1226](https://github.com/heidrun-org/heidrun_code/issues/1226).
