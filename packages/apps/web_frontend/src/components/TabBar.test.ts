@@ -7,6 +7,19 @@ import { answerConfirm, confirmDialog } from "../stores/confirm";
 import { NewPane } from "../stores/new_pane";
 import { settings } from "../stores/settings";
 
+const { readChatTitles } = vi.hoisted(() => ({
+	readChatTitles: vi.fn(),
+}));
+
+vi.mock('@tauri-apps/api/core', async (importOriginal) => {
+	const original = await importOriginal<typeof import('@tauri-apps/api/core')>();
+	return {
+		...original,
+		invoke: (command: string, args?: Parameters<typeof original.invoke>[1]) =>
+			command === 'chatTitles' ? readChatTitles(args) : original.invoke(command, args),
+	};
+});
+
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock("@tauri-apps/api/path", () => ({ homeDir: vi.fn(async () => "/home") }));
 vi.mock("../stores/new_pane", () => ({ NewPane: { onNewPaneClick: vi.fn(), startNewTab: vi.fn(async () => {}) } }));
@@ -66,6 +79,81 @@ beforeEach(() => {
 });
 
 describe("TabBar entries", () => {
+	it('updates a default Tab name when the chat is renamed and keeps the full title on hover', async () => {
+		const { session, api, wrapper } = await mountTabBar();
+		const { chatTabTargets, refreshChatTabNames } = await import('../stores/chat_tab_names');
+		const snapshot = {
+			...SNAPSHOT,
+			tabs: SNAPSHOT.tabs.map((tab) => tab.tab_id === 't1' ? { ...tab, label: 'codex' } : tab),
+			panes: SNAPSHOT.panes.map((pane) => pane.pane_id === 'p1' ? {
+				...pane,
+				agent: 'codex',
+				agent_session: {
+					source: 'native',
+					kind: 'session',
+					agent: 'codex',
+					value: 'codex-chat',
+				},
+			} : pane),
+		};
+		session.state.snapshot = snapshot;
+		const button = wrapper.get('[data-tab-id="t1"] [role="tab"]');
+		readChatTitles.mockResolvedValue({
+			codex: {},
+			claude: {},
+		});
+		await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
+		expect(button.text()).toBe('codex');
+
+		const title = 'Investigate why mobile pairing fails after restarting the desktop app';
+		readChatTitles.mockResolvedValue({
+			codex: {
+				'codex-chat': title,
+			},
+			claude: {},
+		});
+		await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
+		await flushPromises();
+		expect(button.text()).toBe('mobile pairing fails');
+		expect(button.attributes('title')).toContain(title);
+		expect(api.renameTab).not.toHaveBeenCalled();
+
+		const claudePane = {
+			...snapshot.panes[0],
+			agent: 'claude',
+			agent_session: null,
+			tokens: {
+				hd_sid: 'claude-chat',
+			},
+		};
+		const claudeSnapshot = {
+			...snapshot,
+			panes: [claudePane, ...snapshot.panes.slice(1)],
+			tabs: snapshot.tabs.map((tab) => tab.tab_id === 't1' ? { ...tab, label: '1' } : tab),
+		};
+		session.state.snapshot = claudeSnapshot;
+		await flushPromises();
+		expect(button.text()).toBe('1');
+
+		readChatTitles.mockResolvedValue({
+			codex: {},
+			claude: {
+				'claude-chat': 'Restore settings',
+			},
+		});
+		await refreshChatTabNames(chatTabTargets(claudeSnapshot.tabs, session.allPanes.value));
+		await flushPromises();
+		expect(button.text()).toBe('Restore settings');
+
+		session.state.snapshot = {
+			...snapshot,
+			tabs: snapshot.tabs.map((tab) => tab.tab_id === 't1' ? { ...tab, label: 'My pairing notes' } : tab),
+		};
+		await flushPromises();
+		expect(button.text()).toBe('My pairing notes');
+		wrapper.unmount();
+	});
+
   it("marks each tab with its identifier, so that a pane dragged over a tab selects it", async () => {
     const { wrapper } = await mountTabBar();
     expect(wrapper.findAll("[data-tab-id]").map((entry) => entry.attributes("data-tab-id"))).toEqual(["t1", "t2", "t3"]);

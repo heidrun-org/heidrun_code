@@ -88,6 +88,11 @@ export class TauriMock {
 				return '/tmp/heidrun_code/heidrun_code_dashboard_claude_observations';
 			case 'codex_prepare_chat':
 				return null;
+			case 'chatTitles':
+				return {
+					codex: {},
+					claude: {},
+				};
 			case 'history_read':
 				return [];
 			case 'chats_synchronize':

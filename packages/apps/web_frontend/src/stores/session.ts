@@ -1,5 +1,6 @@
 import { WorkspaceFolders } from './workspace_folders';
 import { FinishedStatus } from '../lib/finished_status';
+import { chatTabTargets, refreshChatTabNames, savedChatTitle, shortChatTitle } from './chat_tab_names';
 import { computed, reactive, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { homeDir } from "@tauri-apps/api/path";
@@ -311,7 +312,22 @@ export const otherWorkspaceStatus = computed<"blocked" | "done" | null>(() => {
   return null;
 });
 
+const chatTabs = computed(() => chatTabTargets(state.snapshot?.tabs ?? [], allPanes.value));
+
+/**
+ * Returns the full saved chat title when it supplies the Tab name.
+ * @param id The Tab identifier.
+ * @returns The full title, or null when the Tab uses its stored name.
+ */
+export function tabChatTitle(id: string): string | null {
+	return savedChatTitle(chatTabs.value.get(id));
+}
+
 export function tabLabel(id: string): string {
+	const title = tabChatTitle(id);
+	if (title !== null) {
+		return shortChatTitle(title);
+	}
   const tab = state.snapshot?.tabs.find((x) => x.tab_id === id);
   return tab ? tab.label || t("sessionStore.tabNumber", { number: tab.number }) : "";
 }
@@ -1519,6 +1535,39 @@ type WorkspaceEvent = {
 };
 
 export async function start() {
+	let isTitleReadScheduled = false;
+	let isTitleReadPending = false;
+	let isTitleReadRunning = false;
+	// Coalesce bursts of file writes and repeat a read if a chat changes while it is in progress.
+	function scheduleTitleRead(): void {
+		isTitleReadPending = true;
+		if (isTitleReadScheduled || isTitleReadRunning) {
+			return;
+		}
+		isTitleReadScheduled = true;
+		window.setTimeout(async () => {
+			isTitleReadScheduled = false;
+			isTitleReadPending = false;
+			isTitleReadRunning = true;
+			try {
+				await refreshChatTabNames(chatTabs.value);
+			} catch {
+				// Retry on the next change or when the fallback timer runs.
+			} finally {
+				isTitleReadRunning = false;
+				if (isTitleReadPending) {
+					scheduleTitleRead();
+				}
+			}
+		}, 150);
+	}
+
+	await listen('chat-title-files-changed', scheduleTitleRead);
+	watch(() => JSON.stringify(Array.from(chatTabs.value)), scheduleTitleRead, {
+		immediate: true,
+	});
+	// A chat's saved file may not exist when the Pane first reports the chat identifier.
+	window.setInterval(scheduleTitleRead, 5_000);
 	await listen<WorkspaceEvent>('herdr://event', async (event) => {
 		const workspace = event.payload.data?.workspace;
 		const request = workspace?.tokens?.heidrun_focus_request;

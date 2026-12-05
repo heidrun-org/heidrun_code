@@ -4,7 +4,7 @@ import ConfirmButton from "./ConfirmButton.vue";
 import Icon from "./Icon.vue";
 import InlineRename from "./InlineRename.vue";
 import VoiceRecordingIcon from "./VoiceRecordingIcon.vue";
-import { allPanes, closeTab, finishRename, moveTab, selectTab, startRename, state, tabLabel, tabs } from "../stores/session";
+import { allPanes, closeTab, finishRename, moveTab, selectTab, startRename, state, tabChatTitle, tabLabel, tabs } from "../stores/session";
 import { remote } from "../stores/claude";
 import { settings } from "../stores/settings";
 import { useReorder } from "../lib/reorder";
@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
             class="navigation-action tab-main d-flex align-items-center gap-2"
             role="tab"
             :aria-selected="tab.tab_id === state.selectedTabId"
-            :title="t('tabBar.tabTitle', { name: tabLabel(tab.tab_id) })"
+            :title="t('tabBar.tabTitle', { name: tabChatTitle(tab.tab_id) ?? tabLabel(tab.tab_id) })"
             @click="selectTab(tab.tab_id)"
             @dblclick="startRename('tab', tab.tab_id)"
           >
