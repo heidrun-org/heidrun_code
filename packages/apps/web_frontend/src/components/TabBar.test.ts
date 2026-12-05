@@ -7,16 +7,24 @@ import { answerConfirm, confirmDialog } from "../stores/confirm";
 import { NewPane } from "../stores/new_pane";
 import { settings } from "../stores/settings";
 
-const { readChatTitles } = vi.hoisted(() => ({
+const { readChatTitles, writeChatSummary } = vi.hoisted(() => ({
 	readChatTitles: vi.fn(),
+	writeChatSummary: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/api/core', async (importOriginal) => {
 	const original = await importOriginal<typeof import('@tauri-apps/api/core')>();
 	return {
 		...original,
-		invoke: (command: string, args?: Parameters<typeof original.invoke>[1]) =>
-			command === 'chatTitles' ? readChatTitles(args) : original.invoke(command, args),
+		invoke: (command: string, args?: Parameters<typeof original.invoke>[1]) => {
+			if (command === 'chatTitles') {
+				return readChatTitles(args);
+			}
+			if (command === 'coding_agent_ask') {
+				return writeChatSummary(args);
+			}
+			return original.invoke(command, args);
+		},
 	};
 });
 
@@ -79,7 +87,7 @@ beforeEach(() => {
 });
 
 describe("TabBar entries", () => {
-	it('updates a default Tab name when the chat is renamed and keeps the full title on hover', async () => {
+	it('shows the generated summary of a renamed chat and keeps the full title on hover', async () => {
 		const { session, api, wrapper } = await mountTabBar();
 		const { chatTabTargets, refreshChatTabNames } = await import('../stores/chat_tab_names');
 		const snapshot = {
@@ -106,6 +114,9 @@ describe("TabBar entries", () => {
 		expect(button.text()).toBe('codex');
 
 		const title = 'Investigate why mobile pairing fails after restarting the desktop app';
+		writeChatSummary.mockResolvedValueOnce({
+			text: 'Reconnect after relaunch',
+		});
 		readChatTitles.mockResolvedValue({
 			codex: {
 				'codex-chat': title,
@@ -114,9 +125,45 @@ describe("TabBar entries", () => {
 		});
 		await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
 		await flushPromises();
-		expect(button.text()).toBe('mobile pairing fails');
+		expect(button.text()).toBe('Reconnect after relaunch');
+		expect(writeChatSummary).toHaveBeenCalledWith({
+			prompt: expect.stringContaining(JSON.stringify(title)),
+		});
+		await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
+		expect(writeChatSummary).toHaveBeenCalledTimes(1);
 		expect(button.attributes('title')).toContain(title);
 		expect(api.renameTab).not.toHaveBeenCalled();
+
+		const newTitle = 'Investigate the unexpected loss of local settings';
+		let resolveSummary!: (answer: { text: string }) => void;
+		const nextSummary = new Promise<{ text: string }>((resolve) => {
+			resolveSummary = resolve;
+		});
+		writeChatSummary.mockReturnValueOnce(nextSummary);
+		readChatTitles.mockResolvedValue({
+			codex: {
+				'codex-chat': newTitle,
+			},
+			claude: {},
+		});
+		await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
+		await flushPromises();
+		expect(button.text()).toBe('Reconnect after relaunch');
+		resolveSummary({
+			text: 'Lost local settings',
+		});
+		await flushPromises();
+		expect(button.text()).toBe('Lost local settings');
+
+		settings.automaticTabNames = false;
+		try {
+			await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
+			await flushPromises();
+			expect(button.text()).toBe('codex');
+			expect(writeChatSummary).toHaveBeenCalledTimes(2);
+		} finally {
+			settings.automaticTabNames = true;
+		}
 
 		const claudePane = {
 			...snapshot.panes[0],
@@ -135,6 +182,7 @@ describe("TabBar entries", () => {
 		await flushPromises();
 		expect(button.text()).toBe('1');
 
+		writeChatSummary.mockRejectedValueOnce(new Error('Model unavailable'));
 		readChatTitles.mockResolvedValue({
 			codex: {},
 			claude: {
@@ -143,7 +191,7 @@ describe("TabBar entries", () => {
 		});
 		await refreshChatTabNames(chatTabTargets(claudeSnapshot.tabs, session.allPanes.value));
 		await flushPromises();
-		expect(button.text()).toBe('Restore settings');
+		expect(button.text()).toBe('1');
 
 		session.state.snapshot = {
 			...snapshot,
@@ -578,6 +626,20 @@ describe("TabBar move", () => {
 });
 
 describe("TabBar height", () => {
+	it('applies the maximum width from Settings to the open Tab bar', async () => {
+		const { wrapper } = await mountTabBar();
+		const bar = wrapper.get<HTMLElement>('[role="tablist"]');
+		const previousWidth = settings.maximumTabWidth;
+		try {
+			settings.maximumTabWidth = 380;
+			await flushPromises();
+			expect(bar.element.style.getPropertyValue('--maximum-tab-width')).toBe('380px');
+		} finally {
+			settings.maximumTabWidth = previousWidth;
+			wrapper.unmount();
+		}
+	});
+
   it("gives a tab a fixed height, and a rename field that fits in it, so that the rename does not make the tab bar higher", () => {
     const sourceText = Fs.readFileSync(Path.resolve(import.meta.dirname, "TabBar.vue"), "utf8");
     const heightOfTab = /\.nav-tabs \.nav-link \{[^}]*height: (\d+)px/.exec(sourceText);
@@ -590,7 +652,7 @@ describe("TabBar height", () => {
   it("gives a tab 18px of horizontal padding and a width of 170px at least, so that the tabs are not tightly packed", () => {
     const sourceText = Fs.readFileSync(Path.resolve(import.meta.dirname, "TabBar.vue"), "utf8");
     expect(sourceText).toContain("--nav-link-padding-x: 18px;");
-    expect(sourceText).toContain(".nav-item { flex: 0 1 auto; min-width: 170px; max-width: 260px; }");
+    expect(sourceText).toContain(".nav-item { flex: 0 1 auto; min-width: 170px; max-width: var(--maximum-tab-width); }");
   });
 
   it("gives the rename field the class tab-rename", async () => {

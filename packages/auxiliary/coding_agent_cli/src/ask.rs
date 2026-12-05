@@ -40,7 +40,8 @@ struct Invocation {
 /// A light call is a short labelling job that runs in the background. `claude` runs with the small model `haiku`, a low
 /// effort, no tool, and no saved chat: one call cost 0.0026 dollar instead of 0.16 dollar with the default model (issue
 /// 269). `codex` runs with a low effort and no saved chat, with its default model, because a model name of `codex` can be
-/// missing from the plan of the developer. `agy` has no such options and runs as for a normal call.
+/// missing from the plan of the developer. Its background call disables analytics to avoid waiting for their export
+/// after the answer. `agy` has no such options and runs as for a normal call.
 fn invocation_of(agent: &str, prompt: &str, is_light: bool) -> Invocation {
     let words = |words: &[&str]| words.iter().map(|word| word.to_string()).collect::<Vec<String>>();
     match (agent, is_light) {
@@ -52,7 +53,16 @@ fn invocation_of(agent: &str, prompt: &str, is_light: bool) -> Invocation {
         ("agy", _) => Invocation { arguments: vec!["-p".to_string(), prompt.to_string()], standard_input: None },
         (_, false) => Invocation { arguments: words(&["exec", "--skip-git-repo-check", "-"]), standard_input: Some(prompt.as_bytes().to_vec()) },
         (_, true) => Invocation {
-            arguments: words(&["exec", "--skip-git-repo-check", "--ephemeral", "-c", "model_reasoning_effort=\"low\"", "-"]),
+            arguments: words(&[
+                "exec",
+                "--skip-git-repo-check",
+                "--ephemeral",
+                "-c",
+                "model_reasoning_effort=\"low\"",
+                "-c",
+                "analytics.enabled=false",
+                "-",
+            ]),
             standard_input: Some(prompt.as_bytes().to_vec()),
         },
     }
@@ -173,7 +183,10 @@ mod tests {
         let answer = ask_light(&fake.shell, None, "the prompt", Some(&fake.working_folder()), Some(20)).await.unwrap();
         assert_eq!(
             answer.text,
-            "arguments:exec --skip-git-repo-check --ephemeral -c model_reasoning_effort=\"low\" -\nstandard input:the prompt"
+            concat!(
+                "arguments:exec --skip-git-repo-check --ephemeral -c model_reasoning_effort=\"low\" ",
+                "-c analytics.enabled=false -\nstandard input:the prompt",
+            )
         );
     }
 

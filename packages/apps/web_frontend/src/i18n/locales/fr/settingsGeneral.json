@@ -1,4 +1,8 @@
 {
+  "tabsTitle": "Onglets",
+  "automaticTabNames": "Nommer automatiquement les onglets des agents de développement",
+  "maximumTabWidth": "Largeur maximale des onglets",
+  "tabWidthUnit": "px",
   "languageTitle": "Langue",
   "timeFormatTitle": "Format de l’heure",
   "timeFormatLabel": "Format de l’heure",

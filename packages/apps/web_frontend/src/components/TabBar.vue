@@ -132,7 +132,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="tab-bar d-flex gap-2">
-    <ul class="nav nav-tabs" role="tablist" :aria-label="t('tabBar.label')">
+    <ul
+      class="nav nav-tabs"
+      role="tablist"
+      :aria-label="t('tabBar.label')"
+      :style="{ '--maximum-tab-width': settings.maximumTabWidth + 'px' }"
+    >
       <li v-for="(tab, tabIndex) in tabs" :key="tab.tab_id" class="nav-item position-relative" role="presentation" :data-reorder-id="tab.tab_id" :data-tab-id="tab.tab_id">
         <div v-if="state.renaming === `tab:${tab.tab_id}`" class="nav-link active d-flex align-items-center gap-2">
           <span class="dot" :class="tab.agent_status === 'idle' ? '' : tab.agent_status"></span>
@@ -246,7 +251,7 @@ onBeforeUnmount(() => {
   --nav-link-hover-color: var(--text-2);
   flex-wrap: nowrap; align-items: flex-start; min-width: 0; margin: 0; gap: 2px; border-bottom: 0; overflow-x: auto; scrollbar-width: none;
 }
-.nav-item { flex: 0 1 auto; min-width: 170px; max-width: 260px; }
+.nav-item { flex: 0 1 auto; min-width: 170px; max-width: var(--maximum-tab-width); }
 /* The height of a tab is fixed, so that the rename field cannot make the tab bar higher. The selected tab is 1 pixel higher than
    the other tabs: the 1 pixel that goes over the panes. It has no border at the bottom, so that its left and right borders go down
    to the border of the panes. */

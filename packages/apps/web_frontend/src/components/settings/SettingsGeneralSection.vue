@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import SettingsOptionHelp from "./SettingsOptionHelp.vue";
 import SettingsSwitchRow from "./SettingsSwitchRow.vue";
-import { settings } from "../../stores/settings";
+import { normalizeMaximumTabWidth, settings, TAB_MIN_WIDTH } from '../../stores/settings';
 import { timeOptions } from "../../lib/format";
 import { LANGUAGES, locale, t } from "../../i18n/index";
 
@@ -37,6 +37,45 @@ const GOAT_SOUND_HELP_BLOCKS = [
   { titleKey: "settingsHelp.whatTitle", textKey: "settingsHelp.goatSound.what" },
   { titleKey: "settingsHelp.onTitle", textKey: "settingsHelp.goatSound.on" },
   { titleKey: "settingsHelp.offTitle", textKey: "settingsHelp.goatSound.off" },
+] as const;
+
+/** The information card for Maximum Tab width. */
+const TAB_WIDTH_HELP_BLOCKS = [
+	{
+		titleKey: 'settingsHelp.whatTitle',
+		textKey: 'settingsHelp.maximumTabWidth.what',
+	},
+	{
+		titleKey: 'settingsHelp.howTitle',
+		textKey: 'settingsHelp.maximumTabWidth.how',
+	},
+] as const;
+
+/**
+ * Saves the chosen maximum width and displays the value that was saved.
+ * @param event The change from the width field.
+ * @returns Nothing.
+ */
+function saveMaximumTabWidth(event: Event): void {
+	const field = event.currentTarget as HTMLInputElement;
+	settings.maximumTabWidth = normalizeMaximumTabWidth(field.valueAsNumber);
+	field.value = String(settings.maximumTabWidth);
+}
+
+/** The information card for the automatic Tab names switch. */
+const TAB_NAMES_HELP_BLOCKS = [
+	{
+		titleKey: 'settingsHelp.whatTitle',
+		textKey: 'settingsHelp.automaticTabNames.what',
+	},
+	{
+		titleKey: 'settingsHelp.onTitle',
+		textKey: 'settingsHelp.automaticTabNames.on',
+	},
+	{
+		titleKey: 'settingsHelp.offTitle',
+		textKey: 'settingsHelp.automaticTabNames.off',
+	},
 ] as const;
 
 const dayNames = computed(() =>
@@ -118,6 +157,36 @@ const timeExample = computed(() => {
       <SettingsSwitchRow v-model="settings.goatSound" :label="t('settingsGeneral.goatSound')" data-option="goatSound">
         <SettingsOptionHelp title-key="settingsGeneral.goatSound" :blocks="GOAT_SOUND_HELP_BLOCKS" />
       </SettingsSwitchRow>
+    </div>
+    <div class="d-flex flex-column gap-2">
+      <h4 class="form-label m-0">{{ t('settingsGeneral.tabsTitle') }}</h4>
+      <SettingsSwitchRow
+        v-model="settings.automaticTabNames"
+        :label="t('settingsGeneral.automaticTabNames')"
+        data-option="automaticTabNames"
+      >
+        <SettingsOptionHelp title-key="settingsGeneral.automaticTabNames" :blocks="TAB_NAMES_HELP_BLOCKS" />
+      </SettingsSwitchRow>
+      <div class="d-flex flex-column gap-2" data-option="maximumTabWidth">
+        <div class="d-flex align-items-center gap-2">
+          <label class="form-label m-0" for="maximum-tab-width">{{ t('settingsGeneral.maximumTabWidth') }}</label>
+          <SettingsOptionHelp title-key="settingsGeneral.maximumTabWidth" :blocks="TAB_WIDTH_HELP_BLOCKS" />
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <input
+            id="maximum-tab-width"
+            aria-describedby="maximum-tab-width-unit"
+            class="form-control"
+            type="number"
+            :min="TAB_MIN_WIDTH"
+            step="1"
+            required
+            :value="settings.maximumTabWidth"
+            @change="saveMaximumTabWidth"
+          />
+          <span id="maximum-tab-width-unit" class="text-body-secondary">{{ t('settingsGeneral.tabWidthUnit') }}</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>

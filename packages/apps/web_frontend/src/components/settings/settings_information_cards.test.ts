@@ -68,7 +68,7 @@ class SettingsInformationCardsTestHelper {
 		{
 			name: 'General',
 			component: SettingsGeneralSection,
-			optionList: ['language', 'timeFormat', 'workingDays', 'goatSound'],
+			optionList: ['language', 'timeFormat', 'workingDays', 'goatSound', 'automaticTabNames', 'maximumTabWidth'],
 		},
 		{
 			name: 'Color themes',
