@@ -1,6 +1,6 @@
 import { WorkspaceFolders } from './workspace_folders';
 import { FinishedStatus } from '../lib/finished_status';
-import { chatTabTargets, refreshChatTabNames, savedChatTitle, shortChatTitle } from './chat_tab_names';
+import { chatTabLabel, chatTabTargets, refreshChatTabNames, savedChatTitle } from './chat_tab_names';
 import { computed, reactive, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { homeDir } from "@tauri-apps/api/path";
@@ -324,9 +324,9 @@ export function tabChatTitle(id: string): string | null {
 }
 
 export function tabLabel(id: string): string {
-	const title = tabChatTitle(id);
-	if (title !== null) {
-		return shortChatTitle(title);
+	const label = chatTabLabel(chatTabs.value.get(id));
+	if (label !== null) {
+		return label;
 	}
   const tab = state.snapshot?.tabs.find((x) => x.tab_id === id);
   return tab ? tab.label || t("sessionStore.tabNumber", { number: tab.number }) : "";

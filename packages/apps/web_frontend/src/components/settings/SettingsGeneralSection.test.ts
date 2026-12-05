@@ -89,7 +89,7 @@ describe('goat sound', () => {
 	it('puts the switch after the working days', () => {
 		const wrapper = mount(SettingsGeneralSection);
 		const headings = wrapper.findAll('h4').map((heading) => heading.text());
-		expect(headings).toEqual(['Language', 'Time format', 'Working days', 'Sound']);
+		expect(headings).toEqual(['Language', 'Time format', 'Working days', 'Sound', 'Tabs']);
 	});
 
 	it('saves the setting when the switch changes, in both directions', async () => {
@@ -114,4 +114,24 @@ describe('goat sound', () => {
 		expect(wrapper.get(`label[for="${switchInput.attributes('id')}"]`).text()).toBe('Activer le son de la chèvre');
 		expect(wrapper.findAll('h4').map((heading) => heading.text())).toContain('Son');
 	});
+});
+
+it('defaults to automatic names and saves the maximum Tab width under Tabs', async () => {
+	const { settings } = await import('../../stores/settings');
+	const { default: SettingsGeneralSection } = await import('./SettingsGeneralSection.vue');
+	const wrapper = mount(SettingsGeneralSection);
+	const automatic = wrapper.get<HTMLInputElement>('[data-option="automaticTabNames"] input');
+	const width = wrapper.get<HTMLInputElement>('#maximum-tab-width');
+	expect(automatic.element.checked).toBe(true);
+	expect(width.element.value).toBe('320');
+	await automatic.setValue(false);
+	await width.setValue('380');
+	expect(settings.automaticTabNames).toBe(false);
+	expect(settings.maximumTabWidth).toBe(380);
+	wrapper.unmount();
+
+	vi.resetModules();
+	const restarted = await import('../../stores/settings');
+	expect(restarted.settings.automaticTabNames).toBe(false);
+	expect(restarted.settings.maximumTabWidth).toBe(380);
 });

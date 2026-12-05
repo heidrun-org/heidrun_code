@@ -42,6 +42,23 @@ export const FONT_MIN = 9;
 export const FONT_MAX = 24;
 export const FONT_DEFAULT = 16;
 
+/** The smallest width that can hold the controls of a Tab. */
+export const TAB_MIN_WIDTH = 170;
+
+/** The initial maximum width of a Tab, in layout pixels. */
+export const TAB_DEFAULT_MAX_WIDTH = 320;
+
+/**
+ * Normalizes a width entered in Settings or loaded from saved preferences.
+ * @param value The proposed maximum Tab width.
+ * @returns The usable width in whole layout pixels.
+ */
+export function normalizeMaximumTabWidth(value: unknown): number {
+	return typeof value === 'number' && Number.isFinite(value)
+		? Math.max(TAB_MIN_WIDTH, Math.round(value))
+		: TAB_DEFAULT_MAX_WIDTH;
+}
+
 // The one place of the text size: every font size of the window reads this CSS variable.
 document.documentElement.style.setProperty("--font-size", `${FONT_DEFAULT}px`);
 
@@ -109,6 +126,8 @@ export type StatisticsPersonWorkWorkspaces = {
 const defaults = {
   fontId: "geist",
   fontSize: FONT_DEFAULT,
+  maximumTabWidth: TAB_DEFAULT_MAX_WIDTH,
+  automaticTabNames: true,
   /** The left sidebar is collapsed to the sidebar icon bar: a narrow vertical bar with one icon for each sidebar section. */
   leftCollapsed: false,
   /** The right sidebar is collapsed to the sidebar icon bar: a narrow vertical bar with one icon for each sidebar section. */
@@ -626,6 +645,10 @@ function load(): typeof defaults {
 		saved.voiceRecordingWarningMinutes = Math.max(1, Math.min(
 			saved.voiceRecordingMaxMinutes - 1, Math.round(saved.voiceRecordingWarningMinutes),
 		));
+    saved.maximumTabWidth = normalizeMaximumTabWidth(saved.maximumTabWidth);
+    if (typeof saved.automaticTabNames !== 'boolean') {
+      saved.automaticTabNames = defaults.automaticTabNames;
+    }
     return saved;
   } catch {
     return { ...defaults };
