@@ -19,7 +19,6 @@ members = [
 # The experiments keep their own Cargo.lock and their own large dependencies
 exclude = [
     "packages/experiments",
-    "submodules/coding_agent_plugin",
     "tmp",
 ]
 
