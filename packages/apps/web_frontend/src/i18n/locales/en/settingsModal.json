@@ -15,5 +15,15 @@
   "mobileAccess": "Mobile access",
   "voiceInput": "Voice input",
   "designReview": "Color themes",
-  "textDetection": "Text detection"
+  "textDetection": "Text detection",
+  "restoreSection": "Restore {section} defaults",
+  "restoreGeneral": "Restore general defaults",
+  "restoreAll": "Restore all settings defaults",
+  "restoreSectionTitle": "Restore the default preferences for this section.",
+  "restoreAllTitle": "Restore the default preferences across all Settings sections.",
+  "restoreSectionHelp": "After you confirm, only the preferences in this section return to their defaults. Your content and pairing keys are kept.",
+  "restoreAllHelp": "After you confirm, preferences across Settings return to their defaults. Mobile access and Dashboard network sharing turn off. Your content and pairing keys are kept.",
+  "restoreConfirm": "Restore defaults",
+  "confirmRestoreSection": "Restore defaults for {section}? Your content and pairing keys will be kept.",
+  "confirmRestoreAll": "Restore all settings defaults? This restores application preferences in Settings, including color themes, coding agents, notifications, and voice input. Mobile access and Dashboard network sharing will turn off. Your content and pairing keys will be kept."
 }

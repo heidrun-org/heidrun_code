@@ -621,7 +621,7 @@ function load(): typeof defaults {
       stored.terminalTextDetection = false;
     }
     delete stored.disabledDetectionFamilies;
-    const saved = dropCorruptedValues({ ...defaults, ...stored }) as typeof defaults;
+    const saved = dropCorruptedValues({ ...structuredClone(defaults), ...stored }) as typeof defaults;
     const commandAgentId = saved.newTabCommand === 'terminal' ? null : NEW_TAB_COMMAND_AGENT_IDS[saved.newTabCommand];
     if (commandAgentId !== null && saved.ownedAgents.includes(commandAgentId) === false) {
       saved.newTabCommand = 'terminal';
@@ -651,7 +651,7 @@ function load(): typeof defaults {
     }
     return saved;
   } catch {
-    return { ...defaults };
+    return structuredClone(defaults);
   }
 }
 
@@ -746,6 +746,55 @@ export type SettingsSection =
   | "dynamicTopics"
   | "mobileAccess"
   | "voiceInput";
+
+/** Preferences edited in the Settings window, excluding user content and remembered application state. */
+const SECTION_PREFERENCES: Partial<Record<SettingsSection, readonly (keyof typeof defaults)[]>> = {
+	general: ['language', 'timeFormat', 'workingDays', 'goatSound', 'automaticTabNames', 'maximumTabWidth'],
+	terminal: ['fontId', 'fontSize', 'mouseMode'],
+	textDetection: ['terminalTextDetection', 'terminalWebAddresses', 'terminalInputImagePreviews'],
+	agents: [
+		'ownedAgents', 'ownedAgentsConfigured', 'quotaMonitoring', 'newTabCommand',
+		'isCompositionBarShownOnAgentStart', 'heidrunCodeDashboardClaudeObserver', 'keepAgentsRunningAfterQuit',
+	],
+	confirmations: [
+		'confirmWorkspaceClose', 'confirmTabClose', 'confirmPaneClose', 'confirmSavedSearchDelete', 'filesOutsideWorkspace',
+	],
+	notifications: [
+		'notifBlockedMin', 'notifContext', 'notifQuota', 'notifEvening',
+		'quietFrom', 'quietTo', 'notificationChannels', 'showStatusItem',
+	],
+	sidebars: [
+		'showWorkspacesInNeedsYou', 'finishedTtl', 'chatsRefreshSeconds',
+		'gitFetchMinutes', 'mergePermanentBranches', 'codeHostingListLimit',
+	],
+	dynamicTopics: ['dynamicTopics', 'dynamicTopicExtraction', 'clusteredDynamicTopics'],
+	mobileAccess: ['mobileTerminalTyping'],
+	voiceInput: [
+		'voiceInput', 'voiceInputLanguage', 'voiceInputModel', 'voiceRecordingMaxMinutes', 'voiceRecordingWarningMinutes',
+	],
+};
+
+/** Restores the Settings window preferences stored in this file. */
+export class Settings {
+	/**
+	 * Restores defaults and detects installed coding agents when applicable.
+	 * @param sections The Settings sections to restore.
+	 * @returns A promise that resolves when the preferences have been restored.
+	 */
+	static async restoreDefaults(sections: readonly SettingsSection[]): Promise<void> {
+		for (const section of sections) {
+			for (const key of SECTION_PREFERENCES[section] ?? []) {
+				Object.assign(settings, {
+					[key]: structuredClone(defaults[key]),
+				});
+			}
+		}
+
+		if (sections.includes('agents')) {
+			await switchOnInstalledCodingAgents();
+		}
+	}
+}
 
 /** State of the Settings window: not saved, the window starts closed on the first section. */
 export const settingsModal = reactive({
