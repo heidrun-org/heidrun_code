@@ -80,7 +80,8 @@ export class HeidrunCodeDashboardModelBuilder {
 		};
 		const workspaces = [...input.workspaces]
 			.sort((left, right) => left.number - right.number)
-			.map((workspace) => HeidrunCodeDashboardModelBuilder._workspace(workspace, context));
+			.map((workspace) => HeidrunCodeDashboardModelBuilder._workspace(workspace, context))
+			.filter((workspace) => workspace.tabs.some((tab) => tab.codingAgents.length > 0));
 		const codingAgents = workspaces.flatMap((workspace) => workspace.tabs.flatMap((tab) => tab.codingAgents));
 		const items = HeidrunCodeDashboardStatus.flatten(codingAgents);
 		const subagents = items.filter((item) => item.kind === 'subagent');
