@@ -45,9 +45,13 @@ const props = defineProps<{
 type FileLocation = { root: string; path: string };
 /** The fingerprint of a file on the disk now, or null when the file is gone. */
 type FileStamp = { hash: string | null };
+type FileImage = { url: string; camera: string | null; capturedAt: string | null };
+type PreviewOpening = { key: string; address: string };
 
 const absolutePath = computed(() => FileViewLabel.parse(props.pane.label));
 const isMarkdownFile = computed(() => isMarkdown(absolutePath.value));
+const fileName = computed(() => absolutePath.value?.split('/').pop() ?? '');
+const isVideoFile = computed(() => /\.(mp4|m4v|mov|webm|ogv)$/i.test(fileName.value));
 const isHtmlFile = computed(() => HtmlPreview.isHtml(absolutePath.value));
 /** A Markdown file and an HTML file have the buttons "Preview" and "Raw" (issue #925). */
 const hasPreview = computed(() => isMarkdownFile.value || isHtmlFile.value);
@@ -57,11 +61,32 @@ const text = ref("");
 const rendered = ref("");
 /** The front matter block of a Markdown file in Preview mode, shown in a card above the rendered text, or null. */
 const frontMatter = ref<string | null>(null);
-const image = ref("");
+const image = ref<FileImage | null>(null);
+const imageDimensions = ref('');
+const videoAddress = ref('');
+const videoRevision = ref(0);
+const mediaFailed = ref(false);
+const imageDetails = computed(() => [
+  fileName.value,
+  imageDimensions.value,
+  image.value?.camera,
+  image.value?.capturedAt,
+].filter(Boolean).join(' · '));
+
+function readImageDimensions(event: Event) {
+  // A vector image has no fixed pixel resolution. WebKit can report its displayed size as naturalWidth.
+  if (image.value?.url.startsWith('data:image/svg+xml;')) {
+    return;
+  }
+  const element = event.currentTarget as HTMLImageElement;
+  imageDimensions.value = element.naturalWidth > 0 && element.naturalHeight > 0
+    ? `${element.naturalWidth} × ${element.naturalHeight}`
+    : '';
+}
 /** The address of the HTML file in Preview, `http://127.0.0.1:<port>/<secret key>/<path>`, or an empty text. */
 const htmlAddress = ref("");
-/** The secret key of the open HTML preview, which the desktop application forgets when the preview closes, or null. */
-let htmlPreviewKey: string | null = null;
+/** The secret key of the open HTML or video preview, which the desktop application forgets when the preview closes, or null. */
+let previewKey: string | null = null;
 const htmlFrame = ref<HTMLIFrameElement | null>(null);
 const error = ref("");
 const isLoading = ref(false);
@@ -80,7 +105,7 @@ const markdownMode = computed({
 const markdownModeName = `file-view-markdown-mode-${useId()}`;
 /** The Markdown preview uses the whole width of the pane, or a column of about 80 characters (issue 897). */
 const markdownWidthClass = computed(() => (settings.markdownWrapAt80Columns ? "wrap-at-80-columns" : "full"));
-const isCodeShown = computed(() => isLoading.value === false && error.value === "" && image.value === "" && isPreview.value === false);
+const isCodeShown = computed(() => isLoading.value === false && error.value === "" && image.value === null && videoAddress.value === '' && isPreview.value === false);
 /** The reason why the file cannot be edited, for example a binary file, or an empty text when it can be edited. */
 const readOnlyReason = ref("");
 /** The edit of the pane, when the file of the pane can be edited and is shown as code. */
@@ -107,9 +132,13 @@ async function load() {
   text.value = "";
   rendered.value = "";
   frontMatter.value = null;
-  image.value = "";
+  image.value = null;
+  imageDimensions.value = '';
+  videoAddress.value = '';
+  videoRevision.value = 0;
+  mediaFailed.value = false;
   htmlAddress.value = "";
-  closeHtmlPreview();
+  closePreview();
   error.value = "";
   isDeleted.value = false;
   isChangedOnDisk.value = false;
@@ -129,21 +158,27 @@ async function load() {
     }
     location.value = resolved;
     if (isImage(resolved.path)) {
-      const url = await invoke<string>("file_image", { root: resolved.root, path: resolved.path });
+      const fileImage = await invoke<FileImage>('file_image', resolved);
       if (mine === sequence) {
-        image.value = url;
+        image.value = fileImage;
       }
       return;
     }
-    if (isPreview.value && isHtmlFile.value) {
-      // The frame reads the file on the disk, so unsaved changes do not show in the web page.
-      const opening = await invoke<{ key: string; address: string }>("html_preview_open", { root: resolved.root });
+    if (isVideoFile.value || (isPreview.value && isHtmlFile.value)) {
+      const opening = isVideoFile.value
+        ? await invoke<PreviewOpening>('videoPreviewOpen', resolved)
+        : await invoke<PreviewOpening>('html_preview_open', { root: resolved.root });
       if (mine !== sequence) {
         void invoke("html_preview_close", { key: opening.key }).catch(() => {});
         return;
       }
-      htmlPreviewKey = opening.key;
-      htmlAddress.value = HtmlPreview.fileAddress(opening.address, resolved.path);
+      previewKey = opening.key;
+      const address = HtmlPreview.fileAddress(opening.address, resolved.path);
+      if (isVideoFile.value) {
+        videoAddress.value = address;
+      } else {
+        htmlAddress.value = address;
+      }
       return;
     }
     if (isPreview.value) {
@@ -258,6 +293,13 @@ async function onFileChanged() {
   if (resolved === null || isLoading.value) {
     return;
   }
+  if (videoAddress.value !== '') {
+    // Reload through the media player without reading or hashing the whole file.
+    mediaFailed.value = false;
+    videoRevision.value++;
+    showChangedOnDisk(true);
+    return;
+  }
   let isChanged = false;
   if (edit.value !== null) {
     isChanged = (await FileViewEdits.check(props.pane.pane_id)) === "reloaded";
@@ -266,7 +308,7 @@ async function onFileChanged() {
       return;
     }
   } else {
-    const stamp = await invoke<FileStamp>("file_stat", { root: resolved.root, path: resolved.path }).catch(() => null);
+    const stamp = await invoke<FileStamp>('file_stat', resolved).catch(() => null);
     if (stamp === null) {
       return;
     }
@@ -288,12 +330,14 @@ async function refresh(): Promise<boolean> {
   }
   const scrollTop = body.value?.scrollTop ?? 0;
   try {
-    if (image.value !== "") {
-      const url = await invoke<string>("file_image", { root: resolved.root, path: resolved.path });
-      if (mine !== sequence || url === image.value) {
+    if (image.value !== null) {
+      const fileImage = await invoke<FileImage>('file_image', resolved);
+      if (mine !== sequence || fileImage.url === image.value?.url) {
         return false;
       }
-      image.value = url;
+      imageDimensions.value = '';
+      mediaFailed.value = false;
+      image.value = fileImage;
     } else if (isPreview.value) {
       const kept = edit.value;
       const content = kept !== null ? kept.current : await invoke<string>("git_file", { root: resolved.root, path: resolved.path, rev: null });
@@ -347,18 +391,18 @@ function onFrameMessage(event: MessageEvent) {
 onMounted(() => window.addEventListener("message", onFrameMessage));
 onBeforeUnmount(() => window.removeEventListener("message", onFrameMessage));
 
-// The desktop application stops its web server when the last HTML preview closes.
-function closeHtmlPreview() {
-  if (htmlPreviewKey === null) {
+// The desktop application stops its web server when the last preview closes.
+function closePreview() {
+  if (previewKey === null) {
     return;
   }
-  void invoke("html_preview_close", { key: htmlPreviewKey }).catch(() => {});
-  htmlPreviewKey = null;
+  void invoke("html_preview_close", { key: previewKey }).catch(() => {});
+  previewKey = null;
 }
 // A preview that is still opening when the pane closes is dropped too.
 onBeforeUnmount(() => {
   sequence++;
-  closeHtmlPreview();
+  closePreview();
 });
 
 function onEditorChange(newText: string) {
@@ -560,7 +604,25 @@ function scrollToAnchor(anchor: string) {
     <div ref="body" class="code" :class="[codeThemeClass, { editing: isCodeShown, preview: isPreview }]" @scroll.capture="selection = null">
       <div v-if="error !== ''" class="empty err">{{ error }}</div>
       <div v-else-if="isLoading" class="empty">{{ t("fileView.loading") }}</div>
-      <div v-else-if="image !== ''" class="img"><img :src="image" :alt="absolutePath ?? ''" /></div>
+      <div v-else-if="image !== null" class="media-view">
+        <div class="media-details" :title="imageDetails">{{ imageDetails }}</div>
+        <div v-if="mediaFailed" class="empty err" role="alert">{{ t('fileView.imageLoadFailed') }}</div>
+        <div v-else class="img">
+          <img :key="image.url" :src="image.url" :alt="fileName" @load="readImageDimensions" @error="mediaFailed = true" />
+        </div>
+      </div>
+      <div v-else-if="videoAddress !== ''" class="media-view">
+        <div v-if="mediaFailed" class="empty err" role="alert">{{ t('fileView.videoLoadFailed') }}</div>
+        <video
+          v-else
+          :src="`${videoAddress}?revision=${videoRevision}`"
+          :aria-label="fileName"
+          controls
+          playsinline
+          preload="metadata"
+          @error="mediaFailed = true"
+        ></video>
+      </div>
       <iframe
         v-else-if="htmlAddress !== ''"
         ref="htmlFrame"
@@ -613,8 +675,11 @@ function scrollToAnchor(anchor: string) {
 .code.editing { overflow: hidden; }
 /* The Markdown preview is text, not code: it has the background of a pane, not the background of the code theme (issue #928). */
 .code.preview { background: var(--bg); }
-.img { padding: 24px; display: flex; justify-content: center; background: repeating-conic-gradient(var(--image-checker-light) 0% 25%, var(--image-checker-dark) 0% 50%) 50% / 20px 20px; min-height: 100%; }
-.img img { max-width: 100%; height: auto; image-rendering: auto; }
+.media-view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.media-details { padding: 4px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-2); font-family: var(--sans); }
+.img { flex: 1; min-height: 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: repeating-conic-gradient(var(--image-checker-light) 0% 25%, var(--image-checker-dark) 0% 50%) 50% / 20px 20px; }
+.img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.media-view video { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .md-doc { padding: 24px 36px 60px; }
 /* The web page fills the body of the pane, on a white page as in a browser. */
 .html-preview { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--web-page-bg); }

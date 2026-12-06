@@ -558,6 +558,7 @@ pub fn run() {
             files::folder_children,
             files::files_resolve,
             html_preview::html_preview_open,
+            html_preview::videoPreviewOpen,
             html_preview::html_preview_close,
             files::file_image,
             files::file_open_external,

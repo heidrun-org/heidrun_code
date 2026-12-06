@@ -17,6 +17,8 @@
   "finderTitle": "Voir dans le Finder",
   "vscodeTitle": "Ouvrir dans VS Code",
   "loading": "Chargement…",
+  "imageLoadFailed": "Cette image ne peut pas être affichée.",
+  "videoLoadFailed": "Cette vidéo ne peut pas être lue.",
   "markdownLabel": "Affichage Markdown",
   "preview": "Aperçu",
   "wrap": "Retour à la ligne",
