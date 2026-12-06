@@ -290,3 +290,88 @@ describe('SettingsModal: Color themes', () => {
     wrapper.unmount();
   });
 });
+
+describe('SettingsModal restore defaults', () => {
+	it('asks before restoring one section, preserves other sections and saves the restored preferences', async () => {
+		const { settings, settingsModal } = await import('../stores/settings');
+		const { answerConfirm, confirmDialog } = await import('../stores/confirm');
+		settingsModal.section = 'notifications';
+		settings.goatSound = true;
+		settings.showStatusItem = false;
+		settings.notificationChannels.blocked.isSoundEnabled = true;
+		const wrapper = await mountSettings();
+		const restoreButton = wrapper.get('[data-action="restore-section-defaults"]');
+		expect(restoreButton.text()).toBe('Restore Notifications defaults');
+		expect(restoreButton.attributes('title')).toBe('Restore the default preferences for this section.');
+		expect(wrapper.find('[data-action="restore-all-defaults"]').exists()).toBe(false);
+		const restoreRow = restoreButton.element.parentElement;
+		const divider = restoreRow?.parentElement?.previousElementSibling;
+		expect(divider?.classList.contains('border-top')).toBe(true);
+		expect(divider?.parentElement?.classList.contains('gap-3')).toBe(true);
+		const sectionHelp = wrapper.get('[data-action="restore-section-defaults"] + .information-card-part');
+		await sectionHelp.trigger('click');
+		expect(sectionHelp.text()).toContain('only the preferences in this section');
+		expect(confirmDialog.open).toBe(false);
+		await sectionHelp.trigger('keydown', {
+			key: 'Escape',
+		});
+
+		await restoreButton.trigger('click');
+		expect(confirmDialog.title).toContain('Notifications');
+		expect(settings.showStatusItem).toBe(false);
+		answerConfirm(false);
+		await flushPromises();
+		expect(settings.showStatusItem).toBe(false);
+
+		await restoreButton.trigger('click');
+		answerConfirm(true);
+		await flushPromises();
+		expect(settings.showStatusItem).toBe(true);
+		expect(settings.notificationChannels.blocked.isSoundEnabled).toBe(false);
+		expect(settings.goatSound).toBe(true);
+		expect(JSON.parse(localStorage.getItem('heidrun.settings') ?? '{}').showStatusItem).toBe(true);
+		wrapper.unmount();
+	});
+
+	it('restores preferences from several sections while keeping saved searches', async () => {
+		const { settings, settingsModal } = await import('../stores/settings');
+		const { ThemePalette } = await import('../design/theme_palette');
+		const { answerConfirm, confirmDialog } = await import('../stores/confirm');
+		const { invoke } = await import('@tauri-apps/api/core');
+		settings.goatSound = true;
+		settings.mouseMode = 'app';
+		settings.voiceInputLanguage = 'fr';
+		settings.codeHostingSavedSearches.issues.push({
+			name: 'My search',
+			query: 'is:open',
+		});
+		ThemePalette.selectTheme('ocean');
+		const wrapper = await mountSettings();
+		expect(wrapper.get('[data-action="restore-section-defaults"]').text()).toBe('Restore general defaults');
+		const restoreAllButton = wrapper.get('[data-action="restore-all-defaults"]');
+		expect(restoreAllButton.attributes('title')).toBe('Restore the default preferences across all Settings sections.');
+		const allHelp = wrapper.get('[data-action="restore-all-defaults"] + .information-card-part');
+		await allHelp.trigger('click');
+		expect(allHelp.text()).toContain('Dashboard network sharing turn off');
+		expect(confirmDialog.open).toBe(false);
+		await allHelp.trigger('keydown', {
+			key: 'Escape',
+		});
+		await restoreAllButton.trigger('click');
+		expect(confirmDialog.title).toContain('Mobile access');
+		answerConfirm(true);
+		await flushPromises();
+
+		expect(settings.goatSound).toBe(false);
+		expect(settings.mouseMode).toBe('select');
+		expect(settings.voiceInputLanguage).toBe('auto');
+		expect(ThemePalette.selectedTheme.value).toBe('amber');
+		expect(settings.codeHostingSavedSearches.issues[0]?.name).toBe('My search');
+		expect(invoke).toHaveBeenCalledWith('mobile_disable');
+		expect(invoke).toHaveBeenCalledWith('heidrun_code_dashboard_local_network_disable');
+		settingsModal.section = 'guards';
+		await flushPromises();
+		expect(wrapper.find('[data-action="restore-section-defaults"]').exists()).toBe(false);
+		wrapper.unmount();
+	});
+});
