@@ -1,7 +1,7 @@
 # Skill search and installation
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1163](https://github.com/heidrun-org/heidrun_code/issues/1163)
@@ -22,8 +22,10 @@ Heidrun Code saves the chosen installation level. The window opens on **skills.s
 
 A folder containing `SKILL.md` represents one skill. Otherwise, each direct subfolder containing `SKILL.md` represents a skill. Heidrun Code does not search deeper. Folder results are sorted by name. A folder with no matching file returns an error and no result rows. [Local folder and Code hosting tests](../../../packages/apps/web_frontend/src/components/skills/FindSkills.test.ts) · [Source selection request](https://github.com/heidrun-org/heidrun/issues/609).
 
+For GitHub, discovery and automatic comparisons share the saved file list from one repository revision. Reopening the search or switching workspaces can reuse the list for up to one hour. **Refresh** checks GitHub for a new revision. If GitHub’s request limit prevents a refresh, the window shows saved results when available and explains when the developer can retry. [Request to reduce GitHub calls](https://github.com/heidrun-org/heidrun_code/issues/1227).
+
 ## 2. Comparison and replacement
 
-When a result has the same folder name as a skill installed at the selected level, compare the two `SKILL.md` files only. Ignore Windows line endings and trailing empty lines. An unreadable file does not produce a **Different** label.
+When a result has the same folder name as a skill installed at the selected level, compare the names and contents of the files selected for installation. Adding, editing, or removing a supporting file can produce a **Different** label. A saved comparison is identified as such when the source is unavailable. [Full skill comparison request](https://github.com/heidrun-org/heidrun_code/issues/1051).
 
 Replacing a different installed skill requires confirmation. After confirmation, the installed folder moves to the Trash before installation begins. If installation then fails, show that the previous version is in the Trash. The [result row and inspection view](../user_interface/find_new_skills.md#2-results-and-inspection) show the comparison. [Comparison and replacement request](https://github.com/heidrun-org/heidrun_code/issues/849).

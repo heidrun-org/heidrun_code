@@ -28,8 +28,17 @@ pub(super) fn now_seconds() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
+#[cfg(test)]
+tokio::task_local! {
+    pub(super) static TEST_CACHE_FOLDER: PathBuf;
+}
+
 /// The folder of the cache on the disk: `~/Library/Caches/heidrun/skills` on macOS.
 pub(super) fn cache_folder() -> PathBuf {
+    #[cfg(test)]
+    if let Ok(folder) = TEST_CACHE_FOLDER.try_with(PathBuf::clone) {
+        return folder;
+    }
     dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("heidrun").join("skills")
 }
 
@@ -160,9 +169,40 @@ pub(super) fn manifestPath(
     cache_folder().join("manifests").join(format!("{:x}.json", Sha256::digest(identity)))
 }
 
+/// Skill comparisons saved before revision tracking contain just the file hashes.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StoredManifest {
+    Pinned(PinnedManifest),
+    Unpinned(SkillManifest),
+}
+
+/// Hashes of the complete source at an immutable revision.
+#[derive(Deserialize, Serialize)]
+struct PinnedManifest {
+    /// The Git commit used to download the files.
+    revision: String,
+    /// Relative paths and hashes of the files selected for installation.
+    files: SkillManifest,
+}
+
 /// Returns the cached manifest regardless of age. A partial or unreadable cache entry is ignored.
 pub(super) fn readManifest(cachePath: &Path) -> Option<SkillManifest> {
-    serde_json::from_reader(std::fs::File::open(cachePath).ok()?).ok()
+    match serde_json::from_reader(std::fs::File::open(cachePath).ok()?).ok()? {
+        StoredManifest::Pinned(manifest) => Some(manifest.files),
+        StoredManifest::Unpinned(files) => Some(files),
+    }
+}
+
+/// Returns saved hashes only if they were calculated from this exact revision.
+pub(super) fn readPinnedManifest(cachePath: &Path, revision: &str) -> Option<SkillManifest> {
+    let manifest: PinnedManifest = serde_json::from_reader(std::fs::File::open(cachePath).ok()?).ok()?;
+    (manifest.revision == revision).then_some(manifest.files)
+}
+
+/// Saves the complete source hashes with the revision so later comparisons can skip downloading the files.
+pub(super) fn writePinnedManifest(cachePath: &Path, revision: String, files: SkillManifest) {
+    writeCacheFile(cachePath, &PinnedManifest { revision, files });
 }
 
 /// Atomically saves a complete manifest. A full or unavailable cache does not prevent a live comparison.

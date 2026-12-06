@@ -3,10 +3,10 @@
 
 use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
-use super::cache::{manifestPath, readManifest, writeManifest, SkillManifest};
+use super::cache::{manifestPath, readManifest, readPinnedManifest, writeManifest, writePinnedManifest, SkillManifest};
 use super::agentFolders::{AGENTS, REAL_FILES_AGENT, link_agents, skill_locations, skills_dir};
 use super::folderAddress::{CodeHost, FolderAddress, parse_folder_address};
-use super::github::{findSkillAtRevision, pinnedGitHubFolder, pinnedRepositoryFiles, fetch_folder_text, find_skill, http_client, list_folder_files, list_repository_files, RepositoryTrees};
+use super::github::{findSkillAtRevision, pinnedGitHubFolder, pinnedRepositoryFiles, readGitHubFolder, fetch_folder_text, find_skill, http_client, list_folder_files, list_repository_files, GitHubFolder, RepositoryTrees};
 use super::gitlab::{pinnedGitLabFolder, GITLAB_BASE, fetch_gitlab_folder_text, gitlab_file_url, list_gitlab_folder_files};
 use super::installed::{delete_locations, list_level};
 use super::localFolder::{copy_local_folder, read_local_skill};
@@ -56,10 +56,30 @@ pub async fn skillsCompare(
         .ok_or_else(|| format!("skills_not_installed: {skillId}"))?;
     let staging = tempfile::tempdir().map_err(|error| format!("skills_install_failed: {error}"))?;
 
+    let cachePath = manifestPath(&source, &skillId, folderUrl.as_deref(), folderPath.as_deref());
+    if let Some(url) = folderUrl.as_deref().filter(|_| folderPath.is_none()) {
+        let address = parse_folder_address(url)?;
+        if address.host == CodeHost::GitHub {
+            let client = http_client()?;
+            let listing = readGitHubFolder(&client, &address, false, true).await;
+            let sourceComparison = match listing {
+                Ok(folder) => Install::compareGitHubFolder(
+                    &client, &address, folder, &installed.path, staging.path(), &cachePath,
+                ).await,
+                Err(error) => Err(error),
+            };
+            return sourceComparison.or_else(|reason| {
+                match Install::compareWithCache(&installed.path, &cachePath) {
+                    Ok(Some(isSame)) => Ok(SkillComparison { isSame, staleReason: Some(reason) }),
+                    _ => Err(reason),
+                }
+            });
+        }
+    }
+
     let stageResult = stageSource(
         &mut RepositoryTrees::default(), &source, &skillId, folderUrl.as_deref(), folderPath.as_deref(), staging.path(),
     ).await;
-    let cachePath = manifestPath(&source, &skillId, folderUrl.as_deref(), folderPath.as_deref());
     Install::compareSource(&installed.path, staging.path(), &cachePath, stageResult, true)
 }
 
@@ -106,6 +126,18 @@ async fn stagePinnedFolder(
             (folder.branch, folder.path, folder.files)
         }
     };
+    stageFolderFiles(client, address, &revision, &folderPath, files, staging).await
+}
+
+/// Downloads the files chosen by the pinned folder listing.
+async fn stageFolderFiles(
+    client: &reqwest::Client,
+    address: &FolderAddress,
+    revision: &str,
+    folderPath: &str,
+    files: Vec<RepositoryFile>,
+    staging: &Path,
+) -> Result<(), String> {
     let files = files_in_dir(&files, "");
     if files.len() > MAX_FILES {
         return Err("skills_too_many_files".into());
@@ -171,6 +203,26 @@ impl Install {
                 Err(reason)
             }
         }
+    }
+
+    /// Reuses hashes from the same GitHub revision, or downloads the complete source before comparing.
+    async fn compareGitHubFolder(
+        client: &reqwest::Client,
+        address: &FolderAddress,
+        folder: GitHubFolder,
+        installed: &Path,
+        staging: &Path,
+        cachePath: &Path,
+    ) -> Result<SkillComparison, String> {
+        let localFiles = Self::_manifest(installed).map_err(|error| format!("skills_install_failed: {error}"))?;
+        if let Some(sourceFiles) = readPinnedManifest(cachePath, &folder.revision) {
+            return Ok(SkillComparison { isSame: localFiles == sourceFiles, staleReason: folder.staleReason });
+        }
+        stageFolderFiles(client, address, &folder.revision, &folder.path, folder.files, staging).await?;
+        let sourceFiles = Self::_manifest(staging).map_err(|error| format!("skills_install_failed: {error}"))?;
+        let isSame = localFiles == sourceFiles;
+        writePinnedManifest(cachePath, folder.revision, sourceFiles);
+        Ok(SkillComparison { isSame, staleReason: folder.staleReason })
     }
 
     /// Saves the complete staged source and compares it with the files installed now.
@@ -445,6 +497,8 @@ async fn write_github_folder_skill(client: &reqwest::Client, address: &FolderAdd
 /// Downloads the file at `url` and writes it at `target`, with the folders above it. A file larger than `skip_above`
 /// bytes is not written.
 async fn download_file(client: &reqwest::Client, url: &str, target: &Path, skip_above: Option<usize>) -> Result<(), String> {
+    #[cfg(test)]
+    super::github::recordSkillRequest(url);
     let response = client.get(url).send().await.map_err(|e| format!("skills_download_failed: {e}"))?;
     if !response.status().is_success() {
         return Err(format!("skills_download_failed: HTTP {}", response.status().as_u16()));
