@@ -1,6 +1,9 @@
 import { WorkspaceFolders } from './workspace_folders';
 import { FinishedStatus } from '../lib/finished_status';
-import { chatTabLabel, chatTabTargets, refreshChatTabNames, savedChatTitle } from './chat_tab_names';
+import {
+	chatTabLabel, chatTabTargets, hasResumedTabLabel, isChatTabNamingPending,
+	refreshChatTabNames, savedChatTitle, setResumedTabLabel,
+} from './chat_tab_names';
 import { computed, reactive, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { homeDir } from "@tauri-apps/api/path";
@@ -321,6 +324,15 @@ const chatTabs = computed(() => chatTabTargets(state.snapshot?.tabs ?? [], allPa
  */
 export function tabChatTitle(id: string): string | null {
 	return savedChatTitle(chatTabs.value.get(id));
+}
+
+/**
+ * Reports whether a Tab is waiting for a generated chat label.
+ * @param id The Tab identifier.
+ * @returns True while the Tab is waiting for its label.
+ */
+export function isTabNamingPending(id: string): boolean {
+	return isChatTabNamingPending(chatTabs.value.get(id));
 }
 
 export function tabLabel(id: string): string {
@@ -1329,7 +1341,14 @@ export async function finishRename(kind: "ws" | "tab" | "pane", id: string, labe
   state.renaming = null;
   if (label === null && kind !== "pane") return;
   if (kind === "ws") await guard(() => api.renameWorkspace(id, label!));
-  else if (kind === "tab") await guard(() => api.renameTab(id, label!));
+	else if (kind === 'tab') {
+		const tab = state.snapshot?.tabs.find((candidate) => candidate.tab_id === id);
+		const resumedPanes = tab === undefined ? [] : allPanes.value.filter((pane) => hasResumedTabLabel(pane, tab));
+		await guard(async () => {
+			await api.renameTab(id, label!);
+			await Promise.all(resumedPanes.map((pane) => setResumedTabLabel(pane, null)));
+		});
+	}
   else await guard(() => api.renamePane(id, label ? label : null));
 }
 

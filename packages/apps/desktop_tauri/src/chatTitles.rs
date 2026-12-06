@@ -27,7 +27,6 @@ struct TitleFile {
     position: u64,
     created: Option<SystemTime>,
     titles: HashMap<String, String>,
-    generated: HashMap<String, String>,
 }
 
 impl TitleFile {
@@ -48,12 +47,11 @@ impl TitleFile {
                 break;
             }
             self.position += bytes as u64;
-            if let Some((identifier, title, isGenerated)) = titleRecord(&line, source) {
-                let titles = if isGenerated { &mut self.generated } else { &mut self.titles };
+            if let Some((identifier, title)) = titleRecord(&line, source) {
                 if title.is_empty() {
-                    titles.remove(&identifier);
+                    self.titles.remove(&identifier);
                 } else {
-                    titles.insert(identifier, title);
+                    self.titles.insert(identifier, title);
                 }
             }
         }
@@ -62,26 +60,25 @@ impl TitleFile {
 }
 
 /// A terminal line unrelated to naming does not need to be parsed as JSON.
-fn titleRecord(line: &[u8], source: TitleSource) -> Option<(String, String, bool)> {
+fn titleRecord(line: &[u8], source: TitleSource) -> Option<(String, String)> {
     let text = std::str::from_utf8(line).ok()?;
-    let (identifierKey, titleKey, isGenerated, record) = match source {
+    let (identifierKey, titleKey, record) = match source {
         TitleSource::Codex if text.contains("thread_name") => {
-            ("id", "thread_name", false, serde_json::from_str::<Value>(text).ok()?)
+            ("id", "thread_name", serde_json::from_str::<Value>(text).ok()?)
         }
-        TitleSource::Claude if text.contains("custom-title") || text.contains("ai-title") => {
+        // Claude Code also writes suggested titles on its own. Only an explicit rename supplies a Tab label.
+        TitleSource::Claude if text.contains("custom-title") => {
             let record: Value = serde_json::from_str(text).ok()?;
-            match record.get("type")?.as_str()? {
-                "custom-title" => ("sessionId", "customTitle", false, record),
-                "ai-title" => ("sessionId", "aiTitle", true, record),
-                _ => return None,
+            if record.get("type")?.as_str()? != "custom-title" {
+                return None;
             }
+            ("sessionId", "customTitle", record)
         }
         _ => return None,
     };
     Some((
         record.get(identifierKey)?.as_str()?.to_owned(),
         record.get(titleKey)?.as_str()?.trim().to_owned(),
-        isGenerated,
     ))
 }
 
@@ -165,9 +162,7 @@ impl ChatTitleObserver {
                 }
                 TitleSource::Claude => {
                     if let Some(identifier) = path.file_stem().and_then(|name| name.to_str()) {
-                        if let Some(title) =
-                            file.titles.get(identifier).or_else(|| file.generated.get(identifier))
-                        {
+                        if let Some(title) = file.titles.get(identifier) {
                             titles.claude.insert(identifier.to_string(), title.clone());
                         }
                     }
@@ -246,7 +241,7 @@ mod tests {
         let claude = ["claude-id".to_owned()];
         let first = observer.read(&index, folder.path(), &codex, &claude);
         assert_eq!(first.codex, HashMap::from([("codex-id".into(), "First name".into())]));
-        assert_eq!(first.claude["claude-id"], "Initial title");
+        assert!(first.claude.is_empty());
 
         let mut indexWriter = fs::OpenOptions::new().append(true).open(&index).unwrap();
         write!(indexWriter, "{{\"id\":\"codex-id\",\"thread_name\":\"New name\"}}").unwrap();

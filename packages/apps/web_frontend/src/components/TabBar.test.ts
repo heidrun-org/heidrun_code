@@ -107,11 +107,14 @@ describe("TabBar entries", () => {
 		session.state.snapshot = snapshot;
 		const button = wrapper.get('[data-tab-id="t1"] [role="tab"]');
 		readChatTitles.mockResolvedValue({
-			codex: {},
+			codex: {
+				'codex-chat': 'Existing chat title when Heidrun Code starts',
+			},
 			claude: {},
 		});
 		await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
 		expect(button.text()).toBe('codex');
+		expect(writeChatSummary).not.toHaveBeenCalled();
 
 		const title = 'Investigate why mobile pairing fails after restarting the desktop app';
 		writeChatSummary.mockResolvedValueOnce({
@@ -149,11 +152,22 @@ describe("TabBar entries", () => {
 		await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
 		await flushPromises();
 		expect(button.text()).toBe('Reconnect after relaunch');
+		expect(button.attributes('aria-busy')).toBe('true');
+		expect(button.attributes('title')).toBe('Generating Tab name…');
+		expect(wrapper.get('[data-tab-id="t2"] [role="tab"]').attributes('aria-busy')).toBe('false');
 		resolveSummary({
 			text: 'Lost local settings',
 		});
 		await flushPromises();
 		expect(button.text()).toBe('Lost local settings');
+		expect(button.attributes('aria-busy')).toBe('false');
+		expect(button.attributes('title')).toContain(newTitle);
+		expect(JSON.parse(localStorage.getItem('heidrun.generatedTabLabels') ?? '{}')).toEqual({
+			'codex:codex-chat': {
+				title: newTitle,
+				label: 'Lost local settings',
+			},
+		});
 
 		settings.automaticTabNames = false;
 		try {
@@ -182,6 +196,11 @@ describe("TabBar entries", () => {
 		await flushPromises();
 		expect(button.text()).toBe('1');
 
+		readChatTitles.mockResolvedValue({
+			codex: {},
+			claude: {},
+		});
+		await refreshChatTabNames(chatTabTargets(claudeSnapshot.tabs, session.allPanes.value));
 		writeChatSummary.mockRejectedValueOnce(new Error('Model unavailable'));
 		readChatTitles.mockResolvedValue({
 			codex: {},
@@ -192,6 +211,7 @@ describe("TabBar entries", () => {
 		await refreshChatTabNames(chatTabTargets(claudeSnapshot.tabs, session.allPanes.value));
 		await flushPromises();
 		expect(button.text()).toBe('1');
+		expect(button.attributes('aria-busy')).toBe('false');
 
 		session.state.snapshot = {
 			...snapshot,
@@ -247,7 +267,7 @@ describe("TabBar entries", () => {
       "bi bi-terminal tab-icon",
     ]);
     const children = Array.from(wrapper.get("[role=tab]").element.children);
-    expect(children.map((child) => child.classList[0])).toEqual(["dot", "bi", "tab-label"]);
+    expect(children.map((child) => child.classList[0])).toEqual(["dot", "tab-agent-icon", "tab-label"]);
   });
 
   it("marks the selected tab", async () => {
@@ -898,4 +918,54 @@ describe("TabBar long press on the plus button (issue #980)", () => {
     expect(NewPane.startNewTab).not.toHaveBeenCalled();
     wrapper.unmount();
   });
+});
+
+it.each(['at startup', 'after reopening from Past chats'])('restores a saved summary %s without asking the model', async (entryPoint) => {
+	const savedTitle = 'Investigate missing toy robot maps after a battery replacement and repeated restarts';
+	const isReopened = entryPoint === 'after reopening from Past chats';
+	localStorage.setItem('heidrun.generatedTabLabels', JSON.stringify({
+		'codex:restored-chat': {
+			title: savedTitle,
+			label: 'Robot Map Loss',
+		},
+	}));
+	vi.resetModules();
+	const { session, wrapper } = await mountTabBar();
+	const { chatTabTargets, refreshChatTabNames, resumedTabLabelToken } = await import('../stores/chat_tab_names');
+	const snapshot = {
+		...SNAPSHOT,
+		tabs: SNAPSHOT.tabs.map((tab) => tab.tab_id === 't1' ? { ...tab, label: isReopened ? savedTitle : 'codex' } : tab),
+		panes: SNAPSHOT.panes.map((pane) => pane.pane_id === 'p1' ? {
+			...pane,
+			agent: 'codex',
+			tokens: isReopened ? {
+				heidrun_resumed_tab_label: resumedTabLabelToken('t1', savedTitle),
+			} : undefined,
+			agent_session: {
+				source: 'native',
+				kind: 'session',
+				agent: 'codex',
+				value: 'restored-chat',
+			},
+		} : pane),
+	};
+	session.state.snapshot = snapshot;
+	readChatTitles.mockResolvedValue({
+		codex: {
+			'restored-chat': savedTitle,
+		},
+		claude: {},
+	});
+	await refreshChatTabNames(chatTabTargets(snapshot.tabs, session.allPanes.value));
+	await flushPromises();
+	expect(wrapper.get('[data-tab-id="t1"] [role="tab"]').text()).toBe('Robot Map Loss');
+	expect(writeChatSummary).not.toHaveBeenCalled();
+
+	session.state.snapshot = {
+		...snapshot,
+		tabs: snapshot.tabs.map((tab) => tab.tab_id === 't1' ? { ...tab, label: 'My robot notes' } : tab),
+	};
+	await flushPromises();
+	expect(wrapper.get('[data-tab-id="t1"] [role="tab"]').text()).toBe('My robot notes');
+	wrapper.unmount();
 });

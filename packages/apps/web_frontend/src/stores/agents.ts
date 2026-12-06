@@ -1,6 +1,7 @@
 import { allowCommand } from './guards';
 import { CompositionBar } from './composition_bar';
 import { settings } from './settings';
+import { setResumedTabLabel } from './chat_tab_names';
 import { WorkspaceFolders } from './workspace_folders';
 // "Nouvel agent": a tab named after the agent, Claude (or Codex) launched in it,
 // and the starting consigne sent once the agent is ready.
@@ -120,7 +121,15 @@ export async function launchAgent(o: {
   const isNewCodexChat = o.tool === "codex" && (o.resumeId === undefined || o.resumeId === null);
   let prepared: PreparedAgentCommand = { command, codexChatId: null };
   try {
-    if (o.tool === "claude" || isNewCodexChat || o.isTrackingRequired === true) {
+		if (typeof o.resumeId === 'string') {
+			await setResumedTabLabel(pane, o.label);
+		}
+		if (o.tool === 'codex' && typeof o.resumeId === 'string') {
+			prepared = {
+				command,
+				codexChatId: o.resumeId,
+			};
+		} else if (o.tool === "claude" || isNewCodexChat || o.isTrackingRequired === true) {
       prepared = await prepareAgentCommand(command, {
         cwd,
         name: o.label !== "" ? o.label : tabLabel(pane.tab_id),

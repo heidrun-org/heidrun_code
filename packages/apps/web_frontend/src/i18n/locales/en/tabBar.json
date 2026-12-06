@@ -2,6 +2,7 @@
   "label": "Tabs of the workspace",
   "newName": "New name of the tab",
   "tabTitle": "{name} · double-click to rename · drag to move",
+  "generatingName": "Generating Tab name…",
   "remoteControlConnected": "Remote Control connected",
   "remoteControlBadge": "RC",
   "closeConfirm": "Close",
