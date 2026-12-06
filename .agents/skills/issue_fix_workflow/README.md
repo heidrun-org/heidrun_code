@@ -38,7 +38,7 @@ The following complete values example assumes an illustrative GitHub project `ex
   - Comment on an issue: `gh issue comment <number> --body-file <file>`.
   - Create an issue: `gh issue create --title <title> --body-file <file>`.
   - Create a pull request: push with `git push -u origin <branch-name>`, then `gh pr create --base main --head <branch-name> --title <title> --body-file <file>`.
-  - Merge a pull request: `gh pr merge <number> --squash`.
+  - Merge a pull request: always create a merge commit with `gh pr merge <number> --merge`.
   - Close an issue: `gh issue close <number>`.
 - Chat rename: not available.
 ```
@@ -53,10 +53,28 @@ Illustrative issue 35 says that opening an empty project shows an error and requ
 
 1. **Issue Fix Setup:** read issue 35 and its comments, attempt the configured chat rename, and create `.agents/worktrees/open-empty-project-35` using the configured command.
 2. **Issue Fix Implementation:** correct the empty-project behaviour and update relevant documents and tests in that worktree. Leave the change uncommitted.
-3. **Issue Fix Review:** give the worktree path, launch command and the check “Open an empty project and confirm that no error appears.” Stop for the developer to run the application. Only after the developer reports reviewing the result, explain the completion actions in a separate message and ask “Do you approve the reviewed issue fix for completion?” Requested corrections return to Issue Fix Implementation and restart Issue Fix Review.
+3. **Issue Fix Review.** Send the numbered review procedure shown below and wait for the developer to review the result. Once the developer reports reviewing the result, explain the completion actions in a separate message and ask “Do you approve the reviewed issue fix for completion?” Requested corrections return to Issue Fix Implementation and restart Issue Fix Review.
 4. **Issue Fix Completion:** after the developer approves the reviewed issue fix for completion, commit with `fixes #35`, create and merge the pull request, delete the temporary local and remote branch, remove the temporary worktree and close the issue.
 
-A representative review handoff names the changed files, verification already performed and the exact worktree launch command. That handoff represents implemented work awaiting review; completion follows acceptance.
+### First Issue Fix Review message
+
+The check for opening an empty project passed.
+
+1. Enter the temporary worktree.
+
+   ```bash
+   cd /path/to/project/.agents/worktrees/open-empty-project-35
+   ```
+
+2. **The application is already running.** If you need to restart the application, run the optional command below.
+
+   ```bash
+   pnpm dev
+   ```
+
+3. Open an empty project and confirm that no error appears.
+
+If the application needs to be started, step 2 is required. Write “The application is stopped. Start the application.” and place the same launch command below the instruction.
 
 ## Results and added requests
 
