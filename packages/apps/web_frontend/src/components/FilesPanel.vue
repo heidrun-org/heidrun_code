@@ -395,7 +395,7 @@ function chooseRow(row: TreeRow) {
   }
   const workspaceId = state.selectedWorkspaceId;
   if (workspaceId !== null) {
-    void FileViewPanes.openInNewTab(workspaceId, `${files.root}/${row.path}`);
+    void FileViewPanes.openInWorkspace(workspaceId, `${files.root}/${row.path}`);
   }
 }
 

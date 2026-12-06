@@ -1,7 +1,7 @@
 # Workspace Explorer and Search in files behaviour
 
 - Created: 28 November 2026
-- Last updated: 2 December 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157)
@@ -24,7 +24,7 @@ The tree reloads after a Workspace change, a change to the Git counts for change
 
 Each Workspace has one selected row at a time. Returning to a Workspace restores its selection and unfolds the ancestors of that row. Selection and folder folds stay when switching sidebar sections. Clearing selection in the empty area affects only the current Workspace.
 
-Clicking a file selects the row before opening the file in a new focused tab. If no File view pane can show the file, no fallback window opens.
+Clicking a file selects the row before opening the file using the [File view pane opening rules](file_view_pane.md#1-opening-files-and-following-markdown-links). If no File view pane can show the file, no fallback window opens.
 
 ### 1.3. Creation
 
