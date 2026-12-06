@@ -110,7 +110,7 @@ async function refreshDiff() {
 }
 function openFile() {
   if (absolutePath.value !== null) {
-    void FileViewPanes.openInNewTab(props.pane.workspace_id, absolutePath.value);
+    void FileViewPanes.openInWorkspace(props.pane.workspace_id, absolutePath.value);
   }
 }
 async function copyPath(isAbsolute: boolean) {

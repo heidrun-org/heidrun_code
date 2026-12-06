@@ -16,7 +16,7 @@ const openUrlMock = vi.hoisted(() => vi.fn(async (_url: string) => {}));
 const revealItemInDirMock = vi.hoisted(() => vi.fn(async (_path: string) => {}));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ revealItemInDir: revealItemInDirMock, openUrl: openUrlMock }));
-vi.mock("../stores/file_view_panes", () => ({ FileViewPanes: { open: openFileViewMock, openInNewTab: openFileViewMock } }));
+vi.mock("../stores/file_view_panes", () => ({ FileViewPanes: { open: openFileViewMock, openInWorkspace: openFileViewMock } }));
 vi.mock("../lib/clipboard", () => ({ copy: copyMock }));
 vi.mock("../stores/chat_open", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../stores/chat_open")>()),

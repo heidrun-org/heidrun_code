@@ -14,7 +14,7 @@ These rules cover opening, reading, editing, and saving a file in the [File view
 
 ## 1. Opening files and following Markdown links
 
-An action that opens a file in Heidrun Code creates and focuses a new [Tab](../glossary/workspaces_tabs_and_panes.md#22-tab) with one File view pane. The original Tab keeps its Pane layout and any unsaved edits. The new Tab belongs to the [Workspace](../glossary/workspaces_tabs_and_panes.md#11-workspace) specified by the action, such as the Workspace of the Diff pane, or to the selected Workspace. An action without an available Workspace asks the developer to select one. A failure to open the file through Herdr shows the error in a notification. [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
+An action that opens a file in Heidrun Code focuses the existing [File view pane](../glossary/workspaces_tabs_and_panes.md#14-file-view-pane) for the same absolute file path, even when the Pane is in another Workspace. If the file is closed, the action creates and focuses a new [Tab](../glossary/workspaces_tabs_and_panes.md#22-tab) with one File view pane. The original Tab keeps its Pane layout and any unsaved edits. The new Tab belongs to the [Workspace](../glossary/workspaces_tabs_and_panes.md#11-workspace) specified by the action, such as the Workspace of the Diff pane, or to the selected Workspace. An action without an available Workspace asks the developer to select one. A failure to open the file through Herdr shows the error in a notification. [File tab reuse request](https://github.com/heidrun-org/heidrun_code/issues/1242) · [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
 
 ### 1.1. Project selection and requested lines
 
@@ -22,7 +22,7 @@ The search by file name uses the project of the selected Pane, or the repository
 
 ### 1.2. Markdown links
 
-An HTTP or HTTPS link opens in the browser. A link to a heading in the current file scrolls the Pane to that heading. An anchor without a matching heading or named target leaves the scroll position where it is. A link to another file starts from the current file’s folder for a relative path, or from the project root for a path starting with a slash. The target file opens in a new focused Tab. A heading anchor follows GitHub heading names, and a line anchor such as `#L42` requests line 42 in the target editor. Other kinds of links, such as email links, open nothing. [Markdown link request](https://github.com/heidrun-org/heidrun_code/issues/928) · [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
+An HTTP or HTTPS link opens in the browser. A link to a heading in the current file scrolls the Pane to that heading. An anchor without a matching heading or named target leaves the scroll position where it is. A link to another file starts from the current file’s folder for a relative path, or from the project root for a path starting with a slash. The target file follows the same Tab reuse rules. A heading anchor follows GitHub heading names, and a line anchor such as `#L42` requests line 42 in the target editor. Other kinds of links, such as email links, open nothing. [Markdown link request](https://github.com/heidrun-org/heidrun_code/issues/928) · [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
 
 ## 2. Editability and saves
 
@@ -34,7 +34,7 @@ Edits stay in the Pane until saved. A save checks the expected file contents usi
 
 The Pane close button, Command-W twice, closing the Tab, and closing the Workspace ask before discarding affected unsaved edits. Cancelling keeps the Pane and its changes. Heidrun Code also asks before quitting through Command-Q or closing its window if any File view pane has unsaved changes.
 
-Unsaved edits survive redrawing a Pane, for example when entering or leaving Zen Mode. They are discarded when Herdr closes the underlying Pane. Opening another file follows the [new Tab rule](#1-opening-files-and-following-markdown-links), so existing edits stay with the original Pane.
+Unsaved edits survive redrawing a Pane, for example when entering or leaving Zen Mode. They are discarded when Herdr closes the underlying Pane. Opening another file follows the [file opening rules](#1-opening-files-and-following-markdown-links), so existing edits stay with the original Pane.
 
 ## 3. Front matter and saved display choices
 
