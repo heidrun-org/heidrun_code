@@ -1,7 +1,7 @@
 # File view pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -26,7 +26,7 @@ An HTTP or HTTPS link opens in the browser. A link to a heading in the current f
 
 ## 2. Editability and saves
 
-Eligible text can be edited as soon as the editor has keyboard focus. Code and Markdown or HTML in Raw can be edited. Rendered previews and images are for reading. The editing read accepts text encoded in UTF-8 up to 5 mebibytes. When the editing read rejects a file, for example because its contents are binary, the Pane shows a read-only reason if the fallback read can display the file, or an error if it cannot. Writes inside `.git` are refused. See the [review of the earlier read-only wording and Git file scope](../migration_reference/file_view_conversion.md#4-review). [In-place editing request](https://github.com/heidrun-org/heidrun_code/issues/899)
+Eligible text can be edited as soon as the editor has keyboard focus. Code and Markdown or HTML in Raw can be edited. Rendered previews, images, and videos are read-only. The editing read accepts text encoded in UTF-8 up to 5 mebibytes. When the editing read rejects a file, for example because its contents are binary, the Pane shows a read-only reason if the fallback read can display the file, or an error if it cannot. Writes inside `.git` are refused. See the [review of the earlier read-only wording and Git file scope](../migration_reference/file_view_conversion.md#4-review). [In-place editing request](https://github.com/heidrun-org/heidrun_code/issues/899)
 
 Edits stay in the Pane until saved. A save checks the expected file contents using a fingerprint, which is a value calculated from the contents. If the file on disk still matches, the save writes the new contents and keeps existing file permissions. An ordinary replacement is written to a temporary file beside the original and renamed over the original as one operation. A file with multiple hard links is written in place to keep those links. A successful save reports the file name followed by “saved” and removes **Save** when there are no more unsaved changes. A save that finds a different version on disk writes nothing and shows a conflict. See [changes on disk](#4-changes-on-disk).
 
@@ -59,3 +59,9 @@ The preview runs in a restricted frame with a web origin separate from the appli
 ## 6. Asking a coding agent about selected lines
 
 **Explain** and **Fix these lines** prepare a prompt for the coding agent in the same Tab that last had keyboard focus, or for the first coding agent in that Tab when none has focus history. Heidrun Code includes the project-relative path, line numbers, selected text in a code block, and the corresponding request, “Explain this code to me.” or “Fix these lines (explain what was wrong).” The coding agent’s Pane becomes selected. The developer can edit the prompt before sending it because Heidrun Code has only inserted the text. When the Tab contains no coding agent, Heidrun Code shows a notification and inserts nothing. [Selected-lines request](https://github.com/heidrun-org/heidrun_code/issues/901)
+
+## 7. Image and video previews
+
+The File view pane fits an entire image within the available width and height while preserving its proportions as the Pane changes size. The Pane shows the file name without its folder path and the original dimensions of images made of pixels. When available, embedded camera information and capture time appear with the image details.
+
+The browser’s built-in video player plays supported video files with controls for playing, pausing, seeking, and changing volume. The local preview address for a selected video can read only that file. A file that the browser cannot display or play shows a message in the Pane. [Image and video preview request](https://github.com/heidrun-org/heidrun_code/issues/1240)

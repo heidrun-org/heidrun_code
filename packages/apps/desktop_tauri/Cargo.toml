@@ -66,6 +66,9 @@ dotenvy = "0.15"
 # The HTML preview of the file view pane: a small web server on the loopback address, which decodes the path of a file
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 percent-encoding = "2"
+kamadak-exif = "0.6"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"

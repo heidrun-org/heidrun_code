@@ -38,7 +38,7 @@ Command-F in the editor opens the same search panel as **Search**. Command-S in 
 
 ## 3. File content
 
-The editor shows code and the source of Markdown and HTML files in Raw. The editor shows a **Read only** line above the text when the editing read fails but the file can still be displayed. An image appears as a picture. A read error takes the place of content that cannot be displayed. See [editability and saves](../behaviour/file_view_pane.md#2-editability-and-saves).
+The editor shows code and the source of Markdown and HTML files in Raw. The editor shows a **Read only** line above the text when the editing read fails but the file can still be displayed. An image shows its details above the picture. A video shows the browser’s built-in playback controls. See [image and video previews](../behaviour/file_view_pane.md#7-image-and-video-previews). A read error takes the place of content that cannot be displayed. See [editability and saves](../behaviour/file_view_pane.md#2-editability-and-saves).
 
 ### 3.1. Markdown Preview
 

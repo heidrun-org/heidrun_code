@@ -541,9 +541,16 @@ pub(crate) fn watch_path(root: &str, path: &str) -> Result<PathBuf, String> {
     Ok(parent.join(full.file_name().ok_or("invalid name")?))
 }
 
-/// An image of the project as a data URL (8 MB max). Off the main thread.
+#[derive(Serialize)]
+pub struct FileImage {
+    url: String,
+    camera: Option<String>,
+    capturedAt: Option<String>,
+}
+
+/// An image of the project and its optional camera details (8 MB max). Off the main thread.
 #[tauri::command(async)]
-pub fn file_image(root: String, path: String) -> Result<String, String> {
+pub fn file_image(root: String, path: String) -> Result<FileImage, String> {
     let real = full_path(&root, &path)?;
     let ext = real.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let mime = match ext.as_str() {
@@ -561,7 +568,22 @@ pub fn file_image(root: String, path: String) -> Result<String, String> {
         return Err(format!("image too large for the preview ({} MB)", meta.len() / 1024 / 1024));
     }
     let bytes = std::fs::read(&real).map_err(|e| e.to_string())?;
-    Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+    let metadata = exif::Reader::new().read_from_container(&mut std::io::Cursor::new(&bytes)).ok();
+    let readText = |tag| {
+        let field = metadata.as_ref()?.get_field(tag, exif::In::PRIMARY)?;
+        let exif::Value::Ascii(values) = &field.value else {
+            return None;
+        };
+        let text = std::str::from_utf8(values.first()?).ok()?.trim();
+        if text.is_empty() {
+            return None;
+        }
+        Some(text.to_string())
+    };
+    let camera = readText(exif::Tag::Model).or_else(|| readText(exif::Tag::Make));
+    let capturedAt = readText(exif::Tag::DateTimeOriginal);
+    let url = format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes));
+    Ok(FileImage { url, camera, capturedAt })
 }
 
 #[derive(Serialize)]
