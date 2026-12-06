@@ -5,6 +5,10 @@ description = "Interface graphique pour Herdr"
 license = "MIT"
 edition = "2021"
 
+[lints.rust]
+# The project uses camelCase for Rust names such as methods and variables.
+non_snake_case = "allow"
+
 [lib]
 name = "heidrun_code_lib"
 # Only the iOS and Android versions of Tauri need the kinds staticlib and cdylib, and Heidrun Code has neither. Each
