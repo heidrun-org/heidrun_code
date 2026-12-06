@@ -1,10 +1,11 @@
 //! The lookup of a skill on GitHub: the list of the files of a repository and the folder of a skill.
 
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
-use super::cache::{FILE_LIST_TTL, FileListEntry, SkillTextEntry, cache_folder, cached_files, cachedFileList, fallback_to_cached_text, file_list_cache, is_recent, now_seconds, read_text_entry, text_cache_folder, write_entry, write_text_entry};
+use super::cache::{FILE_LIST_KEPT, FILE_LIST_TTL, FileListEntry, SkillTextEntry, cache_folder, cached_files, cachedFileList, fallback_to_cached_text, file_list_cache, is_recent, now_seconds, read_text_entry, text_cache_folder, write_entry, write_text_entry};
 use super::folderAddress::FolderAddress;
 use super::repositoryPaths::{candidate_dirs, encode_path, pick_skill_dir};
 use super::skillText::parse_name;
@@ -105,13 +106,36 @@ fn readableGitHubErrorAt(error: &str, now: u64) -> String {
 	}
 }
 
+#[cfg(test)]
+tokio::task_local! {
+    static TEST_GITHUB_REQUESTS: (Option<String>, std::cell::RefCell<Vec<String>>);
+}
+
+/// The saved refusal, while GitHub is still asking the application to wait.
+fn activeRateLimit() -> Option<String> {
+	rateLimit.lock().unwrap_or_else(|error| error.into_inner())
+		.as_ref().filter(|(reset, _)| *reset > now_seconds())
+		.map(|(_, error)| error.clone())
+}
+
+#[cfg(test)]
+pub(super) fn recordSkillRequest(url: &str) {
+	let _ = TEST_GITHUB_REQUESTS.try_with(|(_, requests)| requests.borrow_mut().push(url.to_owned()));
+}
+
 /// Sends a GitHub API request and pauses only when GitHub reports a request limit.
 async fn requestGitHubApi(client: &reqwest::Client, url: &str) -> Result<reqwest::Response, String> {
-	if let Some((_, error)) = rateLimit.lock().unwrap_or_else(|error| error.into_inner())
-		.as_ref().filter(|(reset, _)| *reset > now_seconds())
-	{
-		return Err(error.clone());
+	if let Some(error) = activeRateLimit() {
+		return Err(error);
 	}
+	#[cfg(test)]
+	recordSkillRequest(url);
+	#[cfg(test)]
+	let testUrl = TEST_GITHUB_REQUESTS.try_with(|(base, _)| {
+		base.as_ref().and_then(|base| url.strip_prefix("https://api.github.com").map(|path| format!("{base}{path}")))
+	}).ok().flatten();
+	#[cfg(test)]
+	let url = testUrl.as_deref().unwrap_or(url);
 	let response = client.get(url).send().await.map_err(|error| format!("skills_download_failed: {error}"))?;
 	let status = response.status().as_u16();
 	if matches!(status, 403 | 429) == false {
@@ -208,19 +232,132 @@ pub(super) async fn pinnedRepositoryFiles<'a>(
 ) -> Result<&'a [RepositoryFile], String> {
 	let key = format!("{source}@{revision}");
 	if repositoryTrees.trees.contains_key(&key) == false {
-		let url = format!("https://api.github.com/repos/{source}/git/trees/{revision}?recursive=1");
-		let response = requestGitHubApi(client, &url).await?;
-		let status = response.status().as_u16();
-		if status != 200 {
-			return Err(format!("skills_download_failed: HTTP {status}"));
-		}
-		let tree: TreeResponse = response.json().await.map_err(|error| format!("skills_download_failed: {error}"))?;
-		if tree.truncated {
-			return Err("skills_too_many_files".into());
-		}
-		repositoryTrees.trees.insert(key.clone(), files_of_tree(tree));
+		let files = fetchRepositoryTree(client, source, revision).await?;
+		repositoryTrees.trees.insert(key.clone(), files);
 	}
 	Ok(&repositoryTrees.trees[&key])
+}
+
+/// A GitHub folder as it existed at one immutable revision.
+pub(super) struct GitHubFolder {
+	pub(super) revision: String,
+	pub(super) path: String,
+	pub(super) files: Vec<RepositoryFile>,
+	pub(super) staleReason: Option<String>,
+}
+
+/// Finds the GitHub folder for discovery or comparison using a shared repository tree.
+pub(super) async fn readGitHubFolder(
+	client: &reqwest::Client,
+	address: &FolderAddress,
+	refresh: bool,
+	requireSkill: bool,
+) -> Result<GitHubFolder, String> {
+	// Discovery and comparisons wait for the in-progress lookup before checking the cache.
+	let _refresh = comparisonTreeRefresh.lock().await;
+	if refresh == false {
+		if let Some(folder) = cachedGitHubFolder(address, requireSkill, FILE_LIST_TTL, activeRateLimit()) {
+			return Ok(folder);
+		}
+	}
+	for length in address.branch_lengths() {
+		let (reference, path) = address.split(length);
+		let saved = savedFolderTree(&address.source, &reference, &path, FILE_LIST_KEPT);
+		if refresh == false && saved.as_ref().is_some_and(|(_, tree)| is_recent(tree.fetched_at, Some(FILE_LIST_TTL))) {
+			// A complete recent listing already showed that the folder is absent at this reference.
+			continue;
+		}
+		match refreshFolderTree(client, &address.source, &reference, &path, saved.as_ref()).await {
+			Ok(Some(tree)) => {
+				if let Some(folder) = folderFromTree(tree, &path, requireSkill, None) {
+					return Ok(folder);
+				}
+			}
+			Ok(None) => {}
+			Err(error) if error.starts_with("skills_github_rate_limit") => {
+				return cachedGitHubFolder(address, requireSkill, FILE_LIST_KEPT, Some(error.clone())).ok_or(error);
+			}
+			Err(error) => return Err(error),
+		}
+	}
+	Err(folder_not_found(address))
+}
+
+/// Finds a usable saved listing, including when a branch name contains a slash.
+fn cachedGitHubFolder(
+	address: &FolderAddress, requireSkill: bool, maximumAge: Duration, staleReason: Option<String>,
+) -> Option<GitHubFolder> {
+	address.branch_lengths().find_map(|length| {
+		let (reference, path) = address.split(length);
+		let (_, tree) = savedFolderTree(&address.source, &reference, &path, maximumAge)?;
+		folderFromTree(tree, &path, requireSkill, staleReason.clone())
+	})
+}
+
+/// Finds the newest saved tree covering the path. Large repositories may have only a subtree saved.
+fn savedFolderTree(source: &str, reference: &str, path: &str, maximumAge: Duration) -> Option<(String, FileListEntry)> {
+	let scopes = std::iter::once("").chain(path.match_indices('/').map(|(index, _)| &path[..index]))
+		.chain(std::iter::once(path));
+	scopes.map(|scope| folderTreeKey(source, reference, scope))
+		.filter_map(|key| cachedFileList(&key, Some(maximumAge)).map(|tree| (key, tree)))
+		.min_by_key(|(_, tree)| std::cmp::Reverse(tree.fetched_at))
+}
+
+/// Builds a disk key without filesystem separators or ambiguity between its parts.
+fn folderTreeKey(source: &str, reference: &str, scope: &str) -> String {
+	let identity = format!("{}\n{reference}\n{scope}", source.to_ascii_lowercase());
+	format!("github-folder-{:x}", Sha256::digest(identity))
+}
+
+/// Revalidates the reference and fetches a tree only when the commit changed.
+async fn refreshFolderTree(
+	client: &reqwest::Client,
+	source: &str,
+	reference: &str,
+	path: &str,
+	saved: Option<&(String, FileListEntry)>,
+) -> Result<Option<FileListEntry>, String> {
+	let Some(revision) = resolveRevision(client, source, reference).await? else {
+		return Ok(None);
+	};
+	if let Some((key, tree)) = saved.filter(|(_, tree)| tree.revision.as_deref() == Some(&revision)) {
+		let mut refreshed = tree.clone();
+		refreshed.fetched_at = now_seconds();
+		saveRepositoryTree(key, &refreshed);
+		return Ok(Some(refreshed));
+	}
+
+	let (scope, files) = match fetchRepositoryTree(client, source, &revision).await {
+		Ok(files) => ("", files),
+		Err(error) if error == "skills_too_many_files" => {
+			let Some(mut files) = fetch_folder_files(client, source, &revision, path).await? else {
+				return Ok(None);
+			};
+			for file in &mut files {
+				file.path = format!("{path}/{}", file.path);
+			}
+			(path, files)
+		}
+		Err(error) => return Err(error),
+	};
+	let tree = FileListEntry { fetched_at: now_seconds(), revision: Some(revision), files };
+	saveRepositoryTree(&folderTreeKey(source, reference, scope), &tree);
+	Ok(Some(tree))
+}
+
+/// Selects the files inside the folder without listing it again on GitHub.
+fn folderFromTree(
+	tree: FileListEntry, path: &str, requireSkill: bool, staleReason: Option<String>,
+) -> Option<GitHubFolder> {
+	let prefix = format!("{path}/");
+	let files: Vec<_> = tree.files.into_iter().filter_map(|mut file| {
+		file.path = file.path.strip_prefix(&prefix)?.to_string();
+		Some(file)
+	}).collect();
+	if files.is_empty() || (requireSkill && files.iter().any(|file| file.path == "SKILL.md") == false) {
+		return None;
+	}
+	Some(GitHubFolder { revision: tree.revision?, path: path.into(), files, staleReason })
 }
 
 /// Resolves a folder address and lists its files using the same immutable revision.
@@ -319,12 +456,22 @@ fn storeRepositoryFiles(source: &str, revision: Option<String>, files: &[Reposit
         revision,
         files: files.to_vec(),
     };
-    write_entry(&cache_folder(), source, &entry);
-    file_list_cache().lock().unwrap_or_else(|error| error.into_inner()).insert(source.to_string(), entry);
+    saveRepositoryTree(source, &entry);
+}
+
+/// Saves a complete tree atomically for reuse across processes.
+fn saveRepositoryTree(key: &str, entry: &FileListEntry) {
+    write_entry(&cache_folder(), key, entry);
+    file_list_cache().lock().unwrap_or_else(|error| error.into_inner()).insert(key.to_string(), entry.clone());
 }
 
 pub(super) async fn fetch_repository_files(client: &reqwest::Client, source: &str) -> Result<Vec<RepositoryFile>, String> {
-    let url = format!("https://api.github.com/repos/{source}/git/trees/HEAD?recursive=1");
+    fetchRepositoryTree(client, source, "HEAD").await
+}
+
+/// Reads the complete tree at a reference, rejecting partial listings.
+async fn fetchRepositoryTree(client: &reqwest::Client, source: &str, revision: &str) -> Result<Vec<RepositoryFile>, String> {
+    let url = format!("https://api.github.com/repos/{source}/git/trees/{revision}?recursive=1");
     let response = requestGitHubApi(client, &url).await?;
     let status = response.status().as_u16();
     if status != 200 {
@@ -541,6 +688,196 @@ mod tests {
         let mut repositoryTrees = RepositoryTrees::default();
         assert_eq!(repositoryTrees.headRevision(&client, source).await.unwrap().as_deref(), Some(revision));
         assert_eq!(pinnedRepositoryFiles(&mut repositoryTrees, &client, source, revision).await.unwrap(), files);
+    }
+
+    #[tokio::test]
+    async fn githubDiscoveryAndConcurrentRowsShareTwoRequests() {
+        use crate::skills::cache::TEST_CACHE_FOLDER;
+        use crate::skills::folderAddress::parse_folder_address;
+        use crate::skills::search::findSkillFolders;
+        use crate::skills::testSupport::{fake_server, FakeResponse};
+
+        let revisionChanged = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let serverRevisionChanged = revisionChanged.clone();
+        let server = fake_server(move |path| match path {
+            "/repos/test-owner/share-folder-tree/commits/main" => {
+                if serverRevisionChanged.load(std::sync::atomic::Ordering::Relaxed) {
+                    FakeResponse::ok(r#"{"sha":"second"}"#)
+                } else {
+                    FakeResponse::ok(r#"{"sha":"first"}"#)
+                }
+            }
+            "/repos/test-owner/share-folder-tree/git/trees/second?recursive=1" => FakeResponse::ok(
+                r#"{"tree":[{"path":"skills/second-revision/SKILL.md","type":"blob","size":10}]}"#,
+            ),
+            "/repos/test-owner/share-folder-tree/git/trees/first?recursive=1" => FakeResponse::ok(
+                r#"{"tree":[{"path":"skills/one/SKILL.md","type":"blob","size":10},{"path":"skills/one/run.sh","type":"blob","size":20},{"path":"skills/two/SKILL.md","type":"blob","size":10}]}"#,
+            ),
+            _ => FakeResponse::status(404),
+        }).await;
+        let temporary = tempfile::tempdir().unwrap();
+        TEST_CACHE_FOLDER.scope(temporary.path().to_path_buf(), TEST_GITHUB_REQUESTS.scope(
+            (Some(server.base.clone()), Default::default()),
+            async {
+                let url = "https://github.com/test-owner/share-folder-tree/tree/main/skills";
+                let first = parse_folder_address(&format!("{url}/one")).unwrap();
+                let second = parse_folder_address(&format!("{url}/two")).unwrap();
+                let client = reqwest::Client::new();
+                let (search, first, second) = tokio::join!(
+                    findSkillFolders(url.into(), false),
+                    readGitHubFolder(&client, &first, false, true),
+                    readGitHubFolder(&client, &second, false, true),
+                );
+                assert_eq!(search.unwrap().urls.len(), 2);
+                assert_eq!(first.unwrap().files[1].path, "run.sh");
+                assert_eq!(second.unwrap().revision, "first");
+                assert_eq!(server.requests().len(), 2);
+                // Simulate reopening after the in-memory tree has been discarded.
+                file_list_cache().lock().unwrap().remove(&folderTreeKey("test-owner/share-folder-tree", "main", ""));
+                assert_eq!(findSkillFolders(url.into(), false).await.unwrap().urls.len(), 2);
+                assert_eq!(server.requests().len(), 2);
+                assert_eq!(findSkillFolders(url.into(), true).await.unwrap().urls.len(), 2);
+                assert_eq!(server.requests().len(), 3);
+                revisionChanged.store(true, std::sync::atomic::Ordering::Relaxed);
+                let changed = findSkillFolders(url.into(), true).await.unwrap();
+                assert_eq!(changed.urls, [format!("{url}/second-revision")]);
+                assert_eq!(findSkillFolders(url.into(), false).await.unwrap().urls, changed.urls);
+                assert_eq!(server.requests().len(), 5);
+            },
+        )).await;
+    }
+
+    #[tokio::test]
+    async fn githubSharesScopedFallbackForTruncatedTreeAndBranchWithSlash() {
+        use crate::skills::cache::TEST_CACHE_FOLDER;
+        use crate::skills::folderAddress::parse_folder_address;
+        use crate::skills::testSupport::{fake_server, FakeResponse};
+
+        let server = fake_server(|path| match path.strip_prefix("/repos/test-owner/scoped-folder-tree") {
+            Some("/commits/feature%2Fskills") => FakeResponse::ok(r#"{"sha":"pinned"}"#),
+            Some("/git/trees/pinned?recursive=1") => FakeResponse::ok(r#"{"tree":[],"truncated":true}"#),
+            Some("/git/trees/pinned:plugins?recursive=1") => FakeResponse::ok(
+                r#"{"tree":[{"path":"example/SKILL.md","type":"blob","size":10}]}"#,
+            ),
+            _ => FakeResponse::status(404),
+        }).await;
+        let directory = tempfile::tempdir().unwrap();
+        TEST_CACHE_FOLDER.scope(directory.path().to_path_buf(), TEST_GITHUB_REQUESTS.scope(
+            (Some(server.base.clone()), Default::default()),
+            async {
+                let url = "https://github.com/test-owner/scoped-folder-tree/tree/feature/skills/plugins";
+                let parent = parse_folder_address(url).unwrap();
+                let child = parse_folder_address(&format!("{url}/example")).unwrap();
+                let client = reqwest::Client::new();
+
+                let listing = readGitHubFolder(&client, &parent, false, false).await.unwrap();
+                assert_eq!(listing.files[0].path, "example/SKILL.md");
+                assert_eq!(server.requests().len(), 4);
+                let comparison = readGitHubFolder(&client, &child, false, true).await.unwrap();
+                assert_eq!(comparison.files[0].path, "SKILL.md");
+                assert_eq!(server.requests().len(), 4);
+            },
+        )).await;
+    }
+
+    #[tokio::test]
+    async fn githubRefreshKeepsSavedResultsWhenGitHubRefuses() {
+        use crate::skills::cache::TEST_CACHE_FOLDER;
+        use crate::skills::search::findSkillFolders;
+        use crate::skills::testSupport::{fake_server, FakeResponse};
+
+        let server = fake_server(|_| FakeResponse::status(429).with_header("retry-after", "0")).await;
+        let directory = tempfile::tempdir().unwrap();
+        TEST_CACHE_FOLDER.scope(directory.path().to_path_buf(), TEST_GITHUB_REQUESTS.scope(
+            (Some(server.base.clone()), Default::default()),
+            async {
+                let key = folderTreeKey("test-owner/limited-folder-tree", "main", "");
+                saveRepositoryTree(&key, &FileListEntry {
+                    fetched_at: now_seconds() - FILE_LIST_TTL.as_secs() - 1,
+                    revision: Some("saved".into()),
+                    files: vec![RepositoryFile { path: "skills/example/SKILL.md".into(), size: 10 }],
+                });
+                let result = findSkillFolders(
+                    "https://github.com/test-owner/limited-folder-tree/tree/main/skills".into(), true,
+                ).await.unwrap();
+                assert_eq!(result.urls.len(), 1);
+                assert!(result.staleReason.unwrap().starts_with("skills_github_rate_limit"));
+                assert_eq!(server.requests().len(), 1);
+            },
+        )).await;
+    }
+
+    #[tokio::test]
+    #[ignore = "uses the public Coding Agent Plugins repository and GitHub request quota"]
+    async fn liveCodingAgentPluginsFolderSearchCountsGitHubRequests() {
+        use crate::skills::cache::TEST_CACHE_FOLDER;
+        use crate::skills::folderAddress::parse_folder_address;
+        use crate::skills::install::skillsCompare;
+        use crate::skills::localFolder::copy_local_folder;
+        use crate::skills::search::findSkillFolders;
+        use std::path::Path;
+
+        let directory = tempfile::tempdir().unwrap();
+        TEST_CACHE_FOLDER.scope(directory.path().join("cache"), TEST_GITHUB_REQUESTS.scope(
+            (None, Default::default()),
+            async {
+                let url = "https://github.com/jeromeetienne/coding_agent_plugins/tree/main/skills";
+                let source = "jeromeetienne/coding_agent_plugins";
+                let skillName = "context_md_system";
+                let skillUrl = format!("{url}/{skillName}");
+                let result = findSkillFolders(url.into(), false).await.unwrap();
+                assert!(result.urls.len() >= 14);
+                assert!(result.urls.contains(&skillUrl));
+                let client = http_client().unwrap();
+                let mut supportingFileCount = 0;
+                for childUrl in &result.urls {
+                    let child = parse_folder_address(childUrl).unwrap();
+                    let folder = readGitHubFolder(&client, &child, false, true).await.unwrap();
+                    supportingFileCount += folder.files.len() - 1;
+                }
+                assert!(supportingFileCount > 0);
+
+                let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3).unwrap();
+                let installedCopy = checkout.join(".agents/skills").join(skillName);
+                let mut downloadCount = 0;
+                let mut firstComparison = None;
+                for name in ["first workspace", "second workspace"] {
+                    let workspace = directory.path().join(name);
+                    let skillFolder = workspace.join(".agents/skills").join(skillName);
+                    std::fs::create_dir_all(&skillFolder).unwrap();
+                    copy_local_folder(&installedCopy, &skillFolder, 200, 2_000_000).unwrap();
+                    let comparison = skillsCompare(
+                        "workspace".into(), Some(workspace.display().to_string()), skillName.into(), source.into(),
+                        Some(skillUrl.clone()), None,
+                    ).await.unwrap();
+                    assert!(comparison.staleReason.is_none());
+                    let rawDownloads = TEST_GITHUB_REQUESTS.with(|(_, requests)| {
+                        requests.borrow().iter().filter(|url| url.starts_with("https://raw.githubusercontent.com/")).count()
+                    });
+                    if let Some(firstComparison) = firstComparison {
+                        assert_eq!(comparison.isSame, firstComparison);
+                        assert_eq!(rawDownloads, downloadCount);
+                    } else {
+                        assert!(rawDownloads > 0);
+                        downloadCount = rawDownloads;
+                        firstComparison = Some(comparison.isSame);
+                    }
+                }
+                assert_eq!(findSkillFolders(url.into(), false).await.unwrap().urls, result.urls);
+                TEST_GITHUB_REQUESTS.with(|(_, requests)| {
+                    let requests = requests.borrow();
+                    let restRequests: Vec<_> = requests.iter()
+                        .filter(|url| url.starts_with("https://api.github.com/")).collect();
+                    println!("{} REST requests, {} skill folders, {} supporting files",
+                        restRequests.len(), result.urls.len(), supportingFileCount);
+                    for request in &restRequests {
+                        println!("GET {request}");
+                    }
+                    println!("First installed comparison: {downloadCount} raw downloads. Second workspace: 0 additional downloads.");
+                    assert_eq!(restRequests.len(), 2);
+                });
+            },
+        )).await;
     }
 
     #[test]

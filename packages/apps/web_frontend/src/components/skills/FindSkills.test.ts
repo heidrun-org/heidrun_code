@@ -277,7 +277,7 @@ describe("FindSkills: source Local folder", () => {
 
 describe("FindSkills: source Code hosting", () => {
   async function mountCodeHosting(answers: Record<string, unknown> = {}) {
-    const mounted = await mountFind({ skills_find_folders: [FOLDER_URL], ...answers });
+    const mounted = await mountFind({ skills_find_folders: { urls: [FOLDER_URL], staleReason: null }, ...answers });
     await mounted.wrapper.findAll(".sourceChoice input[type=radio]")[2].setValue(true);
     return mounted;
   }
@@ -324,7 +324,7 @@ describe("FindSkills: source Code hosting", () => {
     }
     await flushPromises();
     expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith("skills_find_folders", { url: FOLDER_URL });
+    expect(invoke).toHaveBeenCalledWith("skills_find_folders", { url: FOLDER_URL, refresh: false });
     const rows = wrapper.findAll(".list .row");
     expect(rows).toHaveLength(1);
     expect(rows[0].get(".name").text()).toBe("pdf");
@@ -332,8 +332,24 @@ describe("FindSkills: source Code hosting", () => {
     expect(rows[0].findAll("button").map((button) => button.text())).toEqual(["Inspect", "Install"]);
   });
 
+  it("refreshes GitHub on request and keeps the saved rows when GitHub is rate limited", async () => {
+    const { wrapper } = await mountCodeHosting();
+    await typeAddress(wrapper, FOLDER_URL);
+    invoke.mockResolvedValue({
+      urls: [FOLDER_URL],
+      staleReason: "skills_github_rate_limit",
+    });
+
+    await wrapper.findAll("button").find((button) => button.text() === "Refresh")?.trigger("click");
+    await flushPromises();
+
+    expect(invoke).toHaveBeenLastCalledWith("skills_find_folders", { url: FOLDER_URL, refresh: true });
+    expect(wrapper.findAll(".list .row")).toHaveLength(1);
+    expect(wrapper.get('[role="status"]').text()).toContain("Showing saved GitHub results.");
+  });
+
   it("shows one row for a skill folder on GitLab", async () => {
-    const { wrapper } = await mountCodeHosting({ skills_find_folders: [GITLAB_URL] });
+    const { wrapper } = await mountCodeHosting({ skills_find_folders: { urls: [GITLAB_URL], staleReason: null } });
     await typeAddress(wrapper, GITLAB_URL);
     const rows = wrapper.findAll(".list .row");
     expect(rows).toHaveLength(1);
@@ -342,9 +358,9 @@ describe("FindSkills: source Code hosting", () => {
   });
 
   it("shows one row for each skill of a folder whose subfolders hold a skill", async () => {
-    const { wrapper } = await mountCodeHosting({ skills_find_folders: [`${PARENT_URL}/docx`, `${PARENT_URL}/pdf`] });
+    const { wrapper } = await mountCodeHosting({ skills_find_folders: { urls: [`${PARENT_URL}/docx`, `${PARENT_URL}/pdf`], staleReason: null } });
     await typeAddress(wrapper, PARENT_URL);
-    expect(invoke).toHaveBeenCalledWith("skills_find_folders", { url: PARENT_URL });
+    expect(invoke).toHaveBeenCalledWith("skills_find_folders", { url: PARENT_URL, refresh: false });
     const rows = wrapper.findAll(".list .row");
     expect(rows.map((row) => row.get(".name").text())).toEqual(["docx", "pdf"]);
     expect(rows.map((row) => row.get(".sub").text())).toEqual([
@@ -358,7 +374,7 @@ describe("FindSkills: source Code hosting", () => {
 
   it("inspects the folder of one row of a list with the address of that row", async () => {
     const { wrapper } = await mountCodeHosting({
-      skills_find_folders: [`${PARENT_URL}/docx`, `${PARENT_URL}/pdf`],
+      skills_find_folders: { urls: [`${PARENT_URL}/docx`, `${PARENT_URL}/pdf`], staleReason: null },
       skills_preview_folder: "---\nname: pdf\n---",
     });
     await typeAddress(wrapper, PARENT_URL);
@@ -399,14 +415,14 @@ describe("FindSkills: source Code hosting", () => {
     await flushPromises();
     expect(wrapper.get("p.keys").text()).toBe("Searching…");
     skills.skills.address = FOLDER_URL;
-    slow.finish([`${PARENT_URL}/docx`]);
+    slow.finish({ urls: [`${PARENT_URL}/docx`], staleReason: null });
     await search;
     await flushPromises();
     expect(wrapper.findAll(".list .row")).toHaveLength(0);
   });
 
   it("removes the error when the address becomes right, and clears the result when the field is emptied", async () => {
-    const { wrapper } = await mountCodeHosting({ skills_find_folders: [GITLAB_URL] });
+    const { wrapper } = await mountCodeHosting({ skills_find_folders: { urls: [GITLAB_URL], staleReason: null } });
     await typeAddress(wrapper, "https://gitlab.com/acme");
     expect(wrapper.find(".err").exists()).toBe(true);
     await typeAddress(wrapper, GITLAB_URL);

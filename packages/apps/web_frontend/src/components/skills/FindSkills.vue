@@ -26,6 +26,9 @@ import { t } from "../../i18n/index";
     <p v-else-if="skills.searchError !== ''" class="err">{{ skills.searchError }}</p>
     <p v-else-if="skills.searched && skills.results.length === 0" class="keys">{{ t("settingsSkills.noResult") }}</p>
     <p v-else-if="skills.results.length === 0" class="keys">{{ t("settingsSkills.resultEmpty") }}</p>
+    <p v-if="skills.source === 'codeHosting' && skills.addressNotice !== ''" class="keys" role="status">
+      {{ skills.addressNotice }}
+    </p>
     <div v-if="skills.results.length > 0" class="list">
       <SkillSearchResultRow v-for="result in skills.results" :key="resultKey(result)" :result="result" />
     </div>
