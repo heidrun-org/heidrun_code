@@ -68,12 +68,12 @@ function twoWorkspaces(herdrStatus: AgentInfo['agent_status'] = 'working') {
 }
 
 /** Builds a crowded model: `workspaceCount` workspaces of `tabCount` tabs, each tab with one Claude Code. */
-function crowded(workspaceCount: number, tabCount: number) {
+function crowded(workspaceCount: number, tabCount: number, names: string[] = []) {
 	const workspaces: WorkspaceInfo[] = [];
 	const tabs: TabInfo[] = [];
 	const panes: AgentInfo[] = [];
 	for (let workspaceIndex = 1; workspaceIndex <= workspaceCount; workspaceIndex += 1) {
-		workspaces.push(HeidrunCodeDashboardTestFixtures.workspace(`w${workspaceIndex}`, workspaceIndex, `workspace ${workspaceIndex}`));
+		workspaces.push(HeidrunCodeDashboardTestFixtures.workspace(`w${workspaceIndex}`, workspaceIndex, names[workspaceIndex - 1] ?? `workspace ${workspaceIndex}`));
 		for (let tabIndex = 1; tabIndex <= tabCount; tabIndex += 1) {
 			const tabId = `w${workspaceIndex}:t${tabIndex}`;
 			tabs.push(HeidrunCodeDashboardTestFixtures.tab(tabId, `w${workspaceIndex}`, tabIndex, `a very long tab name number ${tabIndex}`));
@@ -205,10 +205,7 @@ describe('HeidrunCodeDashboardLayout.compute', () => {
 describe('HeidrunCodeDashboardLayout.compute, workspace labels', () => {
 	it('puts the box of each workspace label on the line to Heidrun, at the first third from the hexagon, at every angle', () => {
 		const names = ['project-management', 'coding_agent_plugin', 'Heidrun Notebook', 'website', 'heidrun_data', 'a', 'promotional_videos'];
-		const workspaces = names.map((name, index) => HeidrunCodeDashboardTestFixtures.workspace(`w${index}`, index + 1, name));
-		const layout = HeidrunCodeDashboardLayout.compute(HeidrunCodeDashboardModelBuilder.build(HeidrunCodeDashboardTestFixtures.input({
-			workspaces,
-		})));
+		const layout = HeidrunCodeDashboardLayout.compute(crowded(names.length, 1, names));
 		expect(layout.workspaces).toHaveLength(7);
 		for (const workspace of layout.workspaces) {
 			const distance = Math.hypot(workspace.labelX, workspace.labelY);
@@ -237,9 +234,7 @@ describe('HeidrunCodeDashboardLayout.compute, workspace labels', () => {
 
 	it('keeps the full name of a very long workspace name, at the smallest size of text, in the middle of its room', () => {
 		const name = 'a workspace with a very long name that never fits in the room of its label';
-		const layout = HeidrunCodeDashboardLayout.compute(HeidrunCodeDashboardModelBuilder.build(HeidrunCodeDashboardTestFixtures.input({
-			workspaces: [HeidrunCodeDashboardTestFixtures.workspace('w1', 1, name), HeidrunCodeDashboardTestFixtures.workspace('w2', 2, 'other')],
-		})));
+		const layout = HeidrunCodeDashboardLayout.compute(crowded(2, 1, [name, 'other']));
 		const workspace = layout.workspaces[0];
 		expect(workspace.labelText).toBe(name);
 		expect(workspace.labelFontSize).toBe(HEIDRUN_CODE_DASHBOARD_WORKSPACE_LABEL_MINIMUM_FONT_SIZE);

@@ -24,13 +24,18 @@ function codingAgents(model: HeidrunCodeDashboardModel): HeidrunCodeDashboardCod
 }
 
 describe('HeidrunCodeDashboardModelBuilder: hierarchy and identity', () => {
-	it('builds Heidrun, the workspaces by number, the tabs by number, and one coding agent for each agent pane', () => {
+	it('orders workspaces with coding agents and their tabs by number', () => {
 		const model = HeidrunCodeDashboardModelBuilder.build(fixtures.input({
-			workspaces: [fixtures.workspace('w2', 2, 'second'), fixtures.workspace('w1', 1, 'first')],
+			workspaces: [
+				fixtures.workspace('w2', 2, 'second'),
+				fixtures.workspace('w1', 1, 'first'),
+				fixtures.workspace('w3', 3, 'third'),
+			],
 			tabs: [
 				fixtures.tab('w1:t2', 'w1', 2, 'Tab two'),
 				fixtures.tab('w1:t1', 'w1', 1, 'Tab one'),
 				fixtures.tab('w2:t1', 'w2', 1, 'Tab one'),
+				fixtures.tab('w3:t1', 'w3', 1, 'Shell'),
 			],
 			panes: [
 				fixtures.pane('w1:p1', 'term_a', 'w1:t1', {
@@ -39,7 +44,11 @@ describe('HeidrunCodeDashboardModelBuilder: hierarchy and identity', () => {
 				fixtures.pane('w1:p2', 'term_b', 'w1:t2', {
 					agent: 'codex',
 				}),
-				fixtures.pane('w2:p1', 'term_c', 'w2:t1'),
+				fixtures.pane('w2:p1', 'term_c', 'w2:t1', {
+					agent: 'codex',
+					agent_status: 'idle',
+				}),
+				fixtures.pane('w3:p1', 'term_d', 'w3:t1'),
 			],
 		}));
 		expect(model.nodeId).toBe('heidrun');
@@ -48,7 +57,7 @@ describe('HeidrunCodeDashboardModelBuilder: hierarchy and identity', () => {
 		expect(model.workspaces[0].folder).toBe('/projects/first');
 		expect(model.workspaces[0].tabs.map((tab) => tab.label)).toEqual(['Tab one', 'Tab two']);
 		expect(model.workspaces[0].tabs[0].codingAgents[0].nodeId).toBe('coding_agent:term_a:claude');
-		expect(model.workspaces[1].tabs[0].codingAgents).toEqual([]);
+		expect(model.workspaces[1].tabs[0].codingAgents[0].status).toBe('idle');
 		expect(model.observationsState).toBe('none');
 	});
 
@@ -98,8 +107,9 @@ describe('HeidrunCodeDashboardModelBuilder: hierarchy and identity', () => {
 		const moved = codingAgents(after)[0];
 		expect(moved.nodeId).toBe(codingAgents(before)[0].nodeId);
 		expect([moved.paneId, moved.workspaceId, moved.tabId]).toEqual(['w2:p2', 'w2', 'w2:t2']);
-		expect(after.workspaces[0].tabs).toEqual([]);
-		expect(after.workspaces[1].tabs[1].codingAgents).toHaveLength(1);
+		expect(before.workspaces.map((workspace) => workspace.workspaceId)).toEqual(['w1']);
+		expect(after.workspaces.map((workspace) => workspace.workspaceId)).toEqual(['w2']);
+		expect(after.workspaces[0].tabs[1].codingAgents).toHaveLength(1);
 	});
 
 	it('keeps a terminal whose coding agent stopped out of the coding agents, and gives a new node to a new agent', () => {
@@ -116,7 +126,7 @@ describe('HeidrunCodeDashboardModelBuilder: hierarchy and identity', () => {
 				agent: null,
 			}],
 		}));
-		expect(codingAgents(stopped)).toEqual([]);
+		expect(stopped.workspaces).toEqual([]);
 		const replaced = HeidrunCodeDashboardModelBuilder.build(fixtures.input({
 			...FRAME,
 			panes: [{

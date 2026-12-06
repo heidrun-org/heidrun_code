@@ -144,7 +144,7 @@ describe('HeidrunCodeDashboardNavigation.resolveSelection', () => {
 			'not_observed',
 			HeidrunCodeDashboardNavigation.index(withoutOther),
 			HeidrunCodeDashboardNavigation.visibility(withoutOther, null),
-		)).toBe('tab:w2:t1');
+		)).toBe('heidrun');
 	});
 
 	it('moves to the nearest ancestor that shows when the filter hides the node', () => {
