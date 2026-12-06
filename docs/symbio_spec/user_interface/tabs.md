@@ -18,6 +18,8 @@ The Tab bar is visible at the top of the Viewport, inside its border, in normal 
 
 Each entry uses generous horizontal padding. Click anywhere on the entry, including its padding, to select its Tab and show that Tab’s Panes. The close button instead closes the Tab. A small terminal or coding agent icon sits between the status dot and the name. The icons are the Claude icon for Claude Code, the OpenAI icon for Codex, and the Google icon for Antigravity. See [Tab status icon](../behaviour/tabs.md#4-tab-status-icon) for which Pane supplies the icon. When a Pane records through voice input, the Tab shows a recording icon after its name.
 
+While a Tab waits for a generated name, a small ring spins around its coding agent icon. The current label and the other controls keep their space. Hovering over the Tab says **Generating Tab name…**. With reduced motion, the ring stays still. It disappears when the request finishes.
+
 The **Tabs** group in **Settings → General** contains **Automatically name coding agent Tabs** and **Maximum Tab width**. Automatic naming is on by default. The default maximum width is 320 layout pixels. Tabs can be as narrow as 170 pixels. Confirming a new width updates all Tabs and saves the choice. The names already displayed are used with the new width.
 
 ## 2. Plus button and Settings

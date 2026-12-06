@@ -2,6 +2,7 @@
   "label": "Onglets du workspace",
   "newName": "Nouveau nom de l’onglet",
   "tabTitle": "{name} · double-clic pour renommer · glisser pour déplacer",
+  "generatingName": "Génération du nom de l’onglet…",
   "remoteControlConnected": "Remote Control connecté",
   "remoteControlBadge": "RC",
   "closeConfirm": "Fermer",

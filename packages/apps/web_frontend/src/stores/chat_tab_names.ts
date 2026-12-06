@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { shallowReactive, shallowRef } from 'vue';
+import { request } from '../lib/api';
 import type { PaneInfo, TabInfo } from '../lib/types';
 import { settings } from './settings';
 
@@ -25,11 +26,41 @@ const titles = shallowRef<Titles>({
 let areTitlesObserved = true;
 
 const genericNames = new Set(['', 'claude', 'claude code', 'codex']);
-const summaries = new Map<string, string | null>();
+const LABELS_KEY = 'heidrun.generatedTabLabels';
+const RESUMED_TAB_LABEL_TOKEN = 'heidrun_resumed_tab_label';
+
+/** A generated label and the saved chat title it describes. */
+type SavedLabel = {
+	/** The title sent to the model. */
+	title: string;
+	/** The resulting Tab label. */
+	label: string;
+};
+
+const savedLabels = loadLabels();
 const displayedLabels = shallowReactive(new Map<string, string>());
 const pending = new Set<string>();
+const requestedTitles = shallowReactive(new Map<string, string>());
 let activeChats = new Map<string, Chat>();
-let activeTitles = new Set<string>();
+
+/** Returns the generated labels saved in the application's local preferences. */
+function loadLabels(): Map<string, SavedLabel> {
+	const labels = new Map<string, SavedLabel>();
+	try {
+		const entries: Record<string, Partial<SavedLabel> | null> = JSON.parse(localStorage.getItem(LABELS_KEY) ?? '{}');
+		for (const [key, entry] of Object.entries(entries)) {
+			if (typeof entry?.title === 'string' && typeof entry.label === 'string' && entry.label.trim() !== '') {
+				labels.set(key, {
+					title: entry.title,
+					label: entry.label,
+				});
+			}
+		}
+	} catch {
+		// A missing or unreadable cache leaves the stored Tab names available.
+	}
+	return labels;
+}
 
 /**
  * Identifies a chat independently of changes to its saved title.
@@ -49,17 +80,41 @@ export function chatTabLabel(chat: Chat | undefined): string | null {
 	return chat === undefined ? null : displayedLabels.get(chatKey(chat)) ?? null;
 }
 
-/** Applies finished summaries to the current chats and keeps existing labels while new requests are pending. */
-function publishLabels(): void {
-	for (const [key, chat] of activeChats) {
-		const title = savedChatTitle(chat);
-		if (title === null) {
-			displayedLabels.delete(key);
+/**
+ * Reports whether this chat is waiting for a generated label.
+ * @param chat The chat whose label the Tab can display.
+ * @returns True while the request is queued or running.
+ */
+export function isChatTabNamingPending(chat: Chat | undefined): boolean {
+	return chat !== undefined && requestedTitles.has(chatKey(chat));
+}
+
+/**
+ * Publishes a finished summary to the chats that still request the title and saves it for later launches.
+ * @param title The title sent to the model.
+ * @param label The generated label, or null when the request failed.
+ */
+function finishSummary(title: string, label: string | null): void {
+	let didSave = false;
+	for (const [key, requestedTitle] of requestedTitles) {
+		if (requestedTitle !== title) {
 			continue;
 		}
-		const summary = summaries.get(title);
-		if (summary !== null && summary !== undefined) {
-			displayedLabels.set(key, summary);
+		requestedTitles.delete(key);
+		if (label !== null && settings.automaticTabNames) {
+			savedLabels.set(key, {
+				title,
+				label,
+			});
+			displayedLabels.set(key, label);
+			didSave = true;
+		}
+	}
+	if (didSave) {
+		try {
+			localStorage.setItem(LABELS_KEY, JSON.stringify(Object.fromEntries(savedLabels)));
+		} catch {
+			// The label remains visible if preferences cannot be written.
 		}
 	}
 }
@@ -69,11 +124,11 @@ function summarizeTitles(): void {
 	if (settings.automaticTabNames === false) {
 		return;
 	}
-	for (const title of activeTitles) {
+	for (const title of requestedTitles.values()) {
 		if (pending.size >= 2) {
 			return;
 		}
-		if (summaries.has(title) === false && pending.has(title) === false) {
+		if (pending.has(title) === false) {
 			pending.add(title);
 			void summarizeTitle(title);
 		}
@@ -102,12 +157,57 @@ async function summarizeTitle(title: string): Promise<void> {
 		// Keep the current Tab label when a background request fails.
 	} finally {
 		pending.delete(title);
-		if (settings.automaticTabNames && activeTitles.has(title)) {
-			summaries.set(title, summary);
-			publishLabels();
-		}
+		finishSummary(title, summary);
 		summarizeTitles();
 	}
+}
+
+/**
+ * Encodes a Tab identifier and its original label in a short Herdr token.
+ * @param tabId The Tab that was opened from Past chats.
+ * @param label The original label supplied by Past chats.
+ * @returns The Tab identifier and the FNV-1a hash of the label.
+ */
+export function resumedTabLabelToken(tabId: string, label: string): string {
+	// Herdr limits token values to 80 bytes. Hashing keeps long names and Unicode names comparable.
+	let hash = 0xcbf29ce484222325n;
+	for (const byte of new TextEncoder().encode(label)) {
+		hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+	}
+	return `${tabId}:${hash.toString(16)}`;
+}
+
+/**
+ * Records the original name supplied by Past chats, or clears it when the developer names the Tab.
+ * @param pane The Pane of the reopened chat.
+ * @param label The original Tab label, or null to clear it.
+ * @returns When the metadata has been sent to Herdr.
+ */
+export async function setResumedTabLabel(pane: PaneInfo, label: string | null): Promise<void> {
+	try {
+		await request('pane.report_metadata', {
+			pane_id: pane.pane_id,
+			source: 'heidrun:tab-naming',
+			tokens: {
+				[RESUMED_TAB_LABEL_TOKEN]: label === null ? null : resumedTabLabelToken(pane.tab_id, label),
+			},
+		});
+	} catch {
+		// Keep the stored Tab name when the metadata cannot be sent.
+	}
+}
+
+/**
+ * Checks whether the Tab still uses the original name supplied by Past chats.
+ * @param pane The Pane of the reopened chat.
+ * @param tab The Tab containing the Pane.
+ * @returns True when the current Tab and its name match the recorded opening name.
+ */
+export function hasResumedTabLabel(pane: PaneInfo, tab: TabInfo): boolean {
+	const token = pane.tokens?.[RESUMED_TAB_LABEL_TOKEN];
+	return pane.tab_id === tab.tab_id
+		&& token !== undefined
+		&& token === resumedTabLabelToken(tab.tab_id, tab.label);
 }
 
 /**
@@ -131,7 +231,10 @@ export function chatTabTargets(tabs: readonly TabInfo[], panes: readonly PaneInf
 		const pane = agentPanes.get(tab.tab_id);
 		const storedName = tab.label?.trim().toLowerCase() ?? '';
 		const isDefaultName = genericNames.has(storedName) || storedName === String(tab.number);
-		if (pane === null || pane === undefined || isDefaultName === false) {
+		if (pane === null || pane === undefined) {
+			continue;
+		}
+		if (isDefaultName === false && hasResumedTabLabel(pane, tab) === false) {
 			continue;
 		}
 		const agent = pane.agent ?? pane.agent_session?.agent;
@@ -156,13 +259,14 @@ export function chatTabTargets(tabs: readonly TabInfo[], panes: readonly PaneInf
 /**
  * Returns the saved title when there is a specific name for this chat.
  * @param chat The chat whose saved name the Tab can display.
+ * @param snapshot The saved titles to read, using the current snapshot by default.
  * @returns The full name, or null until there is a specific saved name.
  */
-export function savedChatTitle(chat: Chat | undefined): string | null {
+export function savedChatTitle(chat: Chat | undefined, snapshot = titles.value): string | null {
 	if (chat === undefined) {
 		return null;
 	}
-	const title = titles.value[chat.agent][chat.id]?.replace(/\s+/gu, ' ').trim() ?? '';
+	const title = snapshot[chat.agent][chat.id]?.replace(/\s+/gu, ' ').trim() ?? '';
 	return genericNames.has(title.toLowerCase()) ? null : title;
 }
 
@@ -194,10 +298,23 @@ export async function refreshChatTabNames(targets: ReadonlyMap<string, Chat>): P
 	if (changed) {
 		titles.value = next;
 	}
+	const previousChats = activeChats;
 	activeChats = new Map();
 	if (settings.automaticTabNames) {
 		for (const chat of targets.values()) {
-			activeChats.set(chatKey(chat), chat);
+			const key = chatKey(chat);
+			activeChats.set(key, chat);
+			const title = savedChatTitle(chat);
+			const saved = savedLabels.get(key);
+			if (title === null) {
+				displayedLabels.delete(key);
+				requestedTitles.delete(key);
+			} else if (saved?.title === title) {
+				displayedLabels.set(key, saved.label);
+				requestedTitles.delete(key);
+			} else if (previousChats.has(key) && savedChatTitle(chat, current) !== title) {
+				requestedTitles.set(key, title);
+			}
 		}
 	}
 	for (const key of displayedLabels.keys()) {
@@ -205,12 +322,10 @@ export async function refreshChatTabNames(targets: ReadonlyMap<string, Chat>): P
 			displayedLabels.delete(key);
 		}
 	}
-	activeTitles = new Set(Array.from(activeChats.values(), savedChatTitle).filter((title) => title !== null));
-	for (const title of summaries.keys()) {
-		if (activeTitles.has(title) === false) {
-			summaries.delete(title);
+	for (const key of requestedTitles.keys()) {
+		if (activeChats.has(key) === false) {
+			requestedTitles.delete(key);
 		}
 	}
-	publishLabels();
 	summarizeTitles();
 }

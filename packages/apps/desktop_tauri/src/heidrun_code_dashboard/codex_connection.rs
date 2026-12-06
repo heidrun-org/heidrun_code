@@ -14,7 +14,7 @@ pub const READ_ONLY_METHODS: &[&str] = &["thread/read", "thread/list", "thread/i
 pub const CHAT_PREPARATION_METHODS: &[&str] = &["thread/start", "thread/name/set"];
 
 /// The largest message that the connection accepts, in bytes.
-const MAXIMUM_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
+pub(super) const MAXIMUM_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
 /// The largest answer to the opening request, in bytes.
 const MAXIMUM_HANDSHAKE_BYTES: usize = 64 * 1024;
 

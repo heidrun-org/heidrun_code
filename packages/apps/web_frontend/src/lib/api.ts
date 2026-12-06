@@ -136,12 +136,12 @@ export function heidrunCodeDashboardClaudeObservationFolder(): Promise<string> {
 }
 
 /**
- * Creates and names the chat of a new Codex pane on the shared Codex server, so that the pane starts
+ * Creates and names the chat of a new Codex pane with the shared server or a temporary Codex process, so the pane starts
  * `codex resume <identifier>` and Herdr knows its chat at once.
  * @param cwd - The folder of the chat.
  * @param name - The name of the chat: the tab name.
  * @param model - The model, or null for the default model.
- * @returns The chat identifier, or null when the shared Codex server is not available.
+ * @returns The chat identifier, or null when the chat could not be prepared.
  */
 export function codexPrepareChat(cwd: string, name: string, model: string | null): Promise<string | null> {
   return invoke<string | null>("codex_prepare_chat", { cwd, name, model });

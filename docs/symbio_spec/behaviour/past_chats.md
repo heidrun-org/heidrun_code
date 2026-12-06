@@ -43,6 +43,8 @@ The starting limit is five Chats. **Show more** raises the limit to 10, 20, then
 
 **Open in Heidrun Code** opens a new tab named after the Chat in the selected Workspace, starts in the Workspace folder, and resumes the Chat with the agent that saved it. Heidrun Code rejects a session identifier containing characters outside letters, digits, and dashes before passing it to the shell.
 
+When automatic Tab naming is on, the reopened Tab uses a matching saved short name and follows later Chat renames. Renaming the Tab itself takes precedence over automatic naming.
+
 The coding agent's app button asks the operating system to open the Chat in that app. See the [desktop opening evidence](../migration_reference/past_chats_conversion.md#23-opening-and-settings-evidence) for the limit of the Claude desktop evidence.
 
 ## 5. Reading and refreshing

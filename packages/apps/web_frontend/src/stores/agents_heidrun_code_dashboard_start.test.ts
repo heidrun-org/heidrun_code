@@ -241,7 +241,7 @@ describe("Codex starts in the chat that Heidrun Code prepared (issue 969)", () =
     expect(api.run).toHaveBeenCalledWith("p9", `codex resume '${CHAT_ID}'`);
   });
 
-  it("starts plain codex when the shared Codex server is not available", async () => {
+  it('starts plain codex when neither preparation path is available', async () => {
     await launch("codex", "gpt-6-luna");
     expect(api.run).toHaveBeenCalledWith("p1", "codex -m 'gpt-6-luna'");
   });
@@ -252,10 +252,23 @@ describe("Codex starts in the chat that Heidrun Code prepared (issue 969)", () =
     expect(api.run).toHaveBeenCalledWith("p1", "codex");
   });
 
-  it("prepares no chat to resume a saved chat", async () => {
-    await launch("codex", null, CHAT_ID);
+  it('reports the exact saved chat identifier when resuming Codex', async () => {
+    await launch('codex', null, CHAT_ID, 'Saved chat title');
     expect(api.codexPrepareChat).not.toHaveBeenCalled();
     expect(api.run).toHaveBeenCalledWith("p1", `codex resume '${CHAT_ID}'`);
+		expect(api.request).toHaveBeenCalledWith('pane.report_metadata', expect.objectContaining({
+			pane_id: 'p1',
+			tokens: {
+				heidrun_resumed_tab_label: expect.stringMatching(/^t1:[0-9a-f]{1,16}$/),
+			},
+		}));
+		expect(agentSessionReports()).toEqual([
+			['pane.report_agent_session', expect.objectContaining({
+				pane_id: 'p1',
+				agent: 'codex',
+				agent_session_id: CHAT_ID,
+			})],
+		]);
   });
 
   it("starts a launcher of the kind Coding agent in its prepared chat, with its model, its effort, and its prompt", async () => {
@@ -385,9 +398,8 @@ describe("Herdr learns the chat of a prepared Codex pane", () => {
     expect(JSON.stringify(sequences[1])).toMatch(/^\d+$/);
   });
 
-  it("sends no report for a plain codex, for a resumed chat, and for Claude Code", async () => {
+  it('sends no Codex identity report for plain codex or Claude Code', async () => {
     await launch("codex");
-    await launch("codex", null, CHAT_ID);
     settings.heidrunCodeDashboardClaudeObserver = true;
     vi.mocked(api.heidrunCodeDashboardClaudeObserverModPath).mockResolvedValue(MOD);
     await launch("claude");
