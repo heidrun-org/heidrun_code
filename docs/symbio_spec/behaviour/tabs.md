@@ -1,10 +1,10 @@
 # Tab creation, switching, and closing
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
-- Related issue: [issue 1152](https://github.com/heidrun-org/heidrun_code/issues/1152)
+- Related issue: [issue 1152](https://github.com/heidrun-org/heidrun_code/issues/1152), [issue 1226](https://github.com/heidrun-org/heidrun_code/issues/1226), [issue 1230](https://github.com/heidrun-org/heidrun_code/issues/1230)
 
 ## 0. Introduction
 
@@ -35,3 +35,7 @@ After closing the selected Tab, use [Pane focus history](../glossary/pane_focus_
 ## 4. Tab status icon
 
 A Pane with a recognized coding agent supplies the icon in preference to a terminal. The status priority runs from blocked through working, done, and idle, with unknown last. For equal status, prefer the selected Pane, then the focused Pane, then the first Pane in Tab order. A Tab with no recognized coding agent uses the terminal icon.
+
+## 5. Names from coding chats
+
+A Tab with a single Codex or Claude Code Pane can use a short label when Heidrun Code knows the chat identifier. The Tab can have a default name or the name provided when opening the chat from Past chats. Heidrun Code saves the generated label with the chat identifier and the title it describes. Opening Heidrun Code or reopening a chat restores a matching label without asking for a summary. An existing title without a saved label keeps the stored Tab name. A title change observed while Heidrun Code is open, including after the developer uses `/rename`, starts a new summary request. Heidrun Code asks a background coding agent to summarize only the saved title, using a few short words and putting the most recognizable words first. The visible Tab name changes only when the summary is ready. While the request runs or when it fails, the Tab keeps its current name. Hovering over the Tab shows the full saved title. Turning off automatic naming returns the Tab to its stored name and stops new summary requests. The request leaves the active chat unchanged. A Tab uses its stored name when it has a custom name, has several coding agents, or has no specific saved chat title. See [issue 1226](https://github.com/heidrun-org/heidrun_code/issues/1226).

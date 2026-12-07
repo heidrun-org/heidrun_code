@@ -1,10 +1,10 @@
 # Chat Information card behaviour
 
 - Created: 28 November 2026
-- Last updated: 30 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
-- Related issue: [issue 1160](https://github.com/heidrun-org/heidrun_code/issues/1160)
+- Related issue: [issue 1160](https://github.com/heidrun-org/heidrun_code/issues/1160), [issue 1237](https://github.com/heidrun-org/heidrun_code/issues/1237)
 
 ## 0. Introduction
 
@@ -30,7 +30,9 @@ Each opening of the card checks which files exist locally and on the locally kno
 
 Opening the references card loads each listed item, up to four at a time. GitHub reads stored issues and pull requests, including available stored items when a network refresh fails. GitLab looks up issues and merge requests through its command-line tool and can use a saved answer when live lookup fails. The card can show that details are unavailable. See [synchronization and caching](../migration_reference/chat_cards_conversion.md#22-reference-storage-and-synchronization).
 
-The open action opens the item's web page. The copy action writes the same address to the computer's clipboard. The chat action opens a new tab in the selected Workspace, names the tab after the item number, and starts the coding agent selected by **New tab**, or Claude Code when **New tab** is set to a terminal. The first message is `Let's chat about <web address>`.
+The open action opens the item's web page. The copy action writes the same address to the computer's clipboard. The chat action opens a new tab in the selected Workspace, and starts the coding agent selected by **New tab**, or Claude Code when **New tab** is set to a terminal. The first message is `Let's chat about <web address>`.
+
+An issue chat opens with the default Tab name and follows the [automatic Tab naming rules](tabs.md#5-names-from-coding-chats). A pull request (GitHub) or merge request (GitLab) chat opens with the item number as its Tab name.
 
 ### 3.1. Dashboard tracking for the chat action
 

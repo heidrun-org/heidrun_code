@@ -1,4 +1,8 @@
 {
+  "tabsTitle": "Tabs",
+  "automaticTabNames": "Automatically name coding agent Tabs",
+  "maximumTabWidth": "Maximum Tab width",
+  "tabWidthUnit": "px",
   "languageTitle": "Language",
   "timeFormatTitle": "Time format",
   "timeFormatLabel": "Time format",

@@ -85,18 +85,18 @@ The Issue Fix Implementation starts when the Issue Fix Setup is done. It starts 
 
 ### Issue Fix Review
 
-The Issue Fix Review starts when the Issue Fix Implementation is done. Without it, the developer cannot run the application, cannot observe the result, and cannot validate the change. The Issue Fix Review has two separate messages. Never put the two messages in one message.
+The Issue Fix Review starts when the Issue Fix Implementation is done. The developer follows the review instructions to inspect the result and confirm that the change works. The Issue Fix Review has two separate messages. Never put the two messages in one message.
 
-The first message asks the developer to review. Always do these steps, in this order:
+The first message asks the developer to review. Put any summary of the checks already performed above a separate, numbered review procedure.
 
-1. Tell the developer to look at the result.
-2. Give the value "Launch command", with the path of the temporary worktree, in its own `bash` code block.
-3. Say in one or two short lines what to look at, so that the developer can validate the change.
-4. Stop. The first message has no question and no button, and it says nothing about the pull request (on GitLab, the merge request) or about the merge. Write the launch command in the closing text of the message, never before a question box, so that the developer always sees it.
+1. Start the procedure with a standalone step to enter the temporary worktree. Put the exact `cd` command with the absolute worktree path, quoted if needed, directly below the instruction in its own fenced `bash` code block. Later commands use that directory.
+2. Give each review action a short, numbered instruction. Put each shell command in its own fenced `bash` code block directly below the instruction. Label prerequisites and optional actions explicitly. If sign-in requires approval in a browser, give the browser approval its own numbered instruction.
+3. At the step that uses the application or review sample, state whether the application is running or the sample is ready. When the application is already running, label the configured launch command as optional and say to use the launch command only for a restart. When the application needs to be started, give the configured launch command as a required step. When the project has no application to launch, give the configured review actions after the worktree step.
+4. Tell the developer what to inspect and what result to expect. Stop after the procedure. The first message has no question and no button, and it says nothing about the pull request (on GitLab, the merge request) or about the merge.
 
-The developer runs the application, then says that the result is reviewed. The second message comes only after that. Explain that Issue Fix Completion includes committing the reviewed changes, creating and merging the pull request, and closing the issue. Then ask exactly: "Do you approve the reviewed issue fix for completion?"
+The developer follows the review procedure, then says that the result is reviewed. The second message comes only after that. Explain that Issue Fix Completion includes committing the reviewed changes, creating and merging the pull request, and closing the issue. Then ask exactly: "Do you approve the reviewed issue fix for completion?"
 
-- Each time that the developer asks for a change, go back to the Issue Fix Implementation. Then give the launch command again, and start again with the first message.
+- Each time that the developer asks for a change, go back to the Issue Fix Implementation. Then send the numbered review procedure again with the current application or sample availability.
 - Never start the Issue Fix Completion (the commit, the pull request, the merge, and the closing of the issue) before the developer approves the reviewed issue fix for completion.
 
 ### Issue Fix Completion

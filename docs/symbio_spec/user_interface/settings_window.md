@@ -1,7 +1,7 @@
 # Settings Information cards, Guards, and Notifications
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1163](https://github.com/heidrun-org/heidrun_code/issues/1163)
@@ -47,3 +47,9 @@ When a single Guard interrupts a command, **Change this guard** is at the left o
 **System notification and sound for each kind** sits after quiet hours and before the status item setting. In one bordered list with rounded corners and the shared soft hover appearance, show each [notification kind](../behaviour/settings_controls.md#2-notification-delivery) in order. Each row places the kind's name and bilingual Information card control on the first line, with **Test** at the right. Put **System notification** on the second line and **Sound** and the sound choice on the third.
 
 When **System notification** is off, disable **Sound**, the sound choice, and **Test** for that row. With only **Sound** off, disable the sound choice. **Test** uses the current row settings with fixed example text. [Notification channel request](https://github.com/heidrun-org/heidrun_code/issues/857) · [Test and delivery behaviour](../behaviour/settings_controls.md#2-notification-delivery).
+
+## 4. Restore defaults
+
+Place a button to restore the section defaults below the last option in each section that contains restorable application preferences. Put a thin line above the button with a small gap between the line and the button and use the section name where space allows, as in **Restore Notifications defaults**. In **General**, place **Restore all settings defaults** on a separate row below **Restore general defaults**.
+
+Place a circled question mark to the right of each restore button. Its Information card explains what the action restores and what it preserves. Before applying either action, ask for confirmation. Name the affected section for a section restore. For an all-settings restore, describe the application preferences affected and explain that Mobile access and Dashboard network sharing turn off. Both actions preserve user-created content, including custom voice replacements, saved searches and Project guards. They also preserve project settings and pairing keys. [Restore defaults request](https://github.com/heidrun-org/heidrun_code/issues/1232).

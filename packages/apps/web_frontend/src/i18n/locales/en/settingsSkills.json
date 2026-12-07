@@ -22,6 +22,8 @@
   "folderPlaceholder": "/Users/you/skills/pdf",
   "folderChoose": "Choose folder…",
   "folderChooseTitle": "Choose the folder of the skill",
+  "refreshGitHubFolder": "Refresh",
+  "savedFolderResults": "Showing saved GitHub results. {reason}",
   "addressHelp": "A folder on GitHub or GitLab: the folder of one skill (it holds the file SKILL.md), or a folder whose subfolders each hold one skill.",
   "addressPlaceholder": "https://github.com/owner/repository/tree/main/skills/pdf",
   "resultEmpty": "No result yet.",

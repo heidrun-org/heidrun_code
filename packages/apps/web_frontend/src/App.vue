@@ -35,12 +35,14 @@ import { answerDanger, danger } from "./stores/guards";
 import StatusBar from "./components/StatusBar.vue";
 import CommandPalette from "./components/CommandPalette.vue";
 import Offline from "./components/Offline.vue";
+import DialogCloseButton from "./components/DialogCloseButton.vue";
 import {
   allPanes,
   newTerminal,
   closeTab,
   cycleTab,
   cycleWorkspace,
+  dismissToast,
   selectWorkspaceAt,
   selectedPane,
   shiftTab,
@@ -445,9 +447,26 @@ onBeforeUnmount(() => {
     <DangerModal v-if="danger.open" />
     <ConfirmModal v-if="confirmDialog.open" />
     <Transition name="toast">
-      <div v-if="state.toast" class="toast" :class="{ error: state.toastKind === 'error' }" :role="state.toastKind === 'error' ? 'alert' : 'status'">
-        <Icon v-if="state.toastKind === 'error'" name="exclamation-octagon-fill" class="toast-icon" />
-        {{ state.toast }}
+      <div v-if="state.toast || state.toastTitle" class="toast" :class="{ error: state.toastKind === 'error' }">
+        <div class="d-flex align-items-center justify-content-between gap-3">
+          <div class="fw-semibold">
+            <Icon v-if="state.toastKind === 'error'" name="exclamation-octagon-fill" class="toast-icon" />
+            {{ state.toastTitle || t('app.notificationTitle') }}
+          </div>
+          <DialogCloseButton
+            class="flex-shrink-0"
+            :title="t('app.closeNotification')"
+            :label="t('app.closeNotification')"
+            is-small
+            @click="dismissToast"
+          />
+        </div>
+        <div class="mt-1" :role="state.toastKind === 'error' ? 'alert' : 'status'">
+          <p v-if="state.toast" class="mb-0">{{ state.toast }}</p>
+          <ul v-if="state.toastDetails.length > 0" class="mb-0 ps-4" :aria-label="state.toastTitle">
+            <li v-for="(detail, index) in state.toastDetails" :key="index">{{ detail }}</li>
+          </ul>
+        </div>
       </div>
     </Transition>
   </div>

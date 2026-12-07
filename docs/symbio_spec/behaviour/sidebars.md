@@ -1,7 +1,7 @@
 # Sidebar navigation, Workspace list, and Clipboard behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 3 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155)
@@ -24,13 +24,13 @@ With a Herdr snapshot available, both Sidebar icon bars remain visible in normal
 
 The list shows all open Workspaces in the [shared Workspace order](workspaces.md#2-workspace-order-and-selection) and is absent when Herdr has none. Clicking a row selects that Workspace directly and leaves the Workspace Information card closed. Dragging a row changes the order in Herdr for both lists and leaves the selection unchanged. A short press is treated as a click.
 
-The default height follows the rows up to 40 percent of the sidebar section. A chosen height has a minimum of 84 pixels, enough for the title and one row, and keeps at least 80 pixels for the cards when space allows. The default height has no minimum. Save the chosen height when the drag ends and restore it after restart. Double-clicking the separator restores automatic height.
+When both lists are unfolded, the shared layout gives a short list only the height its contents need where space allows. A manual resize saves the Workspace section height when dragging ends or when resized with the keyboard. The height is restored when both sections are unfolded again and after restart, within the available space. Double-clicking the separator restores automatic sizing. Folding both sections leaves both headers at the top. An unfolded section takes the available height when the other section is folded or hidden.
 
-**Show the workspaces** is on by default and applies immediately. With the switch off, the Needs you sidebar section shows only the coding agent cards. **Hide the finished items after** controls how long finished entries remain visible. **Never** keeps finished entries from expiring.
+**Show the workspaces** is on by default and applies immediately. With the switch off, the Needs you sidebar shows only the Agent section. **Hide the finished items after** controls how long finished entries remain visible. **Never** keeps finished entries from expiring.
 
 ## 3. Clipboard notes
 
-A pinned note belongs to the Workspace in which the text was pinned. Heidrun Code saves the Workspace name with the note because a new Herdr session can assign different identifiers. The Clipboard sidebar section normally shows the selected Workspace’s notes. **All workspaces** shows every note, including notes from Workspaces that no longer exist. The icon count counts only the notes currently included in the list.
+A pinned note belongs to the Workspace in which the text was pinned. Heidrun Code saves the Workspace name with the note because a new Herdr session can assign different identifiers. The Clipboard sidebar section normally shows the selected Workspace’s notes. **All workspaces** shows every note, including notes from Workspaces that no longer exist. The icon count counts only the notes currently included in the list. Folding either section leaves the Workspace filter and selected Pane unchanged. The shared layout gives the available height to an unfolded section when the other section is folded and restores the previous share when both are unfolded again where space allows.
 
 ## 4. Chat image selection and refresh
 

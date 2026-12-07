@@ -16,7 +16,7 @@ vi.mock("../stores/theme", async () => {
 });
 vi.mock('../stores/file_view_panes', () => ({
 	FileViewPanes: {
-		openInNewTab: openFileViewMock,
+		openInWorkspace: openFileViewMock,
 	},
 }));
 vi.mock("../stores/git", async (importOriginal) => {

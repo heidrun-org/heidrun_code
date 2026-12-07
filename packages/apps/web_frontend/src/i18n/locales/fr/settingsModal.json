@@ -15,5 +15,15 @@
   "mobileAccess": "Accès mobile",
   "voiceInput": "Saisie vocale",
   "designReview": "Thèmes de couleurs",
-  "textDetection": "Détection du texte"
+  "textDetection": "Détection du texte",
+  "restoreSection": "Rétablir les réglages par défaut de la section « {section} »",
+  "restoreGeneral": "Rétablir les réglages généraux par défaut",
+  "restoreAll": "Rétablir tous les réglages par défaut",
+  "restoreSectionTitle": "Rétablir les préférences par défaut de cette section.",
+  "restoreAllTitle": "Rétablir les préférences par défaut de toutes les sections des réglages.",
+  "restoreSectionHelp": "Après confirmation, seules les préférences de cette section reprennent leurs valeurs par défaut. Votre contenu et vos clés de jumelage sont conservés.",
+  "restoreAllHelp": "Après confirmation, les préférences de toutes les sections reprennent leurs valeurs par défaut. L’accès mobile et le partage du tableau de bord sur le réseau sont désactivés. Votre contenu et vos clés de jumelage sont conservés.",
+  "restoreConfirm": "Rétablir les réglages par défaut",
+  "confirmRestoreSection": "Rétablir les réglages par défaut de la section « {section} » ? Votre contenu et vos clés de jumelage seront conservés.",
+  "confirmRestoreAll": "Rétablir tous les réglages par défaut ? Cette action rétablit les préférences de l’application dans les Réglages, notamment les thèmes de couleurs, les agents de code, les notifications et la saisie vocale. L’accès mobile et le partage du tableau de bord sur le réseau seront désactivés. Votre contenu et vos clés de jumelage seront conservés."
 }

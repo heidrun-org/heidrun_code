@@ -31,8 +31,8 @@ pub fn skills_find_local_folders(path: String) -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
-pub async fn skills_find_folders(url: String) -> Result<Vec<String>, String> {
-	search::skills_find_folders(url).await
+pub async fn skills_find_folders(url: String, refresh: bool) -> Result<search::SkillFolderSearch, String> {
+	search::findSkillFolders(url, refresh).await
 }
 
 #[tauri::command]

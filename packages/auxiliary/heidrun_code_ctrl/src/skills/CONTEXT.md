@@ -10,6 +10,7 @@ Share the skill search, installation, comparison, and removal operations between
 
 ## Rules
 - The shared operations do not depend on Tauri.
+- Find new skills shares a saved GitHub file list at one revision between folder discovery and automatic comparison.
 - Comparison and update use the same source files, including files added or removed since installation.
 - An update replaces the installed folder only after staging the complete source and keeps the existing coding agent links.
 - A local source is copied from disk. A remote source uses the existing public GitHub or GitLab folder lookup.

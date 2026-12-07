@@ -73,7 +73,7 @@ During setup, suggest these paths relative to the receiving repository root:
 
 Replace `<skill-name>` with the selected rule skill's name. Keep repository configuration outside installed skill folders. An explicit repository choice overrides these suggestions; preserve existing configured locations. Propose these values for human approval before writing the configuration.
 
-The Rules of the Repo selects rule skills and supplies their configuration. Select only the rule skills needed by the receiving repository and chosen by the human.
+The Rules of the Repo selects rule skills and supplies their configuration. Docs Agent Rules, provided by the obsolete `docs_folder_agents_rules_system`, is a separate system. Configuring The Rules of the Repo does not require adopting Docs Agent Rules or copying its original repository files. Do not request `docs_folder_agents_rules_system` as a setup requirement. Select only the rule skills needed by the receiving repository and chosen by the human.
 
 ### In a new repository
 

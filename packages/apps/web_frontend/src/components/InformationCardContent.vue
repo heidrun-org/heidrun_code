@@ -11,6 +11,8 @@ import Icon from "./Icon.vue";
 defineProps<{
   /** The heading of the card. */
   title: string;
+  /** Hides the help icon for cards that display details instead of help. */
+  hideHeadingIcon?: boolean;
   /** The blocks of the card, in order. Each block has a title and a text. */
   blocks: readonly { title: string; text: string }[];
 }>();
@@ -19,7 +21,7 @@ defineProps<{
 <template>
   <div class="list-group list-group-flush">
     <div class="list-group-item d-flex align-items-center gap-2 fw-medium">
-      <Icon name="question-circle" />
+      <Icon v-if="hideHeadingIcon !== true" name="question-circle" />
       {{ title }}
     </div>
     <div v-for="block in blocks" :key="block.title + block.text" class="list-group-item" data-help-block>

@@ -1,7 +1,7 @@
 # Heidrun Code Dashboard model and statuses
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1168](https://github.com/heidrun-org/heidrun_code/issues/1168)
@@ -13,6 +13,8 @@
 The [Heidrun Code Dashboard model](../glossary/heidrun_code_dashboard.md#14-heidrun-code-dashboard-model) is shared by the Dashboard over the main window, the Separate Heidrun Code Dashboard window, and the local network page. The rules below cover the hierarchy and identity, the link to live observations, status and coverage, and message and task text. See the [Dashboard controls](../user_interface/heidrun_code_dashboard.md), [local network access](../platform_support/heidrun_code_dashboard.md), and [conversion record](../migration_reference/dashboard_data_conversion.md).
 
 ## 1. Hierarchy and identity
+
+A Workspace appears when its first coding agent is attached and stays visible while any coding agent is attached, including an idle coding agent. The Workspace disappears when its last coding agent closes or detaches. [Issue 1231](https://github.com/heidrun-org/heidrun_code/issues/1231).
 
 Heidrun contains Workspaces in Workspace number order. Each Workspace contains its Tabs in Tab number order. A Tab has one coding agent for each Pane in which Herdr detects a coding agent. A Tab can have several coding agents or none. The Workspace keeps its saved folder even if a Pane changes its working folder. The live hierarchy uses observed Subagents. The data layer table for Subagent configuration describes a different concept.
 

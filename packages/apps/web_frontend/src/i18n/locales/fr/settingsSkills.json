@@ -22,6 +22,8 @@
   "folderPlaceholder": "/Users/vous/skills/pdf",
   "folderChoose": "Choisir un dossier…",
   "folderChooseTitle": "Choisir le dossier de la compétence",
+  "refreshGitHubFolder": "Actualiser",
+  "savedFolderResults": "Résultats GitHub enregistrés. {reason}",
   "addressHelp": "Un dossier sur GitHub ou GitLab : le dossier d’une compétence (il contient le fichier SKILL.md), ou un dossier dont chaque sous-dossier contient une compétence.",
   "addressPlaceholder": "https://github.com/proprietaire/depot/tree/main/skills/pdf",
   "resultEmpty": "Pas encore de résultat.",

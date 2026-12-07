@@ -98,6 +98,7 @@ Following an agreed document form does not approve the document's meaning. Human
 
 - [rules_of_the_repo](../rules_of_the_repo/README.md): optional coordination and configuration delivery.
 - [symbio_spec](../symbio_spec/README.md): product specification content; follow Docs folder system when the project requires the form.
+- [docs_folder_agents_rules_system](../docs_folder_agents_rules_system/README.md): **obsolete**, superseded by `symbio_spec`, and retained for existing projects. The obsolete skill requires `docs_folder_system`; `docs_folder_system` does not require the obsolete skill. New adoption should use `symbio_spec`, with migration handled separately.
 
 ## Instructions and references
 

@@ -12,10 +12,13 @@ const toast = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({
 	selectedWorkspaceId: null as string | null,
 }));
+const allPanes = vi.hoisted(() => ({
+	value: [] as { pane_id: string; tab_id: string; workspace_id: string; label: string }[],
+}));
 const callOrder = vi.hoisted(() => [] as string[]);
 
 vi.mock('../lib/api', () => ({ split, newTab, closePane, renamePane, run }));
-vi.mock('./session', () => ({ refresh, selectPane, state, toast }));
+vi.mock('./session', () => ({ allPanes, refresh, selectPane, state, toast }));
 vi.mock('./workspace_folders', () => ({ WorkspaceFolders: { require: () => '/work/project' } }));
 vi.mock('../i18n/index', () => ({ t: (key: string) => key }));
 
@@ -26,6 +29,7 @@ const NEW_TAB_PANE = {
 };
 
 beforeEach(() => {
+	allPanes.value = [];
 	newTab.mockReset();
 	newTab.mockResolvedValue(NEW_TAB_PANE);
 	closePane.mockClear();
@@ -100,10 +104,10 @@ describe('FileViewPanes (issue #714)', () => {
 
 });
 
-describe('FileViewPanes.openInNewTab (issue #1062)', () => {
+describe('FileViewPanes.openInWorkspace (issue #1062)', () => {
 	it('creates and selects a file tab without changing the selected pane', async () => {
 		const { FileViewPanes } = await import('./file_view_panes');
-		expect(await FileViewPanes.openInNewTab('w1', '/work/project/README.md')).toBe(true);
+		expect(await FileViewPanes.openInWorkspace('w1', '/work/project/README.md')).toBe(true);
 		expect(newTab).toHaveBeenCalledWith('w1', '/work/project', 'README.md');
 		expect(split).not.toHaveBeenCalled();
 		expect(renamePane).toHaveBeenCalledTimes(1);
@@ -115,9 +119,38 @@ describe('FileViewPanes.openInNewTab (issue #1062)', () => {
 	it('closes the new pane and reports an error when setup fails', async () => {
 		run.mockRejectedValueOnce(new Error('cannot start waiting command'));
 		const { FileViewPanes } = await import('./file_view_panes');
-		expect(await FileViewPanes.openInNewTab('w1', '/work/project/README.md')).toBe(false);
+		expect(await FileViewPanes.openInWorkspace('w1', '/work/project/README.md')).toBe(false);
 		expect(closePane).toHaveBeenCalledWith('w1:p3');
 		expect(selectPane).not.toHaveBeenCalled();
 		expect(toast).toHaveBeenCalledWith('Error: cannot start waiting command', 'error');
+	});
+});
+
+describe('reusing a file tab', () => {
+	it('focuses an existing file in another workspace and accepts a requested line', async () => {
+		const { FileViewPanes, fileViewLineRequests } = await import('./file_view_panes');
+		const existingPane = {
+			pane_id: 'w2:p1',
+			tab_id: 'w2:t1',
+			workspace_id: 'w2',
+			label: 'Heidrun file view: /work/project/README.md',
+		};
+		allPanes.value = [existingPane];
+
+		expect(await FileViewPanes.open('/work/project/README.md', 12)).toBe(true);
+		expect(selectPane).toHaveBeenCalledWith(existingPane);
+		expect(fileViewLineRequests['/work/project/README.md']?.line).toBe(12);
+		expect(newTab).not.toHaveBeenCalled();
+	});
+
+	it('shares one tab creation between simultaneous opens from different workspaces', async () => {
+		const { FileViewPanes } = await import('./file_view_panes');
+
+		const first = FileViewPanes.open('/work/project/README.md');
+		const second = FileViewPanes.openInWorkspace('w2', '/work/project/README.md');
+
+		expect(await Promise.all([first, second])).toEqual([true, true]);
+		expect(newTab).toHaveBeenCalledTimes(1);
+		expect(selectPane).toHaveBeenCalledWith(NEW_TAB_PANE);
 	});
 });

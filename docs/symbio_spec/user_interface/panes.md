@@ -1,7 +1,7 @@
 # Pane layout and controls
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 3 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1153](https://github.com/heidrun-org/heidrun_code/issues/1153)
@@ -52,7 +52,7 @@ Command with `[` or `]` moves back or forward and still works in Zen Mode. Heidr
 
 ## 5. Needs you cards and Pane actions
 
-The right sidebar section puts **Needs you** above the cards and, when empty, above **No agent is blocked, no agent has finished, and no agent asks a question.** The sidebar button shows the card count in red when an agent is blocked. Click a card to show its Pane. The card also provides pin and hide buttons and, when choices are available for a Blocked agent, the choices for answering the agent. The **Workspaces** list sits below the cards when the setting [shows the list](../behaviour/panes.md#6-needs-you-and-pane-status). [Needs you appearance](../styling/sidebars_status_and_settings.md#1-sidebars) · [Needs you component](../../../packages/apps/web_frontend/src/components/ToHandlePanel.vue).
+The **Agent** section under the **Needs you** title shows the cards or, when empty, **No agent is blocked, no agent has finished, and no agent asks a question.** The sidebar button shows the card count in red when an agent is blocked. Click a card to show its Pane. The card also provides pin and hide buttons and, when choices are available for a Blocked agent, the choices for answering the agent. The **Workspace** section sits below **Agent** when the setting [shows the list](../behaviour/panes.md#6-needs-you-and-pane-status). [Needs you appearance](../styling/sidebars_status_and_settings.md#1-sidebars) · [Needs you component](../../../packages/apps/web_frontend/src/components/ToHandlePanel.vue).
 
 ## 6. Copying terminal text
 

@@ -4,7 +4,7 @@ import ConfirmButton from "./ConfirmButton.vue";
 import Icon from "./Icon.vue";
 import InlineRename from "./InlineRename.vue";
 import VoiceRecordingIcon from "./VoiceRecordingIcon.vue";
-import { allPanes, closeTab, finishRename, moveTab, selectTab, startRename, state, tabLabel, tabs } from "../stores/session";
+import { allPanes, closeTab, finishRename, isTabNamingPending, moveTab, selectTab, startRename, state, tabChatTitle, tabLabel, tabs } from "../stores/session";
 import { remote } from "../stores/claude";
 import { settings } from "../stores/settings";
 import { useReorder } from "../lib/reorder";
@@ -132,7 +132,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="tab-bar d-flex gap-2">
-    <ul class="nav nav-tabs" role="tablist" :aria-label="t('tabBar.label')">
+    <ul
+      class="nav nav-tabs"
+      role="tablist"
+      :aria-label="t('tabBar.label')"
+      :style="{ '--maximum-tab-width': settings.maximumTabWidth + 'px' }"
+    >
       <li v-for="(tab, tabIndex) in tabs" :key="tab.tab_id" class="nav-item position-relative" role="presentation" :data-reorder-id="tab.tab_id" :data-tab-id="tab.tab_id">
         <div v-if="state.renaming === `tab:${tab.tab_id}`" class="nav-link active d-flex align-items-center gap-2">
           <span class="dot" :class="tab.agent_status === 'idle' ? '' : tab.agent_status"></span>
@@ -161,12 +166,17 @@ onBeforeUnmount(() => {
             class="navigation-action tab-main d-flex align-items-center gap-2"
             role="tab"
             :aria-selected="tab.tab_id === state.selectedTabId"
-            :title="t('tabBar.tabTitle', { name: tabLabel(tab.tab_id) })"
+            :aria-busy="isTabNamingPending(tab.tab_id)"
+            :title="isTabNamingPending(tab.tab_id)
+              ? t('tabBar.generatingName')
+              : t('tabBar.tabTitle', { name: tabChatTitle(tab.tab_id) ?? tabLabel(tab.tab_id) })"
             @click="selectTab(tab.tab_id)"
             @dblclick="startRename('tab', tab.tab_id)"
           >
             <span class="dot" :class="tab.agent_status === 'idle' ? '' : tab.agent_status"></span>
-            <Icon :name="iconOf(tab.tab_id)" class="tab-icon" />
+            <span class="tab-agent-icon d-inline-flex align-items-center justify-content-center position-relative flex-shrink-0">
+              <Icon :name="iconOf(tab.tab_id)" class="tab-icon" />
+            </span>
             <span class="tab-label">{{ tabLabel(tab.tab_id) }}</span>
             <VoiceRecordingIcon :state="VoiceInput.recordingIconState('tab_id', tab.tab_id)" />
             <span v-if="isRemoteControlled(tab.tab_id)" class="rc" :title="t('tabBar.remoteControlConnected')">{{ t("tabBar.remoteControlBadge") }}</span>
@@ -246,7 +256,7 @@ onBeforeUnmount(() => {
   --nav-link-hover-color: var(--text-2);
   flex-wrap: nowrap; align-items: flex-start; min-width: 0; margin: 0; gap: 2px; border-bottom: 0; overflow-x: auto; scrollbar-width: none;
 }
-.nav-item { flex: 0 1 auto; min-width: 170px; max-width: 260px; }
+.nav-item { flex: 0 1 auto; min-width: 170px; max-width: var(--maximum-tab-width); }
 /* The height of a tab is fixed, so that the rename field cannot make the tab bar higher. The selected tab is 1 pixel higher than
    the other tabs: the 1 pixel that goes over the panes. It has no border at the bottom, so that its left and right borders go down
    to the border of the panes. */
@@ -278,7 +288,13 @@ onBeforeUnmount(() => {
 /* The button that selects the tab covers the whole tab, padding included. The close button sits over it, so a click on the close
    button closes the tab. */
 .tab-main::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.tab-agent-icon { inline-size: 1em; block-size: 1em; line-height: 1; }
 .tab-icon { flex-shrink: 0; color: var(--muted); }
+.tab-main[aria-busy="true"] .tab-agent-icon::after {
+  content: ""; position: absolute; inset: -3px; border: 1px solid var(--accent);
+  border-right-color: transparent; border-radius: 50%; pointer-events: none;
+  animation: status-spin 0.8s linear infinite;
+}
 .tab-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-link .tab-rename { flex: 1; min-width: 0; width: auto; height: 24px; padding: 0 6px; }
 .rc {

@@ -8,11 +8,11 @@ import { t } from '../i18n/index';
 // a coding agent, and each launcher that starts a coding agent goes through `prepareAgentCommand`, then, after the command
 // is typed, through `reportPreparedCodexChat`.
 
-/** The command line to type, and the chat that Heidrun Code prepared for a new Codex, or null. */
+/** The command line to type and the identifier of a prepared or reopened Codex chat, if known. */
 export type PreparedAgentCommand = {
   /** The command line to type in the pane. */
   command: string;
-  /** The identifier of the chat prepared on the shared Codex server, or null when no chat was prepared. */
+  /** The native Codex chat identifier, or null when the command has no known Codex chat. */
   codexChatId: string | null;
 };
 
@@ -33,7 +33,8 @@ let lastReportSequence = 0;
  * - Claude Code: when the Settings option "Observe Claude Code for the Heidrun Code Dashboard" is on, the command loads the observer mod.
  *   When the mod is missing, Claude Code starts without it.
  * - Codex: Heidrun Code creates and names the chat on the shared Codex server, then the command is
- *   `codex resume '<chat identifier>'` with the other arguments. When the server is not available, the command stays
+ *   `codex resume '<chat identifier>'` with the other arguments. When the shared server cannot start the chat,
+ *   preparation can use a temporary Codex process. If neither path can prepare the chat, an ordinary launch starts
  *   plain `codex`, and the Heidrun Code Dashboard shows the pane as unmatched.
  * Required tracking loads the Claude Code observer regardless of the global preference, retries a failed Codex
  * preparation once, and refuses an unprepared command. Other launches retain their existing fallback behavior.
@@ -83,7 +84,7 @@ export async function prepareAgentCommand(
 }
 
 /**
- * Tells Herdr the chat of a pane that started a prepared Codex. Herdr reads the chat identifier from the command line
+ * Tells Herdr the chat of a pane that started or reopened an identified Codex chat. Herdr reads the identifier
  * only for a coding agent that Herdr starts itself, and Heidrun Code types the command into the shell of the pane, so
  * Herdr needs this report to give the pane its `agent_session`. Required tracking throws when the report fails,
  * so the caller sends no issue prompt. Other launches keep the existing fallback behavior.

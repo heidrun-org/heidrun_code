@@ -1,4 +1,6 @@
 {
+  "notificationTitle": "Notification",
+  "closeNotification": "Fermer la notification",
   "pressAgainToClose": "⌘W encore une fois pour fermer cet onglet",
   "selectTextFirst": "Sélectionne d’abord du texte dans un terminal",
   "dropNotAnImage": "Ce fichier n’est pas une image"

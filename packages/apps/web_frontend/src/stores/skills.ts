@@ -87,6 +87,12 @@ type SkillComparisonResult = {
 	staleReason: string | null;
 };
 
+/** The folders found at a web address and any reason for showing a saved result. */
+type SkillFolderSearch = {
+  urls: string[];
+  staleReason: string | null;
+};
+
 export const skills = reactive({
   installed: [] as InstalledSkill[],
   /** The source chosen in the window Find new skills. It starts on skills.sh, and it is not saved. */
@@ -103,6 +109,7 @@ export const skills = reactive({
   searched: false,
   searching: false,
   searchError: "",
+  addressNotice: "",
   /** The key of the skill being installed or deleted ("" for none). */
   busyKey: "",
   view: null as SkillView | null,
@@ -352,19 +359,26 @@ export async function chooseLocalFolder(): Promise<void> {
   }
 }
 
+/** Identifies the current Code hosting lookup, including repeated searches for the same address. */
+let addressRequest: symbol;
+
 /**
  * Shows the result of a web address of a folder on GitHub or GitLab: the one row of the folder when it holds a SKILL.md
  * file, otherwise one row for each subfolder that holds one. A text that is not such an address gives its error with no
  * call. For an address, GitHub or GitLab is asked for the list of the files below the folder.
  */
-export async function findAddress(text: string): Promise<void> {
+export async function findAddress(text: string, refresh = false): Promise<void> {
+  const request = Symbol();
+  addressRequest = request;
   skills.address = text;
   skills.searchError = "";
+  skills.addressNotice = "";
   if (text.trim() === "") {
     clearResults();
     return;
   }
-  if (parseSkillFolderAddress(text) === null) {
+  const address = parseSkillFolderAddress(text);
+  if (address === null) {
     skills.results = [];
     skills.searched = false;
     skills.searching = false;
@@ -372,12 +386,15 @@ export async function findAddress(text: string): Promise<void> {
     return;
   }
   skills.searching = true;
-  const isCurrent = () => skills.source === "codeHosting" && skills.address === text;
+  const isCurrent = () => addressRequest === request && skills.source === "codeHosting" && skills.address === text;
   try {
-    const urls = await invoke<string[]>("skills_find_folders", { url: text });
+    const { urls, staleReason } = await invoke<SkillFolderSearch>("skills_find_folders", { url: text, refresh });
     if (isCurrent()) {
       skills.results = urls.map(addressResult).filter((result): result is SearchResult => result !== null);
       skills.searched = true;
+      if (staleReason !== null) {
+        skills.addressNotice = t("settingsSkills.savedFolderResults", { reason: errorText(staleReason) });
+      }
     }
   } catch (error) {
     if (isCurrent()) {

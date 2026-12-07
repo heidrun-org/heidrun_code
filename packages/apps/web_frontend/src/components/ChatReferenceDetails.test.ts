@@ -235,21 +235,26 @@ describe("ChatReferenceDetails, the button that starts a chat", () => {
     expect(button.attributes("aria-label")).toBe("Let's chat about this issue");
   });
 
-  it("names a pull request on the button of a pull request", () => {
-    const wrapper = mountDetails({ reference: PULL_REQUEST, details: detailsOf({ headBranch: "fix-5", baseBranch: "dev" }) });
-    expect(wrapper.get("[data-reference-chat]").attributes("title")).toBe("Let's chat about this pull request");
-  });
+	it('opens a pull request chat in a Tab named after the pull request number', async () => {
+		const wrapper = mountDetails({
+			reference: PULL_REQUEST,
+		});
+		const button = wrapper.get('[data-reference-chat]');
+		expect(button.attributes('title')).toBe("Let's chat about this pull request");
+		await button.trigger('click');
+		expect(chatAboutReference).toHaveBeenCalledWith(PULL_REQUEST.url, '#5', '/work/heidrun');
+	});
 
   it("shows the title in French when the language is French", () => {
     settings.language = "fr";
     expect(mountDetails().get("[data-reference-chat]").attributes("title")).toBe("Discutons de cette issue");
   });
 
-  it("starts a chat about the web address of the issue, in a tab named after its number, in the folder", async () => {
-    const wrapper = mountDetails();
-    await wrapper.get("[data-reference-chat]").trigger("click");
-    expect(chatAboutReference).toHaveBeenCalledWith(`${BASE}/issues/608`, "#608", "/work/heidrun");
-  });
+	it('starts a chat about the issue with the default Tab name', async () => {
+		const wrapper = mountDetails();
+		await wrapper.get('[data-reference-chat]').trigger('click');
+		expect(chatAboutReference).toHaveBeenCalledWith(`${BASE}/issues/608`, '', '/work/heidrun');
+	});
 
   it("is disabled when the item has no web address", async () => {
     const wrapper = mountDetails({ reference: { kind: "issue", number: 608, url: null } });

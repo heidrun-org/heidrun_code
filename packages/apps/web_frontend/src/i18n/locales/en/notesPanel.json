@@ -2,6 +2,8 @@
   "copied": "Copied",
   "sentTo": "Note sent to {agent}",
   "title": "Clipboard",
+  "pinnedText": "Pinned Text",
+  "moreOptions": "More options",
   "allWorkspaces": "All workspaces",
   "emptyBefore": "Select some text in a terminal, then “Pin” or ",
   "emptyAfter": ".",

@@ -450,6 +450,14 @@ html[data-pane-drag-cursor="col-resize"], html[data-pane-drag-cursor="col-resize
 }
 .btn.icon.small { width: 24px; height: 24px; }
 .btn.icon.lg { width: 40px; }
+/* A solid round icon stays readable over images. */
+.btn.icon.solid-icon {
+  --btn-font-size: calc(var(--font-size) * 1.15);
+  --btn-border-radius: 50%;
+  --btn-bg: var(--raised);
+  --btn-color: var(--text);
+  --btn-hover-bg: var(--line-strong);
+}
 /* The scroll arrow of the dynamic topic bar is a round button with the sidebar background, and a border and a chevron
    in the text color, so that it stands out from the topics. */
 .topic-arrow.btn.icon.small {
