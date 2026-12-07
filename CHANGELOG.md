@@ -4,6 +4,34 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.5] - 2026-12-07
+
+### Release notes
+
+The File view pane now fits images and plays supported videos. Opening a file returns you to its existing tab, and File explorer shows empty folders.
+
+Workspace Explorer, Needs you, Clipboard, and Code hosting let you fold and scroll their lists independently. Coding agent tabs can show short names based on saved chats, and Settings can restore defaults for one section or all preferences.
+
+### Added
+
+- Fit images in the File view pane, display image dimensions and camera details when available, and play and seek within supported videos. ([#1241](https://github.com/heidrun-org/heidrun_code/pull/1241))
+- Restore defaults for one Settings section or all preferences, with confirmation and preservation of user-created content, Project guards, and pairing keys. ([#1245](https://github.com/heidrun-org/heidrun_code/pull/1245))
+- Copy the Voice Input Word replacement list as Markdown from Settings. ([#1207](https://github.com/heidrun-org/heidrun_code/pull/1207))
+
+### Changed
+
+- Shorten saved coding agent chat titles for tabs, restore generated names when reopening chats, and show rename progress. Chats opened from issues start with a default tab name and can receive a generated name later. ([#1229](https://github.com/heidrun-org/heidrun_code/pull/1229), [#1233](https://github.com/heidrun-org/heidrun_code/pull/1233), [#1234](https://github.com/heidrun-org/heidrun_code/pull/1234), [#1238](https://github.com/heidrun-org/heidrun_code/pull/1238))
+- Fold, scroll, and resize the individual lists in Workspace Explorer, Needs you, Clipboard, and Code hosting. ([#1215](https://github.com/heidrun-org/heidrun_code/pull/1215), [#1217](https://github.com/heidrun-org/heidrun_code/pull/1217), [#1218](https://github.com/heidrun-org/heidrun_code/pull/1218), [#1219](https://github.com/heidrun-org/heidrun_code/pull/1219))
+- Refresh Issues and Pull requests or Merge requests separately in Code hosting and see how many results were added, modified, or removed. ([#1220](https://github.com/heidrun-org/heidrun_code/pull/1220))
+- Show larger Chat Images thumbnails in Clipboard and open attachment details on hover or keyboard focus. ([#1221](https://github.com/heidrun-org/heidrun_code/pull/1221))
+- Show workspaces in Heidrun Code Dashboard while at least one coding agent is attached. ([#1244](https://github.com/heidrun-org/heidrun_code/pull/1244))
+- Reuse the same GitHub file list in Find new skills and show saved results when GitHub limits requests. ([#1239](https://github.com/heidrun-org/heidrun_code/pull/1239))
+
+### Fixed
+
+- Focus the existing tab when opening a file that is already open, including across workspaces. ([#1243](https://github.com/heidrun-org/heidrun_code/pull/1243))
+- Show empty folders in File explorer while respecting the Ignored files setting. ([#1210](https://github.com/heidrun-org/heidrun_code/pull/1210))
+
 ## [0.5.0] - 2026-12-01
 
 ### Release notes
@@ -379,6 +407,7 @@ Merge GitHub pull requests and GitLab merge requests from Code hosting, open fil
 - Show a modal dialog to confirm closing the application. ([#29](https://github.com/heidrun-org/heidrun/pull/29))
 - Make the scroll bar of the terminal panel no longer white. ([#108](https://github.com/heidrun-org/heidrun/pull/108))
 
+[0.5.5]: https://github.com/heidrun-org/heidrun_code/compare/v0.5.0...v0.5.5
 [0.5.0]: https://github.com/heidrun-org/heidrun_code/compare/v0.4.5...v0.5.0
 [0.4.5]: https://github.com/heidrun-org/heidrun_code/compare/v0.4.0...v0.4.5
 [0.4.0]: https://github.com/heidrun-org/heidrun_code/compare/v0.3.5...v0.4.0

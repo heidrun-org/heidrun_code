@@ -422,7 +422,7 @@ watch(
           <div class="group-header d-flex align-items-center" @click="toggleGroup(section.group)">
             <button
               type="button"
-              class="group-toggle d-flex align-items-center gap-2"
+              class="group-toggle list-action d-flex align-items-center gap-2"
               :aria-expanded="codeHosting.folded[section.group] === false"
             >
               <Icon :name="codeHosting.folded[section.group] ? 'chevron-right' : 'chevron-down'" />
@@ -643,6 +643,7 @@ watch(
 .group-header { height: 42px; padding: 0 16px; cursor: pointer; }
 .group-header:hover { background: var(--hover-soft); }
 .group-toggle { border: none; background: none; padding: 0; color: var(--text); font-size: var(--font-size); text-align: left; min-width: 0; font-weight: 600; }
+.group-toggle:hover:not(:disabled) { background: transparent; }
 .count { background: var(--line-strong); color: var(--text-2); margin-left: 4px; }
 .list-refresh[aria-busy="true"] .bi {
   display: inline-block;
