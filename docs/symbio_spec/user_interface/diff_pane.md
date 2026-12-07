@@ -1,7 +1,7 @@
 # Diff pane controls
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 7 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
@@ -14,7 +14,7 @@ The [Diff pane](../glossary/workspaces_tabs_and_panes.md#15-diff-pane) opens fro
 
 ## 1. Opening the Diff pane
 
-Click a file row in **Changes** or **Staged Changes** in the [Source control sidebar section](../glossary/sidebars.md#12-source-control-sidebar-section). A click opens a [new Tab](../behaviour/diff_pane.md#1-opening-and-restoration). Open another changed file from the sidebar. The Diff pane has no file list, filter, **File** or **Preview** buttons, or list of open pull requests. The former Git window is retired. [Diff pane entry point](https://github.com/heidrun-org/heidrun_code/issues/1074) · [Git window removal](https://github.com/heidrun-org/heidrun_code/issues/886).
+Click a file row in **Changes** or **Staged Changes** in the [Source control sidebar section](../glossary/sidebars.md#12-source-control-sidebar-section). A click follows the [Diff pane opening rules](../behaviour/diff_pane.md#1-opening-and-restoration). Open another changed file from the sidebar. The Diff pane has no file list, filter, **File** or **Preview** buttons, or list of open pull requests. The former Git window is retired. [Diff pane entry point](https://github.com/heidrun-org/heidrun_code/issues/1074) · [Git window removal](https://github.com/heidrun-org/heidrun_code/issues/886).
 
 ## 2. Pane header
 
