@@ -586,6 +586,79 @@ pub fn file_image(root: String, path: String) -> Result<FileImage, String> {
     Ok(FileImage { url, camera, capturedAt })
 }
 
+/// Details reported by the active C2PA Content Credentials record.
+#[derive(Serialize)]
+pub struct ImageProvenance {
+	/// The reader's local validation state.
+	validation: c2pa::ValidationState,
+	/// The title recorded in the active credentials.
+	title: Option<String>,
+	/// The software that wrote the credentials.
+	software: Option<String>,
+	/// The identity named in the signing certificate.
+	signer: Option<String>,
+	/// The issuer named in the signing information.
+	issuer: Option<String>,
+	/// The signature timestamp reported by the reader.
+	signedAt: Option<String>,
+	/// Actions declared by the active credentials, in their recorded order.
+	actions: Vec<String>,
+}
+
+/// Reads the embedded credentials for the exact bytes shown in the image preview.
+/// The image format is a MIME type and the encoded image contains only the base64 payload.
+/// Returns no credentials for an unsigned image and an error for an unreadable record.
+#[tauri::command(async)]
+pub fn fileImageProvenance(imageFormat: String, encodedImage: String) -> Result<Option<ImageProvenance>, String> {
+	let maximumImageBytes: usize = 8 * 1024 * 1024;
+	if encodedImage.len() > maximumImageBytes.div_ceil(3) * 4 {
+		return Err("image too large for the preview".into());
+	}
+	if matches!(imageFormat.as_str(), "image/jpeg" | "image/png" | "image/webp") == false {
+		return Err("image format not supported".into());
+	}
+	let bytes = base64::engine::general_purpose::STANDARD.decode(encodedImage).map_err(|error| error.to_string())?;
+	if bytes.len() > maximumImageBytes {
+		return Err("image too large for the preview".into());
+	}
+
+	let mut settings = c2pa::Settings::default();
+	settings.verify.remote_manifest_fetch = false;
+	settings.verify.ocsp_fetch = false;
+	let context = c2pa::Context::new().with_settings(settings).map_err(|error| error.to_string())?;
+	let reader = match c2pa::Reader::from_context(context).with_stream(&imageFormat, std::io::Cursor::new(bytes)) {
+		Ok(reader) => reader,
+		Err(c2pa::Error::JumbfNotFound) => return Ok(None),
+		Err(error) => return Err(error.to_string()),
+	};
+	let manifest = reader.active_manifest().ok_or("no active Content Credentials record")?;
+	let signature = manifest.signature_info();
+	let software = manifest.claim_generator_info.as_ref()
+		.and_then(|generators| generators.first())
+		.map(|generator| generator.name.clone())
+		.or_else(|| manifest.claim_generator().map(str::to_owned));
+	let actions = manifest.assertions().iter()
+		.filter(|assertion| matches!(assertion.label(), "c2pa.actions" | "c2pa.actions.v2"))
+		.filter_map(|assertion| assertion.to_assertion::<c2pa::assertions::Actions>().ok())
+		.flat_map(|actions| actions.actions().iter().map(|action| {
+			let name = action.action();
+			match action.source_type() {
+				Some(sourceType) => format!("{name} · {sourceType}"),
+				None => name.to_owned(),
+			}
+		}).collect::<Vec<_>>())
+		.collect();
+	Ok(Some(ImageProvenance {
+		validation: reader.validation_state(),
+		title: manifest.title().map(str::to_owned),
+		software,
+		signer: signature.and_then(|signature| signature.common_name.clone()),
+		issuer: signature.and_then(|signature| signature.issuer.clone()),
+		signedAt: signature.and_then(|signature| signature.time.clone()),
+		actions,
+	}))
+}
+
 #[derive(Serialize)]
 pub struct Resolved {
     pub root: String,

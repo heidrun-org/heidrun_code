@@ -6,7 +6,7 @@ import { t } from "../i18n/index";
 // The dropdown menu of the header of a file view pane: the actions on the file that the header has no room for as buttons.
 // The menu opens with a click or with the keys Enter and Space on the button. The arrow keys move between the entries, and the
 // key Escape closes the menu and gives the keyboard back to the button. The diff pane puts its own entries first, in the slot:
-// each entry calls `choose` with its action, so that the menu closes first. The file view pane puts its switches last, in the
+// each entry calls `choose` with its action, so that the menu closes first. The file view pane puts its format-specific options last, in the
 // slot `options`, under a divider: a switch changes its setting and leaves the menu open.
 // Issues: https://github.com/heidrun-org/heidrun/issues/784, https://github.com/heidrun-org/heidrun_code/issues/885, and
 // https://github.com/heidrun-org/heidrun_code/issues/897
@@ -185,7 +185,7 @@ onBeforeUnmount(close);
       </button>
       <template v-if="$slots.options !== undefined">
         <div class="menu-divider" role="separator"></div>
-        <slot name="options"></slot>
+        <slot name="options" :choose="choose"></slot>
       </template>
     </div>
   </Teleport>

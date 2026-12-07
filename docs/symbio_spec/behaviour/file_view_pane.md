@@ -1,7 +1,7 @@
 # File view pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 6 December 2026
+- Last updated: 7 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -63,5 +63,9 @@ The preview runs in a restricted frame with a web origin separate from the appli
 ## 7. Image and video previews
 
 The File view pane fits an entire image within the available width and height while preserving its proportions as the Pane changes size. The Pane shows the file name without its folder path and the original dimensions of images made of pixels. When available, embedded camera information and capture time appear with the image details.
+
+**Show metadata** opens a read-only view over the image preview. The view shows the file size, image format, and pixel dimensions when available. Depending on the format and the information stored, the view also shows camera and capture details, descriptive information and credits, colour profile details, and PNG text fields. A message explains when embedded metadata is absent, unavailable for the format, or unreadable. The image preview stays open. [Image metadata request](https://github.com/heidrun-org/heidrun_code/issues/1253)
+
+When a JPEG, PNG, or WebP image contains Content Credentials (C2PA), the **Image metadata** dialog shows the active record and its local validation result. The dialog shows the title, software, signer, certificate issuer, signature time, and declared actions when those fields are available. Reading uses the image in the preview and does not fetch remote credentials. If the credentials cannot be read, the dialog reports that separately and still displays any other readable metadata.
 
 The browser’s built-in video player plays supported video files with controls for playing, pausing, seeking, and changing volume. The local preview address for a selected video can read only that file. A file that the browser cannot display or play shows a message in the Pane. [Image and video preview request](https://github.com/heidrun-org/heidrun_code/issues/1240)

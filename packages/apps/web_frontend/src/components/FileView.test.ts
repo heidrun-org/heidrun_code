@@ -327,6 +327,64 @@ describe("FileView (issue #714)", () => {
     expect(wrapper.find(".code-editor-stub").exists()).toBe(false);
   });
 
+	it('shows embedded PNG text and Content Credentials through the image More actions menu', async () => {
+		const encoded = 'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAAFHRFWHRBdXRob3IAUmV2aWV3IHNhbXBsZZZFvTYAAA'
+			+ 'AVSURBVBjTY3Rr2sJACDARVDHsFQEAvnEBjFzhMXoAAAAASUVORK5CYII=';
+		invokeMock.mockImplementation(async (command, args) => {
+			if (command === 'file_image') {
+				return {
+					url: `data:image/png;base64,${encoded}`,
+					camera: null,
+					capturedAt: null,
+				};
+			}
+			if (command === 'fileImageProvenance') {
+				return {
+					validation: 'Valid',
+					title: 'Signed image',
+					software: null,
+					signer: 'Example signer',
+					issuer: null,
+					signedAt: null,
+					actions: ['c2pa.created'],
+				};
+			}
+			return answer(command, args);
+		});
+		const wrapper = mountFileView('Heidrun file view: /work/project/logo.png');
+		await flushPromises();
+		const dialog = new DOMWrapper(document.body).get('dialog');
+		// The simulated page does not implement the native modal controls.
+		Object.defineProperty(dialog.element, 'showModal', {
+			value: () => dialog.element.setAttribute('open', ''),
+		});
+
+		await openMenu();
+		expect(menuSwitchTexts()).toEqual([]);
+		await menuEntry('show-metadata').trigger('click');
+
+		await vi.waitFor(() => {
+			expect(dialog.text()).toContain('PNG text fields');
+			expect(dialog.text()).toContain('Review sample');
+		});
+		expect(dialog.text()).toContain(`${atob(encoded).length} bytes`);
+		const sectionDividers = dialog.findAll('hr');
+		expect(sectionDividers).toHaveLength(2);
+		expect(sectionDividers[0].element.previousElementSibling?.textContent).toBe('logo.png');
+		expect(sectionDividers.map(divider => divider.element.nextElementSibling?.textContent))
+			.toEqual(['File details', 'Content Credentials (C2PA)']);
+		expect(dialog.text()).toContain('Signed image');
+		expect(dialog.text()).toContain('Example signer');
+		expect(dialog.text()).toContain('c2pa.created');
+		expect(dialog.text()).toContain('Integrity confirmed. Signer trust could not be established.');
+		expect(invokeMock).toHaveBeenCalledWith('fileImageProvenance', {
+			imageFormat: 'image/png',
+			encodedImage: encoded,
+		});
+		expect(menuTexts()).toEqual([]);
+		expect(wrapper.find('.img img').exists()).toBe(true);
+	});
+
   it('omits pixel dimensions for a vector image', async () => {
     invokeMock.mockImplementation(async (command: string, args: Record<string, string>) => {
       if (command === 'file_image') {
