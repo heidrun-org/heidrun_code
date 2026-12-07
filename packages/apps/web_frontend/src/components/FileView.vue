@@ -7,6 +7,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import CodeEditor from "./CodeEditor.vue";
 import FileViewMenu from "./FileViewMenu.vue";
 import { FileViewLabel } from "../lib/file_view_label";
+import { ImageMetadata } from "../lib/image_metadata";
 import { FrontMatter } from "../lib/front_matter";
 import { HtmlPreview } from "../lib/html_preview";
 import { isMarkdown, renderMarkdown } from "../lib/markdown";
@@ -21,7 +22,7 @@ import type { EditorSelection } from "../lib/editor";
 import { settings } from "../stores/settings";
 import { codeThemeClass } from "../stores/theme";
 import type { AgentInfo } from "../lib/types";
-import { t } from "../i18n/index";
+import { locale, t } from "../i18n/index";
 
 // The body of a file view pane: the file of the label of the pane. The developer types in a text file at once, and saves it
 // with ⌘S or with the button "Save", which shows only while the file has unsaved changes. An image, a Markdown preview, and a
@@ -46,6 +47,23 @@ type FileLocation = { root: string; path: string };
 /** The fingerprint of a file on the disk now, or null when the file is gone. */
 type FileStamp = { hash: string | null };
 type FileImage = { url: string; camera: string | null; capturedAt: string | null };
+/** The active Content Credentials record read from the preview bytes. */
+type ImageProvenance = {
+  /** The result of validating the credentials locally. */
+  validation: 'Invalid' | 'Valid' | 'Trusted';
+  /** The title declared in the credentials. */
+  title: string | null;
+  /** The application that wrote the credentials. */
+  software: string | null;
+  /** The certificate's named signer. */
+  signer: string | null;
+  /** The certificate's issuing authority. */
+  issuer: string | null;
+  /** The reported signature timestamp. */
+  signedAt: string | null;
+  /** The declared actions and their source types when present. */
+  actions: string[];
+};
 type PreviewOpening = { key: string; address: string };
 
 const absolutePath = computed(() => FileViewLabel.parse(props.pane.label));
@@ -63,6 +81,74 @@ const rendered = ref("");
 const frontMatter = ref<string | null>(null);
 const image = ref<FileImage | null>(null);
 const imageDimensions = ref('');
+const metadataDialog = ref<HTMLDialogElement | null>(null);
+const metadataTitleId = useId();
+const isMetadataOpen = ref(false);
+const metadataGroups = ref<Awaited<ReturnType<typeof ImageMetadata.read>>>([]);
+const metadataStatus = ref<'loading' | 'ready' | 'unavailable' | 'unsupported'>('loading');
+const provenance = ref<ImageProvenance | null>(null);
+const isProvenanceUnavailable = ref(false);
+const imageMime = computed(() => image.value?.url.split(';', 1)[0].slice('data:'.length) ?? '');
+const imageFormat = computed(() => imageMime.value.slice('image/'.length)
+  .replace('x-icon', 'ico').replace('svg+xml', 'svg').toUpperCase());
+const provenanceFields = computed(() => Object.entries({
+  title: provenance.value?.title,
+  software: provenance.value?.software,
+  signer: provenance.value?.signer,
+  issuer: provenance.value?.issuer,
+  signedAt: provenance.value?.signedAt,
+}).filter(([, value]) => value !== null && value !== undefined && value.trim() !== ''));
+const imageBytes = computed(() => image.value?.url.split(',', 2)[1] ?? '');
+const imageSize = computed(() => {
+  const encoded = imageBytes.value;
+  const padding = encoded.endsWith('==') ? 2 : Number(encoded.endsWith('='));
+  return Math.floor(encoded.length * 3 / 4) - padding;
+});
+
+async function showImageMetadata() {
+  isMetadataOpen.value = true;
+  await nextTick();
+  if (isMetadataOpen.value) {
+    metadataDialog.value?.showModal();
+  }
+}
+
+watch([isMetadataOpen, image], async ([isOpen, fileImage], _, onCleanup) => {
+  if (isOpen === false || fileImage === null) {
+    return;
+  }
+  metadataGroups.value = [];
+  provenance.value = null;
+  isProvenanceUnavailable.value = false;
+  if (['SVG', 'ICO', 'BMP', 'GIF'].includes(imageFormat.value)) {
+    metadataStatus.value = 'unsupported';
+    return;
+  }
+
+  metadataStatus.value = 'loading';
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  const encodedImage = imageBytes.value;
+  const [metadataResult, provenanceResult] = await Promise.allSettled([
+    ImageMetadata.read(encodedImage),
+    invoke<ImageProvenance | null>('fileImageProvenance', {
+      imageFormat: imageMime.value,
+      encodedImage,
+    }),
+  ]);
+  if (controller.signal.aborted) {
+    return;
+  }
+  if (metadataResult.status === 'fulfilled') {
+    metadataGroups.value = metadataResult.value;
+  }
+  if (provenanceResult.status === 'fulfilled') {
+    provenance.value = provenanceResult.value;
+  }
+  isProvenanceUnavailable.value = provenanceResult.status === 'rejected';
+  metadataStatus.value = metadataResult.status === 'fulfilled' ? 'ready' : 'unavailable';
+});
+
 const videoAddress = ref('');
 const videoRevision = ref(0);
 const mediaFailed = ref(false);
@@ -132,6 +218,8 @@ async function load() {
   text.value = "";
   rendered.value = "";
   frontMatter.value = null;
+  metadataDialog.value?.close();
+  isMetadataOpen.value = false;
   image.value = null;
   imageDimensions.value = '';
   videoAddress.value = '';
@@ -552,34 +640,97 @@ function scrollToAnchor(anchor: string) {
         @show-in-finder="showInFinder"
         @open-in-visual-studio-code="openInVisualStudioCode"
       >
-        <template #options>
+        <template #options="{ choose }">
           <button
+            v-if="image !== null"
             type="button"
-            class="menu-item d-flex align-items-center gap-2"
-            role="menuitemcheckbox"
-            :aria-checked="settings.codeWrap"
-            data-action="wrap-lines"
-            @click="settings.codeWrap = !settings.codeWrap"
+            class="menu-item"
+            role="menuitem"
+            data-action="show-metadata"
+            @click="choose(showImageMetadata)"
           >
-            <span class="switch pe-none"><input type="checkbox" tabindex="-1" aria-hidden="true" :checked="settings.codeWrap" /></span>
-            {{ t("fileView.wrap") }}
+            {{ t('fileView.metadata.show') }}
           </button>
-          <button
-            v-if="isMarkdownFile"
-            type="button"
-            class="menu-item d-flex align-items-center gap-2"
-            role="menuitemcheckbox"
-            :aria-checked="settings.markdownWrapAt80Columns"
-            data-action="wrap-at-80-columns"
-            @click="settings.markdownWrapAt80Columns = !settings.markdownWrapAt80Columns"
-          >
-            <span class="switch pe-none">
-              <input type="checkbox" tabindex="-1" aria-hidden="true" :checked="settings.markdownWrapAt80Columns" />
-            </span>
-            {{ t("fileView.wrapAt80Columns") }}
-          </button>
+          <template v-else>
+            <button
+              type="button"
+              class="menu-item d-flex align-items-center gap-2"
+              role="menuitemcheckbox"
+              :aria-checked="settings.codeWrap"
+              data-action="wrap-lines"
+              @click="settings.codeWrap = !settings.codeWrap"
+            >
+              <span class="switch pe-none"><input type="checkbox" tabindex="-1" aria-hidden="true" :checked="settings.codeWrap" /></span>
+              {{ t("fileView.wrap") }}
+            </button>
+            <button
+              v-if="isMarkdownFile"
+              type="button"
+              class="menu-item d-flex align-items-center gap-2"
+              role="menuitemcheckbox"
+              :aria-checked="settings.markdownWrapAt80Columns"
+              data-action="wrap-at-80-columns"
+              @click="settings.markdownWrapAt80Columns = !settings.markdownWrapAt80Columns"
+            >
+              <span class="switch pe-none">
+                <input type="checkbox" tabindex="-1" aria-hidden="true" :checked="settings.markdownWrapAt80Columns" />
+              </span>
+              {{ t("fileView.wrapAt80Columns") }}
+            </button>
+          </template>
         </template>
       </FileViewMenu>
+    </Teleport>
+    <Teleport to="body">
+      <dialog v-if="image !== null" ref="metadataDialog" class="image-metadata-dialog" :aria-labelledby="metadataTitleId"
+        @close="isMetadataOpen = false">
+        <header v-if="isMetadataOpen" class="image-metadata-header">
+          <h2 :id="metadataTitleId">{{ t('fileView.metadata.title') }}</h2>
+          <form method="dialog">
+            <button type="submit" class="btn" autofocus>{{ t('fileView.metadata.close') }}</button>
+          </form>
+        </header>
+        <div v-if="isMetadataOpen" class="image-metadata-content">
+          <p>{{ fileName }}</p>
+          <hr class="image-metadata-divider" />
+          <h3>{{ t('fileView.metadata.fileDetails') }}</h3>
+          <dl>
+            <dt>{{ t('fileView.metadata.format') }}</dt><dd>{{ imageFormat }}</dd>
+            <dt>{{ t('fileView.metadata.size') }}</dt>
+            <dd>{{ t('fileView.metadata.bytes', { size: imageSize.toLocaleString(locale) }) }}</dd>
+            <template v-if="imageDimensions !== ''">
+              <dt>{{ t('fileView.metadata.dimensions') }}</dt><dd>{{ imageDimensions }}</dd>
+            </template>
+          </dl>
+          <section v-if="provenance !== null">
+            <hr class="image-metadata-divider" />
+            <h3>{{ t('fileView.provenance.title') }}</h3>
+            <dl>
+              <dt>{{ t('fileView.provenance.validation') }}</dt>
+              <dd>{{ t(`fileView.provenance.state${provenance.validation}`) }}</dd>
+              <template v-for="[field, value] in provenanceFields" :key="field">
+                <dt>{{ t(`fileView.provenance.field.${field}`) }}</dt><dd>{{ value }}</dd>
+              </template>
+              <template v-if="provenance.actions.length > 0">
+                <dt>{{ t('fileView.provenance.actions') }}</dt>
+                <dd>{{ provenance.actions.join('\n') }}</dd>
+              </template>
+            </dl>
+          </section>
+          <p v-else-if="isProvenanceUnavailable" role="status">{{ t('fileView.provenance.unavailable') }}</p>
+          <section v-for="{ group, fields } in metadataGroups" :key="group">
+            <h3>{{ t(`fileView.metadata.${group}`) }}</h3>
+            <dl>
+              <template v-for="{ name, value } in fields" :key="name">
+                <dt>{{ name }}</dt><dd>{{ value }}</dd>
+              </template>
+            </dl>
+          </section>
+          <p v-if="metadataStatus !== 'ready' || (metadataGroups.length === 0 && provenance === null && !isProvenanceUnavailable)" role="status">
+            {{ t(`fileView.metadata.${metadataStatus}`) }}
+          </p>
+        </div>
+      </dialog>
     </Teleport>
     <div v-if="edit !== null && edit.isConflict" class="banner warn" role="alert">
       <template v-if="edit.diskHash === null && edit.diskText === null">
@@ -676,6 +827,20 @@ function scrollToAnchor(anchor: string) {
 /* The Markdown preview is text, not code: it has the background of a pane, not the background of the code theme (issue #928). */
 .code.preview { background: var(--bg); }
 .media-view { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.image-metadata-dialog {
+  width: min(36rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: hidden;
+  padding: 0; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--raised);
+  color: var(--text); overflow-wrap: anywhere;
+}
+.image-metadata-dialog::backdrop { background: var(--overlay); }
+.image-metadata-dialog[open] { display: flex; flex-direction: column; }
+.image-metadata-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; }
+.image-metadata-header h2 { margin: 0; font-size: 1.15em; }
+.image-metadata-content { overflow: auto; padding: 0 1rem 1rem; }
+.image-metadata-divider { margin: 0.75rem 0; border: 0; border-top: 1px solid var(--line); opacity: 1; }
+.image-metadata-dialog h3 { font-size: 1em; }
+.image-metadata-dialog dl { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.3rem 1rem; }
+.image-metadata-dialog dd { margin: 0; white-space: pre-wrap; user-select: text; }
 .media-details { padding: 4px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-2); font-family: var(--sans); }
 .img { flex: 1; min-height: 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: repeating-conic-gradient(var(--image-checker-light) 0% 25%, var(--image-checker-dark) 0% 50%) 50% / 20px 20px; }
 .img img { max-width: 100%; max-height: 100%; object-fit: contain; }

@@ -1,7 +1,7 @@
 # File view pane controls
 
 - Created: 28 November 2026
-- Last updated: 29 November 2026
+- Last updated: 7 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -33,6 +33,8 @@ The file controls appear in this order.
 ### 2.1. File menu and editor shortcuts
 
 The menu contains **Search** when the editor is shown, followed by **Copy path**, **Show in Finder**, and **Open in VS Code**. A divider precedes **Wrap lines** and, for Markdown files, **Wrap at 80 columns**. Selecting a switch leaves the menu open. Enter or Space opens the menu from the button, and the arrow keys, Home, and End move between entries and switches. Escape and Tab close the menu. Escape returns keyboard focus to the menu button.
+
+For images, **Show metadata** appears below the divider in place of text wrapping controls. Selecting **Show metadata** closes the menu and opens the **Image metadata** dialog. The dialog shows the file name above a divider, followed by **File details** with the image format, file size, and pixel dimensions when available. A divider precedes **Content Credentials (C2PA)** when that section is visible. **Close** or Escape returns to the image. See [image and video previews](../behaviour/file_view_pane.md#7-image-and-video-previews).
 
 Command-F in the editor opens the same search panel as **Search**. Command-S in the editor saves changes, as does **Save** in the header. The editor leaves keyboard focus where it was when the file opens. Clicking the text gives the editor keyboard focus.
 
