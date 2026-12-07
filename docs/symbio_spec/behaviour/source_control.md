@@ -1,7 +1,7 @@
 # Source control sidebar section behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 7 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1158](https://github.com/heidrun-org/heidrun_code/issues/1158)
@@ -16,7 +16,7 @@ The [Source control sidebar section](../glossary/sidebars.md#12-source-control-s
 
 **Staged Changes** shows what is ready for the next commit. **Changes** shows unstaged, new, and conflicted files. When a developer stages a file and then changes it again, the file appears in both groups.
 
-The **View changes** preference persists across application restarts, with **List** as the default. A diff opens in a [Diff pane](../glossary/workspaces_tabs_and_panes.md#15-diff-pane) in a new focused tab. Opening the file itself uses a [File view pane](../glossary/workspaces_tabs_and_panes.md#14-file-view-pane).
+The **View changes** preference persists across application restarts, with **List** as the default. Selecting a changed file or using **Open diff** follows the [Diff pane opening rules](diff_pane.md#1-opening-and-restoration). Opening the file itself uses a [File view pane](../glossary/workspaces_tabs_and_panes.md#14-file-view-pane).
 
 ## 2. Actions on changes
 

@@ -9,6 +9,9 @@ const run = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
 const selectPane = vi.hoisted(() => vi.fn());
 const closePane = vi.hoisted(() => vi.fn());
+const allPanes = vi.hoisted(() => ({
+	value: [] as { workspace_id: string; label: string }[],
+}));
 const toast = vi.hoisted(() => vi.fn());
 
 vi.mock('../lib/api', () => ({
@@ -19,6 +22,7 @@ vi.mock('../lib/api', () => ({
 	closePane,
 }));
 vi.mock('./session', () => ({
+	allPanes,
 	refresh,
 	selectPane,
 	toast,
@@ -44,6 +48,7 @@ const NEW_PANE = {
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	allPanes.value = [];
 	newTab.mockResolvedValue(NEW_PANE);
 });
 
@@ -57,11 +62,44 @@ describe('DiffPanes.openInNewTab (issue #1074)', () => {
 		expect(selectPane).toHaveBeenCalledWith(NEW_PANE);
 	});
 
+	it('selects the existing diff for the full path in the requested workspace', async () => {
+		const existingDiff = {
+			...NEW_PANE,
+			label: 'Heidrun diff: /work/project/src/main.ts',
+		};
+		allPanes.value = [
+			{
+				...existingDiff,
+				workspace_id: 'w2',
+			},
+			{
+				...existingDiff,
+				label: 'Heidrun diff: /work/project/tests/main.ts',
+			},
+			existingDiff,
+		];
+
+		expect(await DiffPanes.openInNewTab('w1', '/work/project/src/main.ts')).toBe(true);
+		expect(selectPane).toHaveBeenCalledWith(existingDiff);
+		expect(newTab).not.toHaveBeenCalled();
+	});
+
+	it('opens only one tab when the same diff is requested twice before it is ready', async () => {
+		const results = await Promise.all([
+			DiffPanes.openInNewTab('w1', '/work/project/src/main.ts'),
+			DiffPanes.openInNewTab('w1', '/work/project/src/main.ts'),
+		]);
+
+		expect(results).toEqual([true, true]);
+		expect(newTab).toHaveBeenCalledTimes(1);
+	});
+
 	it('closes the new pane and reports the error if the diff cannot open', async () => {
 		renamePane.mockRejectedValueOnce(new Error('rename failed'));
 		expect(await DiffPanes.openInNewTab('w1', '/work/project/README.md')).toBe(false);
 		expect(closePane).toHaveBeenCalledWith('w1:p2');
 		expect(selectPane).not.toHaveBeenCalled();
 		expect(toast).toHaveBeenCalledWith('Error: rename failed', 'error');
+		expect(await DiffPanes.openInNewTab('w1', '/work/project/README.md')).toBe(true);
 	});
 });

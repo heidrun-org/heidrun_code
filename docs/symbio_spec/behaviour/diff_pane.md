@@ -1,7 +1,7 @@
 # Diff pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 6 December 2026
+- Last updated: 7 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
@@ -14,7 +14,7 @@ See the [Diff pane definition](../glossary/workspaces_tabs_and_panes.md#15-diff-
 
 ## 1. Opening and restoration
 
-Selecting a changed file from Source control creates a new Tab in the selected Workspace. Heidrun Code names the new Tab after the file and focuses the new Tab when the Diff pane is ready. The original Tab keeps its layout. When opening fails, Heidrun Code shows an error and attempts to close any Pane created for the failed opening. A Diff pane comes back after a restart when Herdr has kept its Pane. [New Tab behaviour](https://github.com/heidrun-org/heidrun_code/issues/1074) · [Diff pane opening tests](../../../packages/apps/web_frontend/src/stores/diff_panes.test.ts).
+Selecting a changed file from Source control focuses the Tab that already shows the Diff pane for that file in the selected Workspace. If the Diff pane is closed, Heidrun Code creates a new Tab. Repeated requests for the same Diff pane while it opens use that same Tab. [Diff Tab reuse](https://github.com/heidrun-org/heidrun_code/issues/1252). Heidrun Code names the new Tab after the file and focuses the new Tab when the Diff pane is ready. The original Tab keeps its layout. When opening fails, Heidrun Code shows an error and attempts to close any Pane created for the failed opening. A Diff pane comes back after a restart when Herdr has kept its Pane. [New Tab behaviour](https://github.com/heidrun-org/heidrun_code/issues/1074) · [Diff pane opening tests](../../../packages/apps/web_frontend/src/stores/diff_panes.test.ts).
 
 **Open the file** follows the [File view pane opening rules](file_view_pane.md#1-opening-files-and-following-markdown-links). If the file is closed, the new Tab opens in the Workspace that owns the Diff pane. The Diff pane and its Tab layout stay in place. [File opening tests](../../../packages/apps/web_frontend/src/components/DiffPane.test.ts).
 
