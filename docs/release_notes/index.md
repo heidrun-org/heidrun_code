@@ -1,7 +1,7 @@
 # Release notes documentation index
 
 - Created: 13 October 2026
-- Last updated: 1 December 2026
+- Last updated: 7 December 2026
 - Status: Maintained index for agents and tools
 - Related framing: [Project instructions](../../AGENTS.md)
 - Related issue: [issue 337](https://github.com/heidrun-org/heidrun/issues/337), [issue 818](https://github.com/heidrun-org/heidrun/issues/818), [issue 832](https://github.com/heidrun-org/heidrun/issues/832)
@@ -18,3 +18,4 @@ This file lists the files and the subfolders of this folder, for agents and tool
 - [v0.4.0.md](v0.4.0.md): the notes of release 0.4.0, added to the GitHub release after the prefix. This file has no metadata header because the release script copies the file into the text of the release.
 - [v0.4.5.md](v0.4.5.md): the notes of release 0.4.5, added to the GitHub release after the prefix. This file has no metadata header because the release script copies the file into the text of the release.
 - [v0.5.0.md](v0.5.0.md): the notes of release 0.5.0, added to the GitHub release after the prefix. This file has no metadata header because the release script copies the file into the text of the release.
+- [v0.5.5.md](v0.5.5.md): the notes of release 0.5.5, added to the GitHub release after the prefix. This file has no metadata header because the release script copies the file into the text of the release.
