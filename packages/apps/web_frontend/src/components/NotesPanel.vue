@@ -70,7 +70,7 @@ function sendTo(n: Note, paneId: string) {
         <header class="section-header d-flex align-items-center" @click.self="collapsed[section.group] = !collapsed[section.group]">
           <button
             type="button"
-            class="section-toggle d-flex align-items-center text-start"
+            class="section-toggle list-action d-flex align-items-center text-start"
             :aria-expanded="!collapsed[section.group]"
             @click="collapsed[section.group] = !collapsed[section.group]"
           >
@@ -151,6 +151,7 @@ function sendTo(n: Note, paneId: string) {
 .section-header { height: 42px; padding-right: 12px; cursor: pointer; }
 .section-header:hover { background: var(--hover-soft); }
 .section-toggle { flex: 1; min-width: 0; align-self: stretch; padding: 0 16px; gap: 6px; border: 0; background: transparent; }
+.section-toggle:hover:not(:disabled) { background: transparent; }
 .pinned-text-options { flex: 0 0 auto; }
 .section-toggle:focus-visible { outline-offset: -2px; }
 .arrow { flex: 0 0 16px; width: 16px; display: inline-flex; justify-content: center; color: var(--muted); }

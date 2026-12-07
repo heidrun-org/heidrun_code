@@ -58,7 +58,7 @@ function summary(p: AgentInfo): string {
       <template #header="{ section }">
         <button
           type="button"
-          class="section-toggle d-flex align-items-center text-start"
+          class="section-toggle list-action d-flex align-items-center text-start"
           :aria-expanded="!collapsed[section.group]"
           @click="collapsed[section.group] = !collapsed[section.group]"
         >
@@ -115,7 +115,7 @@ function summary(p: AgentInfo): string {
 .needs-you { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .needs-you-title { flex: 0 0 auto; min-height: 42px; padding: 12px 14px 8px; }
 .section-toggle { width: 100%; height: 42px; padding: 0 16px; gap: 6px; border: 0; background: transparent; }
-.section-toggle:hover { background: var(--hover-soft); }
+.section-toggle:hover:not(:disabled) { background: var(--hover-soft); }
 .section-toggle:focus-visible { outline-offset: -2px; }
 .arrow { flex: 0 0 16px; width: 16px; display: inline-flex; justify-content: center; color: var(--muted); }
 .to-handle { display: flex; flex-direction: column; gap: 8px; padding: 8px 6px 16px; }

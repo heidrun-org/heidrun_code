@@ -647,7 +647,7 @@ function letterClass(letter: string): string {
         >
           <button
             type="button"
-            class="section-toggle d-flex align-items-center text-start"
+            class="section-toggle list-action d-flex align-items-center text-start"
             :aria-expanded="tabExplorerExpanded"
             @click="tabExplorerExpanded = !tabExplorerExpanded"
           >
@@ -672,7 +672,7 @@ function letterClass(letter: string): string {
         >
           <button
             type="button"
-            class="section-toggle d-flex align-items-center text-start"
+            class="section-toggle list-action d-flex align-items-center text-start"
             :aria-expanded="fileTreeExpanded"
             @click="fileTreeExpanded = !fileTreeExpanded"
           >
@@ -867,6 +867,7 @@ function letterClass(letter: string): string {
 .panel-header:hover { background: var(--hover-soft); }
 .section-toggle, .tab-explorer-tab { flex: 1; min-width: 0; align-self: stretch; color: inherit; border: 0; background: transparent; }
 .section-toggle { padding: 0 0 0 8px; gap: 6px; }
+.section-toggle:hover:not(:disabled) { background: transparent; }
 .tab-explorer-tab { padding: 0; font-weight: 500; }
 .tab-explorer-tab .kind { margin-right: 0; }
 .tab-explorer-tab .name { flex: 1; min-width: 0; }
