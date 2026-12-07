@@ -87,9 +87,9 @@ function answer(command: string, args: Record<string, string>) {
     return { hash: "hash-2" };
   }
   if (command === "file_image") {
-    return "data:image/png;base64,AAAA";
+    return { url: 'data:image/png;base64,AAAA', camera: 'Sample Camera', capturedAt: null };
   }
-  if (command === "html_preview_open") {
+  if (command === 'html_preview_open' || command === 'videoPreviewOpen') {
     return { key: "secret-1", address: "http://127.0.0.1:52000/secret-1/" };
   }
   return null;
@@ -316,8 +316,50 @@ describe("FileView (issue #714)", () => {
   it("shows an image as a picture", async () => {
     const wrapper = mountFileView("Heidrun file view: /work/project/logo.png");
     await flushPromises();
-    expect(wrapper.get(".img img").attributes("src")).toBe("data:image/png;base64,AAAA");
+    const image = wrapper.get('.img img');
+    expect(image.attributes('src')).toBe('data:image/png;base64,AAAA');
+    Object.defineProperties(image.element, {
+      naturalWidth: { value: 1200 },
+      naturalHeight: { value: 2400 },
+    });
+    await image.trigger('load');
+    expect(wrapper.get('.media-details').text()).toBe('logo.png · 1200 × 2400 · Sample Camera');
     expect(wrapper.find(".code-editor-stub").exists()).toBe(false);
+  });
+
+  it('omits pixel dimensions for a vector image', async () => {
+    invokeMock.mockImplementation(async (command: string, args: Record<string, string>) => {
+      if (command === 'file_image') {
+        return { url: 'data:image/svg+xml;base64,AAAA', camera: null, capturedAt: null };
+      }
+      return answer(command, args);
+    });
+    const wrapper = mountFileView('Heidrun file view: /work/project/logo.svg');
+    await flushPromises();
+
+    const image = wrapper.get('.img img');
+    Object.defineProperties(image.element, {
+      naturalWidth: { value: 285 },
+      naturalHeight: { value: 855 },
+    });
+    await image.trigger('load');
+    expect(wrapper.get('.media-details').text()).toBe('logo.svg');
+  });
+
+  it('uses the browser video player and closes its file preview when the pane closes', async () => {
+    const wrapper = mountFileView('Heidrun file view: /work/project/movies/sample clip.MP4');
+    await flushPromises();
+
+    const player = wrapper.get('video');
+    expect(player.attributes('src')).toBe('http://127.0.0.1:52000/secret-1/movies/sample%20clip.MP4?revision=0');
+    expect(player.attributes('controls')).toBeDefined();
+    expect(invokeMock).toHaveBeenCalledWith('videoPreviewOpen', { root: '/work/project', path: 'movies/sample clip.MP4' });
+    expect(wrapper.find('.code-editor-stub').exists()).toBe(false);
+
+    await player.trigger('error');
+    expect(wrapper.get('[role="alert"]').text()).toBe('This video could not be played.');
+    wrapper.unmount();
+    expect(invokeMock).toHaveBeenCalledWith('html_preview_close', { key: 'secret-1' });
   });
 
   it("shows the error of the backend when the file cannot be read", async () => {

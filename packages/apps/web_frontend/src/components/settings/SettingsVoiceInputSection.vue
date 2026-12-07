@@ -6,6 +6,7 @@ import SettingsSwitchRow from "./SettingsSwitchRow.vue";
 import SettingsVoiceWordsEditor from "./SettingsVoiceWordsEditor.vue";
 import { VoiceInput } from "../../lib/voice_input";
 import { settings, VOICE_RECORDING_MAX_MINUTES } from "../../stores/settings";
+import { voiceWords } from "../../stores/voice_words";
 import { voiceInput } from "../../stores/voice_input";
 import { locale, t } from "../../i18n/index";
 
@@ -31,29 +32,59 @@ const MODEL_HELP_BLOCKS = [
   { titleKey: "settingsHelp.howTitle", textKey: "settingsHelp.voiceInputModel.how" },
 ] as const;
 
-const auditCopyStatus = ref<'copied' | 'failed' | null>(null);
+const copyAction = ref<'audit' | 'data' | null>(null);
+const copyStatus = ref<'copied' | 'failed' | null>(null);
+let copyAttempt = 0;
 
-watch(auditCopyStatus, (status, _previousStatus, onCleanup) => {
+watch(copyStatus, (status, _previousStatus, onCleanup) => {
   if (status === 'copied') {
     const timeout = window.setTimeout(() => {
-      auditCopyStatus.value = null;
+      copyStatus.value = null;
     }, 2500);
     onCleanup(() => window.clearTimeout(timeout));
   }
 });
 
 /**
- * Copies the full audit prompt and shows the result next to the button.
+ * Writes text to the clipboard and shows the result beside the button that was pressed.
+ * @param action The button that was pressed.
+ * @param text The text to copy.
  * @returns A promise that resolves after the copy attempt.
  */
-async function copyAuditPrompt(): Promise<void> {
-  auditCopyStatus.value = null;
+async function copyText(action: 'audit' | 'data', text: string): Promise<void> {
+  const attempt = ++copyAttempt;
+  copyAction.value = action;
+  copyStatus.value = null;
+  let status: 'copied' | 'failed' = 'copied';
   try {
-    await writeText(t('settingsVoiceInput.auditPrompt'));
-    auditCopyStatus.value = 'copied';
+    await writeText(text);
   } catch {
-    auditCopyStatus.value = 'failed';
+    status = 'failed';
   }
+  if (attempt === copyAttempt) {
+    copyStatus.value = status;
+  }
+}
+
+/**
+ * Quotes a saved value and escapes Markdown syntax so that the value is shown literally.
+ * @param value The saved text.
+ * @returns A quoted value on one Markdown line.
+ */
+function quoteWord(value: string): string {
+  return JSON.stringify(value).replace(/[\\`*_{}<>\[\]~&]/g, '\\$&');
+}
+
+/** Copies the saved Word replacement list as Markdown. */
+function copyWordData(): void {
+  const title = t('settingsVoiceInput.wordsTitle');
+  const whisperWrites = t('settingsVoiceInput.wordsWhisperWrites');
+  const heidrunWrites = t('settingsVoiceInput.wordsHeidrunWrites');
+  const rows = voiceWords.list.map((word) =>
+    `- ${whisperWrites}: ${quoteWord(word.whisper_writes)} → ${heidrunWrites}: ${quoteWord(word.heidrun_writes)}`,
+  );
+  const body = rows.length > 0 ? rows.join('\n') : t('settingsVoiceInput.wordsNone');
+  void copyText('data', `# ${title}\n\n${body}\n`);
 }
 
 /** The options of the language: the automatic choice, then each language with its name in the language of the window. */
@@ -222,23 +253,46 @@ function saveRecordingMinutes(event: Event, field: 'voiceRecordingMaxMinutes' | 
       />
     </div>
 
-    <div class="d-flex flex-wrap align-items-center gap-2" data-option="voiceWordsAudit">
-      <button type="button" class="btn small" @click="copyAuditPrompt">
-        {{ t('settingsVoiceInput.auditCopy') }}
-      </button>
-      <SettingsOptionHelp
-        title-key="settingsVoiceInput.auditCopy"
-        :blocks="[
-          { titleKey: 'settingsHelp.howTitle', textKey: 'settingsVoiceInput.auditHelp' },
-          { titleKey: 'settingsVoiceInput.auditWordsTitle', textKey: 'settingsVoiceInput.auditWordsHelp' },
-          { titleKey: 'settingsVoiceInput.auditConversationsTitle', textKey: 'settingsVoiceInput.auditConversationsHelp' },
-        ]"
-      />
-      <span role="status">
-        <template v-if="auditCopyStatus === 'copied'">{{ t('settingsVoiceInput.auditCopied') }}</template>
-        <template v-else-if="auditCopyStatus === 'failed'">{{ t('settingsVoiceInput.auditCopyFailed') }}</template>
-      </span>
-    </div>
+    <section class="d-flex flex-column gap-2" aria-labelledby="voice-words-copy-heading">
+      <h4 id="voice-words-copy-heading" class="form-label m-0">{{ t('settingsVoiceInput.wordsCopyTitle') }}</h4>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2" data-option="voiceWordsAudit">
+          <button type="button" class="btn small" @click="copyText('audit', t('settingsVoiceInput.auditPrompt'))">
+            {{ t('settingsVoiceInput.auditCopy') }}
+          </button>
+          <SettingsOptionHelp
+            title-key="settingsVoiceInput.auditCopy"
+            :blocks="[
+              { titleKey: 'settingsHelp.howTitle', textKey: 'settingsVoiceInput.auditHelp' },
+              { titleKey: 'settingsVoiceInput.auditWordsTitle', textKey: 'settingsVoiceInput.auditWordsHelp' },
+              { titleKey: 'settingsVoiceInput.auditConversationsTitle', textKey: 'settingsVoiceInput.auditConversationsHelp' },
+            ]"
+          />
+          <span role="status">
+            <template v-if="copyAction === 'audit' && copyStatus === 'copied'">{{ t('settingsVoiceInput.copied') }}</template>
+            <template v-else-if="copyAction === 'audit' && copyStatus === 'failed'">{{ t('settingsVoiceInput.auditCopyFailed') }}</template>
+          </span>
+        </div>
+        <div class="d-flex align-items-center gap-2" data-option="voiceWordsCopy">
+          <button
+            type="button"
+            class="btn small"
+            :disabled="voiceWords.isRead === false || voiceWords.fileError !== null"
+            @click="copyWordData"
+          >
+            {{ t('settingsVoiceInput.wordsCopy') }}
+          </button>
+          <SettingsOptionHelp
+            title-key="settingsVoiceInput.wordsCopy"
+            :blocks="[{ titleKey: 'settingsHelp.whatTitle', textKey: 'settingsVoiceInput.wordsCopyHelp' }]"
+          />
+          <span role="status">
+            <template v-if="copyAction === 'data' && copyStatus === 'copied'">{{ t('settingsVoiceInput.copied') }}</template>
+            <template v-else-if="copyAction === 'data' && copyStatus === 'failed'">{{ t('settingsVoiceInput.wordsCopyFailed') }}</template>
+          </span>
+        </div>
+      </div>
+    </section>
 
     <SettingsVoiceWordsEditor />
   </div>

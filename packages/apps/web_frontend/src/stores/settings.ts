@@ -42,6 +42,23 @@ export const FONT_MIN = 9;
 export const FONT_MAX = 24;
 export const FONT_DEFAULT = 16;
 
+/** The smallest width that can hold the controls of a Tab. */
+export const TAB_MIN_WIDTH = 170;
+
+/** The initial maximum width of a Tab, in layout pixels. */
+export const TAB_DEFAULT_MAX_WIDTH = 320;
+
+/**
+ * Normalizes a width entered in Settings or loaded from saved preferences.
+ * @param value The proposed maximum Tab width.
+ * @returns The usable width in whole layout pixels.
+ */
+export function normalizeMaximumTabWidth(value: unknown): number {
+	return typeof value === 'number' && Number.isFinite(value)
+		? Math.max(TAB_MIN_WIDTH, Math.round(value))
+		: TAB_DEFAULT_MAX_WIDTH;
+}
+
 // The one place of the text size: every font size of the window reads this CSS variable.
 document.documentElement.style.setProperty("--font-size", `${FONT_DEFAULT}px`);
 
@@ -109,6 +126,8 @@ export type StatisticsPersonWorkWorkspaces = {
 const defaults = {
   fontId: "geist",
   fontSize: FONT_DEFAULT,
+  maximumTabWidth: TAB_DEFAULT_MAX_WIDTH,
+  automaticTabNames: true,
   /** The left sidebar is collapsed to the sidebar icon bar: a narrow vertical bar with one icon for each sidebar section. */
   leftCollapsed: false,
   /** The right sidebar is collapsed to the sidebar icon bar: a narrow vertical bar with one icon for each sidebar section. */
@@ -602,7 +621,7 @@ function load(): typeof defaults {
       stored.terminalTextDetection = false;
     }
     delete stored.disabledDetectionFamilies;
-    const saved = dropCorruptedValues({ ...defaults, ...stored }) as typeof defaults;
+    const saved = dropCorruptedValues({ ...structuredClone(defaults), ...stored }) as typeof defaults;
     const commandAgentId = saved.newTabCommand === 'terminal' ? null : NEW_TAB_COMMAND_AGENT_IDS[saved.newTabCommand];
     if (commandAgentId !== null && saved.ownedAgents.includes(commandAgentId) === false) {
       saved.newTabCommand = 'terminal';
@@ -626,9 +645,13 @@ function load(): typeof defaults {
 		saved.voiceRecordingWarningMinutes = Math.max(1, Math.min(
 			saved.voiceRecordingMaxMinutes - 1, Math.round(saved.voiceRecordingWarningMinutes),
 		));
+    saved.maximumTabWidth = normalizeMaximumTabWidth(saved.maximumTabWidth);
+    if (typeof saved.automaticTabNames !== 'boolean') {
+      saved.automaticTabNames = defaults.automaticTabNames;
+    }
     return saved;
   } catch {
-    return { ...defaults };
+    return structuredClone(defaults);
   }
 }
 
@@ -723,6 +746,55 @@ export type SettingsSection =
   | "dynamicTopics"
   | "mobileAccess"
   | "voiceInput";
+
+/** Preferences edited in the Settings window, excluding user content and remembered application state. */
+const SECTION_PREFERENCES: Partial<Record<SettingsSection, readonly (keyof typeof defaults)[]>> = {
+	general: ['language', 'timeFormat', 'workingDays', 'goatSound', 'automaticTabNames', 'maximumTabWidth'],
+	terminal: ['fontId', 'fontSize', 'mouseMode'],
+	textDetection: ['terminalTextDetection', 'terminalWebAddresses', 'terminalInputImagePreviews'],
+	agents: [
+		'ownedAgents', 'ownedAgentsConfigured', 'quotaMonitoring', 'newTabCommand',
+		'isCompositionBarShownOnAgentStart', 'heidrunCodeDashboardClaudeObserver', 'keepAgentsRunningAfterQuit',
+	],
+	confirmations: [
+		'confirmWorkspaceClose', 'confirmTabClose', 'confirmPaneClose', 'confirmSavedSearchDelete', 'filesOutsideWorkspace',
+	],
+	notifications: [
+		'notifBlockedMin', 'notifContext', 'notifQuota', 'notifEvening',
+		'quietFrom', 'quietTo', 'notificationChannels', 'showStatusItem',
+	],
+	sidebars: [
+		'showWorkspacesInNeedsYou', 'finishedTtl', 'chatsRefreshSeconds',
+		'gitFetchMinutes', 'mergePermanentBranches', 'codeHostingListLimit',
+	],
+	dynamicTopics: ['dynamicTopics', 'dynamicTopicExtraction', 'clusteredDynamicTopics'],
+	mobileAccess: ['mobileTerminalTyping'],
+	voiceInput: [
+		'voiceInput', 'voiceInputLanguage', 'voiceInputModel', 'voiceRecordingMaxMinutes', 'voiceRecordingWarningMinutes',
+	],
+};
+
+/** Restores the Settings window preferences stored in this file. */
+export class Settings {
+	/**
+	 * Restores defaults and detects installed coding agents when applicable.
+	 * @param sections The Settings sections to restore.
+	 * @returns A promise that resolves when the preferences have been restored.
+	 */
+	static async restoreDefaults(sections: readonly SettingsSection[]): Promise<void> {
+		for (const section of sections) {
+			for (const key of SECTION_PREFERENCES[section] ?? []) {
+				Object.assign(settings, {
+					[key]: structuredClone(defaults[key]),
+				});
+			}
+		}
+
+		if (sections.includes('agents')) {
+			await switchOnInstalledCodingAgents();
+		}
+	}
+}
 
 /** State of the Settings window: not saved, the window starts closed on the first section. */
 export const settingsModal = reactive({

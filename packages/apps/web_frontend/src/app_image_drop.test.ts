@@ -121,7 +121,13 @@ class ImageDropTest {
 			ImageDropTest.lookedUpPoints.push({ x, y });
 			return ImageDropTest.elementByX.get(x) ?? null;
 		};
-		ImageDropTest.wrapper = shallowMount(App);
+		ImageDropTest.wrapper = shallowMount(App, {
+			global: {
+				stubs: {
+					DialogCloseButton: false,
+				},
+			},
+		});
 		await flushPromises();
 		return { session };
 	}
@@ -234,6 +240,12 @@ describe('A drop of image files on the window', () => {
 		ImageDropTest.openCompositionBarAt('pane-a', 100);
 		ImageDropTest.drop(100, ['/notes.txt']);
 		expect(session.state.toast).toBe('This file is not an image');
+		await flushPromises();
+		const notification = ImageDropTest.wrapper!.get('.toast');
+		expect(notification.get('.fw-semibold').text()).toBe('Notification');
+		expect(notification.get('[role="alert"]').text()).toBe('This file is not an image');
+		await notification.get('button[aria-label="Close notification"]').trigger('click');
+		expect(ImageDropTest.wrapper!.find('.toast').exists()).toBe(false);
 		expect(CompositionBar.forPane('pane-a').paths).toEqual([]);
 	});
 

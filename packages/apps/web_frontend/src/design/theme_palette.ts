@@ -21,7 +21,10 @@ export type ColorTheme = {
 
 /** Manages named color themes selected in Settings. */
 export class ThemePalette {
-	/** The local storage key for the selected color theme. */
+	/** The standard application color theme. */
+	static readonly DEFAULT_THEME = 'amber';
+
+	/** The storage key for the selected color theme. */
 	static readonly STORAGE_KEY = 'heidrun.color-theme';
 
 	/** The color themes available in Settings. The Amber theme keeps the standard application colours. */
@@ -258,6 +261,6 @@ export class ThemePalette {
 	 */
 	private static _loadTheme(): string {
 		const saved = localStorage.getItem(ThemePalette.STORAGE_KEY);
-		return ThemePalette.COLOR_THEMES.some((colorTheme) => colorTheme.id === saved) ? saved as string : 'amber';
+		return ThemePalette.COLOR_THEMES.some((colorTheme) => colorTheme.id === saved) ? saved as string : ThemePalette.DEFAULT_THEME;
 	}
 }

@@ -80,11 +80,8 @@ After a pull, or in an existing clone without initialized submodules, run this c
 git submodule update --init --recursive
 ```
 
-- `submodules/coding_agent_plugin` contains the independent [coding agent skills repository](https://github.com/jeromeetienne/coding_agent_plugin) at the commit recorded by Heidrun Code.
 - Make shared skill changes in the independent repository. Heidrun Code's existing `.agents/skills` remain in place and are not synchronized automatically.
 - `pnpm worktree:create` initializes the submodules of the new worktree before installing packages.
-- To adopt a newer published skill version, check out the intended commit inside the submodule and commit the updated submodule reference in Heidrun Code. A normal submodule update restores the recorded commit; it does not follow the latest remote commit.
-- The submodule `submodules/coding_agent_plugin` contains instructions and is outside the pnpm workspace. The application build, tests, and release scripts do not import it.
 - `submodules/heidrun_data` contains the independent repository [heidrun_data](https://github.com/heidrun-org/heidrun_data), with the data layer packages, at the commit recorded by Heidrun Code ([issue 848](https://github.com/heidrun-org/heidrun_code/issues/848)). Make every change to a data layer package in the repository `heidrun_data`, then commit the updated submodule reference in Heidrun Code.
 - The packages of `submodules/heidrun_data/packages` are members of the Cargo workspace of Heidrun Code, and the desktop application uses them as Rust libraries. They are outside the pnpm workspace.
 - Run every Cargo command for these packages at the root of the repository, with `--package <name>`, for example `cargo test --package heidrun_data`. Each package has its own file `.cargo/config.toml`, which sends the compiled files to the folder `target` of the submodule when Cargo runs inside the package. At the root, the file `.cargo/config.toml` of Heidrun Code sends them to the folder `target` of the package `desktop_tauri`, the only folder that `pnpm worktree:create` clones.

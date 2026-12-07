@@ -1,7 +1,7 @@
 # File view pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -14,7 +14,7 @@ These rules cover opening, reading, editing, and saving a file in the [File view
 
 ## 1. Opening files and following Markdown links
 
-An action that opens a file in Heidrun Code creates and focuses a new [Tab](../glossary/workspaces_tabs_and_panes.md#22-tab) with one File view pane. The original Tab keeps its Pane layout and any unsaved edits. The new Tab belongs to the [Workspace](../glossary/workspaces_tabs_and_panes.md#11-workspace) specified by the action, such as the Workspace of the Diff pane, or to the selected Workspace. An action without an available Workspace asks the developer to select one. A failure to open the file through Herdr shows the error in a notification. [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
+An action that opens a file in Heidrun Code focuses the existing [File view pane](../glossary/workspaces_tabs_and_panes.md#14-file-view-pane) for the same absolute file path, even when the Pane is in another Workspace. If the file is closed, the action creates and focuses a new [Tab](../glossary/workspaces_tabs_and_panes.md#22-tab) with one File view pane. The original Tab keeps its Pane layout and any unsaved edits. The new Tab belongs to the [Workspace](../glossary/workspaces_tabs_and_panes.md#11-workspace) specified by the action, such as the Workspace of the Diff pane, or to the selected Workspace. An action without an available Workspace asks the developer to select one. A failure to open the file through Herdr shows the error in a notification. [File tab reuse request](https://github.com/heidrun-org/heidrun_code/issues/1242) · [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
 
 ### 1.1. Project selection and requested lines
 
@@ -22,11 +22,11 @@ The search by file name uses the project of the selected Pane, or the repository
 
 ### 1.2. Markdown links
 
-An HTTP or HTTPS link opens in the browser. A link to a heading in the current file scrolls the Pane to that heading. An anchor without a matching heading or named target leaves the scroll position where it is. A link to another file starts from the current file’s folder for a relative path, or from the project root for a path starting with a slash. The target file opens in a new focused Tab. A heading anchor follows GitHub heading names, and a line anchor such as `#L42` requests line 42 in the target editor. Other kinds of links, such as email links, open nothing. [Markdown link request](https://github.com/heidrun-org/heidrun_code/issues/928) · [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
+An HTTP or HTTPS link opens in the browser. A link to a heading in the current file scrolls the Pane to that heading. An anchor without a matching heading or named target leaves the scroll position where it is. A link to another file starts from the current file’s folder for a relative path, or from the project root for a path starting with a slash. The target file follows the same Tab reuse rules. A heading anchor follows GitHub heading names, and a line anchor such as `#L42` requests line 42 in the target editor. Other kinds of links, such as email links, open nothing. [Markdown link request](https://github.com/heidrun-org/heidrun_code/issues/928) · [Focused file opening request](https://github.com/heidrun-org/heidrun_code/issues/1120)
 
 ## 2. Editability and saves
 
-Eligible text can be edited as soon as the editor has keyboard focus. Code and Markdown or HTML in Raw can be edited. Rendered previews and images are for reading. The editing read accepts text encoded in UTF-8 up to 5 mebibytes. When the editing read rejects a file, for example because its contents are binary, the Pane shows a read-only reason if the fallback read can display the file, or an error if it cannot. Writes inside `.git` are refused. See the [review of the earlier read-only wording and Git file scope](../migration_reference/file_view_conversion.md#4-review). [In-place editing request](https://github.com/heidrun-org/heidrun_code/issues/899)
+Eligible text can be edited as soon as the editor has keyboard focus. Code and Markdown or HTML in Raw can be edited. Rendered previews, images, and videos are read-only. The editing read accepts text encoded in UTF-8 up to 5 mebibytes. When the editing read rejects a file, for example because its contents are binary, the Pane shows a read-only reason if the fallback read can display the file, or an error if it cannot. Writes inside `.git` are refused. See the [review of the earlier read-only wording and Git file scope](../migration_reference/file_view_conversion.md#4-review). [In-place editing request](https://github.com/heidrun-org/heidrun_code/issues/899)
 
 Edits stay in the Pane until saved. A save checks the expected file contents using a fingerprint, which is a value calculated from the contents. If the file on disk still matches, the save writes the new contents and keeps existing file permissions. An ordinary replacement is written to a temporary file beside the original and renamed over the original as one operation. A file with multiple hard links is written in place to keep those links. A successful save reports the file name followed by “saved” and removes **Save** when there are no more unsaved changes. A save that finds a different version on disk writes nothing and shows a conflict. See [changes on disk](#4-changes-on-disk).
 
@@ -34,7 +34,7 @@ Edits stay in the Pane until saved. A save checks the expected file contents usi
 
 The Pane close button, Command-W twice, closing the Tab, and closing the Workspace ask before discarding affected unsaved edits. Cancelling keeps the Pane and its changes. Heidrun Code also asks before quitting through Command-Q or closing its window if any File view pane has unsaved changes.
 
-Unsaved edits survive redrawing a Pane, for example when entering or leaving Zen Mode. They are discarded when Herdr closes the underlying Pane. Opening another file follows the [new Tab rule](#1-opening-files-and-following-markdown-links), so existing edits stay with the original Pane.
+Unsaved edits survive redrawing a Pane, for example when entering or leaving Zen Mode. They are discarded when Herdr closes the underlying Pane. Opening another file follows the [file opening rules](#1-opening-files-and-following-markdown-links), so existing edits stay with the original Pane.
 
 ## 3. Front matter and saved display choices
 
@@ -59,3 +59,9 @@ The preview runs in a restricted frame with a web origin separate from the appli
 ## 6. Asking a coding agent about selected lines
 
 **Explain** and **Fix these lines** prepare a prompt for the coding agent in the same Tab that last had keyboard focus, or for the first coding agent in that Tab when none has focus history. Heidrun Code includes the project-relative path, line numbers, selected text in a code block, and the corresponding request, “Explain this code to me.” or “Fix these lines (explain what was wrong).” The coding agent’s Pane becomes selected. The developer can edit the prompt before sending it because Heidrun Code has only inserted the text. When the Tab contains no coding agent, Heidrun Code shows a notification and inserts nothing. [Selected-lines request](https://github.com/heidrun-org/heidrun_code/issues/901)
+
+## 7. Image and video previews
+
+The File view pane fits an entire image within the available width and height while preserving its proportions as the Pane changes size. The Pane shows the file name without its folder path and the original dimensions of images made of pixels. When available, embedded camera information and capture time appear with the image details.
+
+The browser’s built-in video player plays supported video files with controls for playing, pausing, seeking, and changing volume. The local preview address for a selected video can read only that file. A file that the browser cannot display or play shows a message in the Pane. [Image and video preview request](https://github.com/heidrun-org/heidrun_code/issues/1240)

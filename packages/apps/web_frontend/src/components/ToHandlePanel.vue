@@ -1,13 +1,31 @@
 <script setup lang="ts">
-import { answerChoice, attention, dismiss, selectPane, state, tabLabel, workspaceLabel } from "../stores/session";
+import { computed, reactive } from 'vue';
+import { answerChoice, attention, dismiss, selectPane, state, tabLabel, workspaceLabel, workspaces } from "../stores/session";
 import { statusLabel, paneName } from "../lib/format";
 import AbbreviatedTime from "./AbbreviatedTime.vue";
 import Icon from "./Icon.vue";
+import CollapsibleSectionLayout from './CollapsibleSectionLayout.vue';
 import NeedsYouWorkspaces from "./NeedsYouWorkspaces.vue";
 import { settings } from "../stores/settings";
 import { isPinned, togglePinnedPane } from "../stores/pinned_panes";
 import type { AgentInfo } from "../lib/types";
 import { t } from "../i18n/index";
+
+const agentSection = {
+  group: 'agent',
+  title: 'toHandlePanel.agentTitle',
+} as const;
+const workspaceSection = {
+  group: 'workspace',
+  title: 'needsYouWorkspaces.title',
+} as const;
+const sections = computed(() => settings.showWorkspacesInNeedsYou && workspaces.value.length > 0
+  ? [agentSection, workspaceSection]
+  : [agentSection]);
+const collapsed = reactive({
+  agent: false,
+  workspace: false,
+});
 
 /** The Bootstrap theme color of the card and badge: red when blocked, indigo for a question, green when done. */
 function themeClass(p: AgentInfo): string {
@@ -30,52 +48,77 @@ function summary(p: AgentInfo): string {
     <header class="needs-you-title d-flex align-items-center">
       <span class="fw-semibold text-truncate">{{ t("toHandlePanel.title") }}</span>
     </header>
-    <section class="to-handle" :aria-label="t('toHandlePanel.label')">
-      <p v-if="attention.length === 0" class="empty">{{ t("toHandlePanel.empty") }}</p>
-      <div v-for="p in attention" :key="p.pane_id" class="card" :class="[p.agent_status, themeClass(p), { question: p.agent_status !== 'blocked' && state.questions[p.pane_id] }]">
-        <button :title="t('toHandlePanel.showPane')" class="list-action card-main" @click="selectPane(p)">
-          <span class="row">
-            <span class="name">{{ workspaceLabel(p.workspace_id) }} – {{ tabLabel(p.tab_id) }}</span>
-            <span v-if="p.agent_status !== 'blocked' && state.questions[p.pane_id]" class="badge badge-outline">{{ t("toHandlePanel.question") }}</span>
-            <span v-else class="badge badge-outline">{{ statusLabel(p.agent_status).toUpperCase() }}</span>
-          </span>
-          <span class="desc"><span class="who">{{ paneName(p) }}</span> · {{ summary(p) }}</span>
-          <span v-if="state.since[p.pane_id]" class="when"><AbbreviatedTime :milliseconds="state.since[p.pane_id]" /></span>
-        </button>
-        <!-- The agent's own menu: answer without opening its tab. -->
-        <div v-if="p.agent_status === 'blocked' && state.choices[p.pane_id]" class="choices">
-          <pre v-if="state.choices[p.pane_id].detail" class="choice-d mono">{{ state.choices[p.pane_id].detail }}</pre>
-          <span v-if="state.choices[p.pane_id].question" class="choice-q">{{ state.choices[p.pane_id].question }}</span>
-          <button
-            v-for="o in state.choices[p.pane_id].options"
-            :key="o.n"
-            class="list-action choice"
-            :title="o.label"
-            @click="answerChoice(p.pane_id, o.n)"
-          >
-            <span class="choice-n">{{ o.n }}</span><span class="choice-l">{{ o.label }}</span>
-          </button>
-        </div>
+    <CollapsibleSectionLayout
+      v-model:lower-section-height="settings.needsYouWorkspacesHeight"
+      :sections="sections"
+      :is-collapsed="section => collapsed[section.group]"
+      :section-label="section => t(section.title)"
+      :resize-title="t('resizer.title')"
+    >
+      <template #header="{ section }">
         <button
-          class="btn icon small card-pin"
-          :class="{ on: isPinned(p.pane_id) }"
-          :aria-label="isPinned(p.pane_id) ? t('toHandlePanel.unpinLabel', { name: paneName(p) }) : t('toHandlePanel.pinLabel', { name: paneName(p) })"
-          :title="isPinned(p.pane_id) ? t('toHandlePanel.unpinTitle') : t('toHandlePanel.pinTitle')"
-          @click="togglePinnedPane(p.pane_id)"
-        ><Icon :name="isPinned(p.pane_id) ? 'pin-fill' : 'pin'" /></button>
-        <button class="btn icon small card-x" :aria-label="t('toHandlePanel.hideLabel', { name: paneName(p) })" :title="t('toHandlePanel.hideTitle')" @click="dismiss(p)">
-          <Icon name="x-lg" />
+          type="button"
+          class="section-toggle list-action d-flex align-items-center text-start"
+          :aria-expanded="!collapsed[section.group]"
+          @click="collapsed[section.group] = !collapsed[section.group]"
+        >
+          <Icon :name="collapsed[section.group] ? 'chevron-right' : 'chevron-down'" class="arrow" />
+          <span class="fw-semibold text-truncate">{{ t(section.title) }}</span>
         </button>
-      </div>
-    </section>
-    <NeedsYouWorkspaces v-if="settings.showWorkspacesInNeedsYou" />
+      </template>
+      <template #contents="{ section }">
+        <section v-if="section.group === 'agent'" class="to-handle" :aria-label="t('toHandlePanel.label')">
+          <p v-if="attention.length === 0" class="empty">{{ t("toHandlePanel.empty") }}</p>
+          <div v-for="p in attention" :key="p.pane_id" class="card" :class="[p.agent_status, themeClass(p), { question: p.agent_status !== 'blocked' && state.questions[p.pane_id] }]">
+            <button :title="t('toHandlePanel.showPane')" class="list-action card-main" @click="selectPane(p)">
+              <span class="row">
+                <span class="name">{{ workspaceLabel(p.workspace_id) }} – {{ tabLabel(p.tab_id) }}</span>
+                <span v-if="p.agent_status !== 'blocked' && state.questions[p.pane_id]" class="badge badge-outline">{{ t("toHandlePanel.question") }}</span>
+                <span v-else class="badge badge-outline">{{ statusLabel(p.agent_status).toUpperCase() }}</span>
+              </span>
+              <span class="desc"><span class="who">{{ paneName(p) }}</span> · {{ summary(p) }}</span>
+              <span v-if="state.since[p.pane_id]" class="when"><AbbreviatedTime :milliseconds="state.since[p.pane_id]" /></span>
+            </button>
+            <!-- The agent's own menu: answer without opening its tab. -->
+            <div v-if="p.agent_status === 'blocked' && state.choices[p.pane_id]" class="choices">
+              <pre v-if="state.choices[p.pane_id].detail" class="choice-d mono">{{ state.choices[p.pane_id].detail }}</pre>
+              <span v-if="state.choices[p.pane_id].question" class="choice-q">{{ state.choices[p.pane_id].question }}</span>
+              <button
+                v-for="o in state.choices[p.pane_id].options"
+                :key="o.n"
+                class="list-action choice"
+                :title="o.label"
+                @click="answerChoice(p.pane_id, o.n)"
+              >
+                <span class="choice-n">{{ o.n }}</span><span class="choice-l">{{ o.label }}</span>
+              </button>
+            </div>
+            <button
+              class="btn icon small card-pin"
+              :class="{ on: isPinned(p.pane_id) }"
+              :aria-label="isPinned(p.pane_id) ? t('toHandlePanel.unpinLabel', { name: paneName(p) }) : t('toHandlePanel.pinLabel', { name: paneName(p) })"
+              :title="isPinned(p.pane_id) ? t('toHandlePanel.unpinTitle') : t('toHandlePanel.pinTitle')"
+              @click="togglePinnedPane(p.pane_id)"
+            ><Icon :name="isPinned(p.pane_id) ? 'pin-fill' : 'pin'" /></button>
+            <button class="btn icon small card-x" :aria-label="t('toHandlePanel.hideLabel', { name: paneName(p) })" :title="t('toHandlePanel.hideTitle')" @click="dismiss(p)">
+              <Icon name="x-lg" />
+            </button>
+          </div>
+        </section>
+        <NeedsYouWorkspaces v-else />
+      </template>
+    </CollapsibleSectionLayout>
   </div>
 </template>
 
 <style scoped>
 .needs-you { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.needs-you-title { flex: 0 0 auto; padding: 12px 14px 0; }
-.to-handle { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 6px 16px; }
+.needs-you-title { flex: 0 0 auto; min-height: 42px; padding: 12px 14px 8px; }
+.section-toggle { width: 100%; height: 42px; padding: 0 16px; gap: 6px; border: 0; background: transparent; }
+.section-toggle:hover:not(:disabled) { background: var(--hover-soft); }
+.section-toggle:focus-visible { outline-offset: -2px; }
+.arrow { flex: 0 0 16px; width: 16px; display: inline-flex; justify-content: center; color: var(--muted); }
+.to-handle { display: flex; flex-direction: column; gap: 8px; padding: 8px 6px 16px; }
 .empty { margin: 0; padding: 8px; color: var(--muted); font-size: var(--font-size); }
 .card { position: relative; border-radius: 10px; border: 1px solid var(--theme-border); background: var(--theme-bg-subtle); }
 .card-main {

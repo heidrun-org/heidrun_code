@@ -1,5 +1,9 @@
 import { WorkspaceFolders } from './workspace_folders';
 import { FinishedStatus } from '../lib/finished_status';
+import {
+	chatTabLabel, chatTabTargets, hasResumedTabLabel, isChatTabNamingPending,
+	refreshChatTabNames, savedChatTitle, setResumedTabLabel,
+} from './chat_tab_names';
 import { computed, reactive, ref, watch } from "vue";
 import { listen } from "@tauri-apps/api/event";
 import { homeDir } from "@tauri-apps/api/path";
@@ -126,6 +130,8 @@ export const state = reactive({
   renaming: null as string | null,
   starting: false,
   toast: "" as string,
+  toastTitle: "",
+  toastDetails: [] as readonly string[],
   /** "error" shows the toast in red, with a danger icon. */
   toastKind: "info" as "info" | "error",
 });
@@ -309,7 +315,31 @@ export const otherWorkspaceStatus = computed<"blocked" | "done" | null>(() => {
   return null;
 });
 
+const chatTabs = computed(() => chatTabTargets(state.snapshot?.tabs ?? [], allPanes.value));
+
+/**
+ * Returns the full saved chat title when it supplies the Tab name.
+ * @param id The Tab identifier.
+ * @returns The full title, or null when the Tab uses its stored name.
+ */
+export function tabChatTitle(id: string): string | null {
+	return savedChatTitle(chatTabs.value.get(id));
+}
+
+/**
+ * Reports whether a Tab is waiting for a generated chat label.
+ * @param id The Tab identifier.
+ * @returns True while the Tab is waiting for its label.
+ */
+export function isTabNamingPending(id: string): boolean {
+	return isChatTabNamingPending(chatTabs.value.get(id));
+}
+
 export function tabLabel(id: string): string {
+	const label = chatTabLabel(chatTabs.value.get(id));
+	if (label !== null) {
+		return label;
+	}
   const tab = state.snapshot?.tabs.find((x) => x.tab_id === id);
   return tab ? tab.label || t("sessionStore.tabNumber", { number: tab.number }) : "";
 }
@@ -1100,12 +1130,35 @@ export function selectPane(p: PaneInfo) {
 
 // ---- Actions --------------------------------------------------------------
 
-export function toast(message: string, kind: "info" | "error" = "info") {
+let toastTimeout: number | undefined;
+
+/**
+ * Shows an application notification with an optional list of details.
+ * @param message - the notification title or message
+ * @param kind - whether to show the notification as an error
+ * @param content - an optional custom title and list of details
+ * @returns nothing
+ */
+export function toast(
+  message: string,
+  kind: 'info' | 'error' = 'info',
+  content: { title?: string; details?: readonly string[] } = {},
+): void {
+  window.clearTimeout(toastTimeout);
   state.toast = message;
   state.toastKind = kind;
-  window.setTimeout(() => {
-    if (state.toast === message) state.toast = "";
-  }, 4000);
+  state.toastTitle = content.title ?? '';
+  state.toastDetails = content.details ?? [];
+  toastTimeout = window.setTimeout(dismissToast, 4000);
+}
+
+/** Closes the current notification and cancels its automatic dismissal. */
+export function dismissToast(): void {
+  window.clearTimeout(toastTimeout);
+  toastTimeout = undefined;
+  state.toast = '';
+  state.toastTitle = '';
+  state.toastDetails = [];
 }
 
 async function guard<T>(fn: () => Promise<T>): Promise<T | undefined> {
@@ -1288,7 +1341,14 @@ export async function finishRename(kind: "ws" | "tab" | "pane", id: string, labe
   state.renaming = null;
   if (label === null && kind !== "pane") return;
   if (kind === "ws") await guard(() => api.renameWorkspace(id, label!));
-  else if (kind === "tab") await guard(() => api.renameTab(id, label!));
+	else if (kind === 'tab') {
+		const tab = state.snapshot?.tabs.find((candidate) => candidate.tab_id === id);
+		const resumedPanes = tab === undefined ? [] : allPanes.value.filter((pane) => hasResumedTabLabel(pane, tab));
+		await guard(async () => {
+			await api.renameTab(id, label!);
+			await Promise.all(resumedPanes.map((pane) => setResumedTabLabel(pane, null)));
+		});
+	}
   else await guard(() => api.renamePane(id, label ? label : null));
 }
 
@@ -1494,6 +1554,39 @@ type WorkspaceEvent = {
 };
 
 export async function start() {
+	let isTitleReadScheduled = false;
+	let isTitleReadPending = false;
+	let isTitleReadRunning = false;
+	// Coalesce bursts of file writes and repeat a read if a chat changes while it is in progress.
+	function scheduleTitleRead(): void {
+		isTitleReadPending = true;
+		if (isTitleReadScheduled || isTitleReadRunning) {
+			return;
+		}
+		isTitleReadScheduled = true;
+		window.setTimeout(async () => {
+			isTitleReadScheduled = false;
+			isTitleReadPending = false;
+			isTitleReadRunning = true;
+			try {
+				await refreshChatTabNames(chatTabs.value);
+			} catch {
+				// Retry on the next change or when the fallback timer runs.
+			} finally {
+				isTitleReadRunning = false;
+				if (isTitleReadPending) {
+					scheduleTitleRead();
+				}
+			}
+		}, 150);
+	}
+
+	await listen('chat-title-files-changed', scheduleTitleRead);
+	watch(() => JSON.stringify(Array.from(chatTabs.value)), scheduleTitleRead, {
+		immediate: true,
+	});
+	// A chat's saved file may not exist when the Pane first reports the chat identifier.
+	window.setInterval(scheduleTitleRead, 5_000);
 	await listen<WorkspaceEvent>('herdr://event', async (event) => {
 		const workspace = event.payload.data?.workspace;
 		const request = workspace?.tokens?.heidrun_focus_request;

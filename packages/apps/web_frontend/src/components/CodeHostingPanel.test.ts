@@ -46,6 +46,7 @@ function contextOf(forge: "github" | "gitlab", base: string | null = "https://ex
 
 /** Answers `gh` with two issues and one pull request, and answers the details of an item that has an open card. */
 function answerGithub() {
+  const now = Date.now();
   vi.mocked(refContext).mockResolvedValue(contextOf("github"));
   vi.mocked(invoke).mockImplementation(async (_command, payload) => {
     const { args } = payload as { args: string[] };
@@ -67,7 +68,7 @@ function answerGithub() {
               title: "Add the Code hosting sidebar section",
               url: "https://github.com/o/r/issues/370",
               author: { login: "jeromeetienne" },
-              createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+              createdAt: new Date(now - 3 * 86_400_000).toISOString(),
               labels: [{ name: "Design", color: "1d76db" }, { name: "Simple Work", color: "2ea043" }],
             },
             { number: 369, title: "Fix the status bar", url: "https://github.com/o/r/issues/369", author: null, labels: [] },
@@ -78,7 +79,7 @@ function answerGithub() {
               title: "Move the sidebar",
               url: "https://github.com/o/r/pull/371",
               author: { login: "erictang" },
-              createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+              createdAt: new Date(now - 2 * 3_600_000).toISOString(),
               isDraft: true,
               headRefName: "move-the-sidebar-251",
               baseRefName: "dev_jerome",
@@ -118,6 +119,8 @@ afterEach(() => {
   for (const wrapper of mountedPanels.splice(0)) {
     wrapper.unmount();
   }
+  state.toast = "";
+  state.toastTitle = "";
   state.selectedWorkspaceId = null;
   state.snapshot = null;
   git.status = {};
@@ -133,19 +136,58 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(headers.map((header) => header.get(".count").text())).toEqual(["2", "1"]);
   });
 
-  it("keeps only the header outside of the scroll area, and puts the search lines of the two lists inside of it", async () => {
-    settings.codeHostingSavedSearches = { issues: [{ name: "Mine", query: "author:@me" }], requests: [] };
-    answerGithub();
-    const wrapper = await mountPanel();
-    const scrollArea = wrapper.get(".scroll-area");
-    const panel = wrapper.get(".code-hosting").element;
-    expect(scrollArea.find("header").exists()).toBe(false);
-    expect(wrapper.get("header").element.parentElement).toBe(panel);
-    expect(wrapper.findAll("[role='search']")).toHaveLength(2);
-    expect(scrollArea.findAll("[role='search']")).toHaveLength(2);
-    expect(scrollArea.findAll("[data-saved-search='all']")).toHaveLength(1);
-    expect(scrollArea.findAll(".group")).toHaveLength(2);
-  });
+	it('keeps the title, list headers and search controls outside the independent results areas', async () => {
+		settings.codeHostingSavedSearches = {
+			issues: [{
+				name: 'Mine',
+				query: 'author:@me',
+			}],
+			requests: [],
+		};
+		answerGithub();
+		const wrapper = await mountPanel();
+		expect(wrapper.get('header').element.parentElement).toBe(wrapper.get('.code-hosting').element);
+		for (const group of ['issues', 'requests'] as const) {
+			const section = groupOf(wrapper, group);
+			const results = section.get('.results');
+			expect(results.find('.items').exists()).toBe(true);
+			expect(results.find('.group-header, [role="search"], .saved').exists()).toBe(false);
+			expect(section.findAll('[role="search"]')).toHaveLength(1);
+		}
+		expect(wrapper.findAll('[data-saved-search="all"]')).toHaveLength(1);
+	});
+
+	it('folds both lists in either order and restores their search text and results', async () => {
+		answerGithub();
+		const wrapper = await mountPanel();
+		const issues = groupOf(wrapper, 'issues');
+		const requests = groupOf(wrapper, 'requests');
+		const separator = () => wrapper.get('.section-divider');
+		await issues.get('input').setValue('label:bug');
+		await requests.get('input').setValue('is:draft');
+		const issueResults = issues.get('.results').text();
+		const requestResults = requests.get('.results').text();
+
+		for (const [first, second] of [[issues, requests], [requests, issues]] as const) {
+			await first.get('.group-toggle').trigger('click');
+			expect(first.find('.results').exists()).toBe(false);
+			expect(second.find('.results').exists()).toBe(true);
+			expect(separator().attributes('tabindex')).toBeUndefined();
+			await second.get('.group-toggle').trigger('click');
+			expect(wrapper.findAll('.results')).toHaveLength(0);
+			expect(wrapper.findAll('.group-header')).toHaveLength(2);
+			expect(separator().attributes('tabindex')).toBeUndefined();
+			await first.get('.group-toggle').trigger('click');
+			expect(first.find('.results').exists()).toBe(true);
+			expect(second.find('.results').exists()).toBe(false);
+			await second.get('.group-toggle').trigger('click');
+			expect(separator().attributes('tabindex')).toBe('0');
+		}
+		expect((issues.get('input').element as HTMLInputElement).value).toBe('label:bug');
+		expect((requests.get('input').element as HTMLInputElement).value).toBe('is:draft');
+		expect(issues.get('.results').text()).toBe(issueResults);
+		expect(requests.get('.results').text()).toBe(requestResults);
+	});
 
 	it('opens the current GitHub query in the browser without running the sidebar search', async () => {
 		answerGithub();
@@ -464,15 +506,91 @@ describe("CodeHostingPanel on GitHub", () => {
     expect(groupOf(wrapper, "requests").find("form.search").exists()).toBe(true);
   });
 
-  it("reads the lists again, without the cache, after a click on the refresh button", async () => {
+  it('refreshes each list independently and keeps the current results and folding state', async () => {
     answerGithub();
     const wrapper = await mountPanel();
-    expect(invoke).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(invoke).mock.calls.map(([, payload]) => (payload as { refresh: boolean }).refresh)).toEqual([false, false]);
-    await wrapper.get("button[aria-label=Refresh]").trigger("click");
+    const issues = groupOf(wrapper, 'issues');
+    const requests = groupOf(wrapper, 'requests');
+    const refreshIssues = issues.get('button[aria-label="Refresh Issues"]');
+    const refreshRequests = requests.get('button[aria-label="Refresh Pull requests"]');
+    const answerLists = vi.mocked(invoke).getMockImplementation()!;
+    let finishIssueRefresh: () => void = () => {};
+    const pendingIssues = new Promise<string>((resolve) => {
+      finishIssueRefresh = () => resolve('[]');
+    });
+    vi.mocked(invoke).mockClear();
+    vi.mocked(invoke).mockImplementation(async (command, payload) => {
+      const { args } = payload as { args: string[] };
+      return {
+        output: args[0] === 'issue' ? await pendingIssues : await answerLists(command, payload),
+        failure: null,
+        keptAt: null,
+      };
+    });
+
+    await refreshIssues.trigger('click');
+    expect(state.toast).toBe('');
+    expect(refreshIssues.attributes('disabled')).toBeDefined();
+    expect(refreshIssues.attributes('aria-busy')).toBe('true');
+    expect(issues.get('.count').text()).toBe('2');
+    expect(issues.findAll('.item')).toHaveLength(2);
+    expect(issues.get('.group-toggle').attributes('aria-expanded')).toBe('true');
+    expect(refreshRequests.attributes('disabled')).toBeUndefined();
+    expect(refreshRequests.attributes('aria-busy')).toBe('false');
+    expect(vi.mocked(invoke).mock.calls.map(([, payload]) => payload)).toEqual([
+      expect.objectContaining({ args: expect.arrayContaining(['issue', 'list']), refresh: true }),
+    ]);
+
+    await requests.get('.group-toggle').trigger('click');
+    await refreshRequests.trigger('click');
     await flushPromises();
-    expect(invoke).toHaveBeenCalledTimes(4);
-    expect(vi.mocked(invoke).mock.calls.slice(2).map(([, payload]) => (payload as { refresh: boolean }).refresh)).toEqual([true, true]);
+    expect(requests.get('.group-toggle').attributes('aria-expanded')).toBe('false');
+    expect(requests.get('.count').text()).toBe('1');
+    expect(state.toastTitle).toBe('Code hosting · Pull requests updated.');
+    expect(state.toastDetails).toEqual(['0 added', '0 modified', '0 removed from results']);
+    expect(refreshIssues.attributes('disabled')).toBeDefined();
+    expect(refreshIssues.attributes('aria-busy')).toBe('true');
+    expect(vi.mocked(invoke).mock.calls[1]?.[1]).toEqual(
+      expect.objectContaining({ args: expect.arrayContaining(['pr', 'list']), refresh: true }),
+    );
+    expect(invoke).toHaveBeenCalledTimes(2);
+
+    finishIssueRefresh();
+    await flushPromises();
+    expect(issues.get('.count').text()).toBe('0');
+    expect(state.toastTitle).toBe('Code hosting · Issues updated.');
+    expect(state.toastDetails).toEqual(['0 added', '0 modified', '2 removed from results']);
+    expect(requests.get('.count').text()).toBe('1');
+    expect(refreshIssues.attributes('disabled')).toBeUndefined();
+    expect(refreshIssues.attributes('aria-busy')).toBe('false');
+  });
+
+  it('counts added and modified issues after refresh', async () => {
+    answerGithub();
+    const wrapper = await mountPanel();
+    const previous = codeHosting.issues[0]!;
+    vi.mocked(invoke).mockResolvedValue({
+      output: JSON.stringify([
+        {
+          number: previous.number,
+          title: 'Edited title',
+          url: previous.url,
+        },
+        {
+          number: 372,
+          title: 'New issue',
+          url: 'https://github.com/o/r/issues/372',
+        },
+      ]),
+      failure: null,
+      keptAt: null,
+    });
+
+    await wrapper.get('button[aria-label="Refresh Issues"]').trigger('click');
+    await flushPromises();
+
+    expect(state.toastTitle).toBe('Code hosting · Issues updated.');
+    expect(state.toastDetails).toEqual(['1 added', '1 modified', '1 removed from results']);
   });
 
   it("shows the old rows under a message after a refresh that failed, and removes the message after a good refresh (issue #890)", async () => {
@@ -487,18 +605,20 @@ describe("CodeHostingPanel on GitHub", () => {
         keptAt: Date.now() - 60_000,
       };
     });
-    await wrapper.get("button[aria-label=Refresh]").trigger("click");
+    await wrapper.get('button[aria-label="Refresh Issues"]').trigger("click");
     await flushPromises();
     const notice = groupOf(wrapper, "issues").get("[data-code-hosting-notice]");
     expect(notice.text()).toMatch(/^The refresh failed\. This list is 1 minute old, from .+\. gh: no network$/);
     expect(notice.classes()).toContain("failure");
+    expect(state.toast).toBe("Code hosting · Could not refresh Issues.");
+    expect(state.toastKind).toBe("error");
     expect(groupOf(wrapper, "issues").findAll(".item")).toHaveLength(2);
     vi.mocked(invoke).mockImplementation(async (command, payload) => ({
       output: (await answerAll?.(command, payload)) as string,
       failure: null,
       keptAt: null,
     }));
-    await wrapper.get("button[aria-label=Refresh]").trigger("click");
+    await wrapper.get('button[aria-label="Refresh Issues"]').trigger("click");
     await flushPromises();
     expect(wrapper.find("[data-code-hosting-notice]").exists()).toBe(false);
   });
@@ -541,7 +661,7 @@ describe("CodeHostingPanel on GitHub", () => {
 		settings.codeHostingListLimit = 20;
 		await flushPromises();
 		expect(wrapper.text()).toContain('The list is too long: only the first 50 are shown.');
-		await wrapper.get('button[aria-label="Refresh"]').trigger('click');
+		await wrapper.get('button[aria-label="Refresh Issues"]').trigger('click');
 		await flushPromises();
 
 		expect(wrapper.findAll('.item')).toHaveLength(20);
@@ -633,7 +753,7 @@ describe("CodeHostingPanel without lists", () => {
 		expect(codeHosting.status).toBe('noRemote');
 
 		remote = 'https://github.com/team/first.git';
-		await wrapper.get('button[aria-label="Refresh"]').trigger('click');
+		await wrapper.get('.panel-message button').trigger('click');
 		await flushPromises();
 		expect(codeHosting.webBase).toBe('https://github.com/team/first');
 
@@ -733,22 +853,21 @@ async function search(wrapper: PanelWrapper, group: "issues" | "requests", text:
 }
 
 describe("CodeHostingPanel header", () => {
-  it("keeps only the title Code hosting and the button Refresh, with no button group", async () => {
+  it("keeps only the title Code hosting in the header", async () => {
     answerSearches();
     const wrapper = await mountPanel();
     const header = wrapper.get("header");
     expect(header.get(".title").text()).toBe("Code hosting");
-    expect(header.findAll("button").map((button) => button.attributes("aria-label"))).toEqual(["Refresh"]);
+    expect(header.findAll("button")).toHaveLength(0);
     expect(header.find(".btn-group").exists()).toBe(false);
     expect(header.find("[data-save-search]").exists()).toBe(false);
     expect(header.find("[data-edit-saved-search]").exists()).toBe(false);
-    expect(header.get("button i").classes()[1]).toBe("bi-arrow-clockwise");
   });
 
-  it("keeps the button Refresh for a repository without a remote address", async () => {
+  it("offers Retry for a repository without a remote address", async () => {
     vi.mocked(refContext).mockResolvedValue({ ...contextOf("github"), base: null, forge: null });
     const wrapper = await mountPanel();
-    expect(wrapper.get("header").findAll("button").map((button) => button.attributes("aria-label"))).toEqual(["Refresh"]);
+    expect(wrapper.get(".panel-message button").text()).toBe("Retry");
   });
 });
 
@@ -780,8 +899,9 @@ describe("CodeHostingPanel search lines", () => {
     answerSearches();
     const wrapper = await mountPanel();
     for (const group of ["issues", "requests"] as const) {
-      const parts = Array.from(groupOf(wrapper, group).element.children).map((part) => part.classList[0]);
-      expect(parts).toEqual(["group-header", "search", "saved", "list-separator", "items"]);
+      const section = groupOf(wrapper, group);
+      const parts = section.findAll('.group-header, .search, .saved, .list-separator, .items');
+      expect(parts.map((part) => part.element.classList[0])).toEqual(['group-header', 'search', 'saved', 'list-separator', 'items']);
     }
   });
 
@@ -968,7 +1088,8 @@ describe("CodeHostingPanel searches", () => {
       failure: null,
       keptAt: null,
     });
-    await wrapper.get("button[aria-label='Refresh']").trigger("click");
+    await wrapper.get('button[aria-label="Refresh Issues"]').trigger('click');
+    await wrapper.get('button[aria-label="Refresh Pull requests"]').trigger('click');
     await flushPromises();
     expect(wrapper.findAll(".empty").map((line) => line.text())).toEqual(["No open issue.", "No open pull request."]);
   });
@@ -979,7 +1100,8 @@ describe("CodeHostingPanel searches", () => {
     await search(wrapper, "issues", "label:bug");
     await search(wrapper, "requests", "is:draft");
     vi.mocked(invoke).mockClear();
-    await wrapper.get("button[aria-label='Refresh']").trigger("click");
+    await wrapper.get('button[aria-label="Refresh Issues"]').trigger('click');
+    await wrapper.get('button[aria-label="Refresh Pull requests"]').trigger('click');
     await flushPromises();
     expect(issueSearches()).toEqual(["label:bug"]);
     expect(pullRequestSearches()).toEqual(["is:draft"]);
@@ -1203,7 +1325,7 @@ describe('CodeHostingPanel search help', () => {
 			const button = header.get('[data-search-help]');
 			expect(section.find('form [data-search-help]').exists()).toBe(false);
 			expect(Array.from(header.element.children).map((element) => element.classList[0])).toEqual([
-				'group-toggle', 'information-card-part', 'badge',
+				'group-toggle', 'information-card-part', 'badge', 'btn',
 			]);
 			const title = group === 'issues' ? 'Issues' : forge === 'github' ? 'Pull requests' : 'Merge requests';
 			expect(button.attributes('aria-label')).toBe(`Search help for ${title}`);

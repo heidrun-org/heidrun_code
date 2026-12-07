@@ -21,8 +21,14 @@ const props = defineProps<{
   blocks: readonly { title: string; text: string }[];
   /** Where the card opens. A side card prefers the right and flips to the left when there is more room there. */
   placement?: "top" | "bottom" | "side";
+  /** Centers a side card and its arrow on the trigger. */
+  centerSideArrow?: boolean;
+  /** Hides the help icon in the card heading. */
+  hideHeadingIcon?: boolean;
   /** The delay before the card opens, in milliseconds. Defaults to the standard tooltip delay. */
   openDelay?: number;
+  /** The maximum width of the card as a CSS length. */
+  maximumWidth?: string;
   /** True when the card must appear above a dialog overlay and below confirmation dialogs. */
   aboveDialog?: boolean;
 }>();
@@ -66,6 +72,7 @@ function place() {
     return;
   }
   const part = trigger.value.getBoundingClientRect();
+  card.value.style.setProperty("--popover-max-width", `min(${props.maximumWidth ?? MAX_WIDTH}, ${Math.max(0, window.innerWidth - 2 * GAP)}px)`);
   const { height, width } = card.value.getBoundingClientRect();
   let left: number;
   let top: number;
@@ -75,8 +82,16 @@ function place() {
     const openOnRight = rightSpace >= width || rightSpace >= leftSpace;
     sidePlacement.value = openOnRight === true ? "end" : "start";
     left = openOnRight === true ? part.right + GAP : part.left - width - GAP;
-    top = part.bottom - height;
-    arrowStyle.value = { bottom: "12px" };
+    if (props.centerSideArrow === true) {
+      const triggerCenter = part.top + part.height / 2;
+      top = Math.max(GAP, Math.min(triggerCenter - height / 2, window.innerHeight - height - GAP));
+      const arrowHalfHeight = (arrow.value?.getBoundingClientRect().height ?? 0) / 2;
+      const arrowCenter = Math.max(12, Math.min(triggerCenter - top, height - 12));
+      arrowStyle.value = { top: `${arrowCenter - arrowHalfHeight}px`, bottom: "auto" };
+    } else {
+      top = part.bottom - height;
+      arrowStyle.value = { bottom: "12px" };
+    }
   } else {
     const arrowHalfWidth = arrow.value === null ? 0 : arrow.value.getBoundingClientRect().width / 2;
     left = part.left + part.width / 2 - width / 2;
@@ -88,7 +103,6 @@ function place() {
   cardStyle.value = {
     top: `${top}px`,
     left: `${left}px`,
-    "--popover-max-width": `min(${MAX_WIDTH}, ${Math.max(0, window.innerWidth - 2 * GAP)}px)`,
   };
   isPlaced.value = true;
 }
@@ -153,11 +167,11 @@ onBeforeUnmount(() => {
       class="popover popover-instant show position-fixed"
       :class="[popoverPlacementClass, { 'side-placement': props.placement === 'side' }]"
       role="tooltip"
-      :style="{ ...cardStyle, visibility: isPlaced ? 'visible' : 'hidden', '--popover-zindex': props.aboveDialog === true ? '59' : undefined }"
+      :style="{ ...cardStyle, width: props.maximumWidth, visibility: isPlaced ? 'visible' : 'hidden', '--popover-zindex': props.aboveDialog === true ? '59' : undefined }"
     >
       <div ref="arrow" class="popover-arrow position-absolute" :style="arrowStyle"></div>
       <div class="popover-body">
-        <InformationCardContent :title="props.title" :blocks="props.blocks" />
+        <InformationCardContent :title="props.title" :blocks="props.blocks" :hide-heading-icon="props.hideHeadingIcon" />
       </div>
     </div>
   </Teleport>

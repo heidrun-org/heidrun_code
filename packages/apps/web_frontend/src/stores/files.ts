@@ -264,7 +264,7 @@ function emptyNode(): Node {
 
 /**
  * The tree of the listed paths.
- * @param list - The listed paths. A path that ends with "/" is a folder whose content comes from the disk.
+ * @param list - The listed paths. A path that ends with "/" is a folder.
  * @param emptyFolders - The new empty folders that the developer created.
  * @param ignoredPaths - The paths that Git ignores, written as in `list`.
  * @param linkedFolders - The symbolic links to a folder, without a trailing slash (issue #923).
@@ -275,8 +275,8 @@ export function buildTree(list: string[], emptyFolders: string[] = [], ignoredPa
   const ignoredSet = new Set(ignoredPaths);
   const linkedSet = new Set(linkedFolders);
   for (const path of list) {
-    const ignoredDir = path.endsWith("/");
-    const parts = (ignoredDir ? path.slice(0, -1) : path).split("/");
+		const isFolder = path.endsWith('/');
+		const parts = (isFolder ? path.slice(0, -1) : path).split('/');
     let node = root;
     for (let i = 0; i < parts.length - 1; i++) {
       let next = node.dirs.get(parts[i]);
@@ -284,12 +284,17 @@ export function buildTree(list: string[], emptyFolders: string[] = [], ignoredPa
       node = next;
     }
     const last = parts[parts.length - 1];
-    if (ignoredDir) {
-      if (!node.dirs.has(last + "/")) node.dirs.set(last + "/", emptyNode());
-      if (linkedSet.has(path.slice(0, -1)) && ignoredSet.has(path) === false) {
-        node.linkedDirs.add(last + "/");
-      }
-    } else {
+		if (isFolder) {
+			const isIgnored = ignoredSet.has(path);
+			const isLinked = linkedSet.has(path.slice(0, -1));
+			const folderKey = isIgnored || isLinked ? last + '/' : last;
+			if (node.dirs.has(folderKey) === false) {
+				node.dirs.set(folderKey, emptyNode());
+			}
+			if (isLinked && isIgnored === false) {
+				node.linkedDirs.add(folderKey);
+			}
+		} else {
       node.files.push(last);
       if (ignoredSet.has(path)) {
         node.ignoredFiles.add(last);

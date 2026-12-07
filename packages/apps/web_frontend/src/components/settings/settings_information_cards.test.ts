@@ -68,7 +68,7 @@ class SettingsInformationCardsTestHelper {
 		{
 			name: 'General',
 			component: SettingsGeneralSection,
-			optionList: ['language', 'timeFormat', 'workingDays', 'goatSound'],
+			optionList: ['language', 'timeFormat', 'workingDays', 'goatSound', 'automaticTabNames', 'maximumTabWidth'],
 		},
 		{
 			name: 'Color themes',
@@ -143,7 +143,7 @@ class SettingsInformationCardsTestHelper {
 		{
 			name: 'Voice input',
 			component: SettingsVoiceInputSection,
-			optionList: ['voiceInput', 'voiceInputLanguage', 'voiceInputModel', 'voiceRecordingMaxMinutes', 'voiceRecordingWarningMinutes', 'voiceWordsAudit', 'voiceWords'],
+			optionList: ['voiceInput', 'voiceInputLanguage', 'voiceInputModel', 'voiceRecordingMaxMinutes', 'voiceRecordingWarningMinutes', 'voiceWordsAudit', 'voiceWordsCopy', 'voiceWords'],
 		},
 	];
 
@@ -186,6 +186,7 @@ class SettingsInformationCardsTestHelper {
 describe('the information cards of the Settings window (issue #608)', () => {
 	beforeEach(() => {
 		localStorage.clear();
+		mocks.writeText.mockClear();
 		mocks.invoke.mockReset();
 		mocks.invoke.mockResolvedValue(null);
 		settings.language = 'en';
@@ -201,7 +202,10 @@ describe('the information cards of the Settings window (issue #608)', () => {
 		mocks.invoke.mockClear();
 
 		const row = wrapper.get('[data-option="voiceWordsAudit"]');
-		expect(row.element.nextElementSibling?.getAttribute('data-option')).toBe('voiceWords');
+		const subsection = wrapper.get('section[aria-labelledby="voice-words-copy-heading"]');
+		expect(subsection.get('h4').text()).toBe('Word replacement copy');
+		expect(subsection.element.nextElementSibling?.getAttribute('data-option')).toBe('voiceWords');
+		expect(row.element.nextElementSibling?.getAttribute('data-option')).toBe('voiceWordsCopy');
 		await row.get('button').trigger('click');
 		await flushPromises();
 
@@ -218,6 +222,48 @@ describe('the information cards of the Settings window (issue #608)', () => {
 			'- Intended words: All',
 			'- Conversations: All',
 		]);
+		expect(row.get('[role="status"]').text()).toBe('Copied');
+	});
+
+	it('copies all saved replacements in order as Markdown, including spaces and empty replacements', async () => {
+		const read = mocks.invoke.getMockImplementation();
+		mocks.invoke.mockImplementation(async (name) => {
+			if (name === 'voice_words_read') {
+				return {
+					words: [
+						{
+							id: 'one',
+							whisper_writes: ' at sign ',
+							heidrun_writes: '@',
+						},
+						{
+							id: 'two',
+							whisper_writes: 'remove *this*',
+							heidrun_writes: '',
+						},
+					],
+					error: null,
+				};
+			}
+			return read?.(name);
+		});
+		const wrapper = mount(SettingsVoiceInputSection);
+		await flushPromises();
+
+		const row = wrapper.get('[data-option="voiceWordsCopy"]');
+		const button = row.get('button');
+		expect(button.text()).toBe('Copy data');
+		await button.trigger('click');
+		await flushPromises();
+
+		expect(mocks.writeText).toHaveBeenCalledTimes(1);
+		expect(mocks.writeText).toHaveBeenCalledWith([
+			'# Word replacement list',
+			'',
+			'- Whisper writes: " at sign " → Heidrun Code writes instead: "@"',
+			'- Whisper writes: "remove \\*this\\*" → Heidrun Code writes instead: ""',
+			'',
+		].join('\n'));
 		expect(row.get('[role="status"]').text()).toBe('Copied');
 	});
 

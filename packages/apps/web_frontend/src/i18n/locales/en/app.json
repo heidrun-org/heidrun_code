@@ -1,4 +1,6 @@
 {
+  "notificationTitle": "Notification",
+  "closeNotification": "Close notification",
   "pressAgainToClose": "Press ⌘W again to close this tab",
   "selectTextFirst": "Select some text in a terminal first",
   "dropNotAnImage": "This file is not an image"

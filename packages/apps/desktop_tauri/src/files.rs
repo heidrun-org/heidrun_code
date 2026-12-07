@@ -5,9 +5,11 @@
 use crate::git::{known_file, known_root, remember_outside_file, remember_root, safe_rel};
 use base64::Engine;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
 use std::time::Duration;
+use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
 const MAX_FILES: usize = 50_000;
@@ -18,7 +20,7 @@ const HEAVY: &[&str] = &[".git", "node_modules", "target", "dist", "build", ".ve
 pub struct FileList {
     pub root: String,
     pub git: bool,
-    /// Relative paths, "/" separated. Ignored folders (shown on request) end with "/".
+    /// Relative paths, "/" separated. Explicit folder entries end with "/".
     pub files: Vec<String>,
     /// The entries of `files` that Git ignores, written as in `files`. Empty when the option to show ignored files is
     /// off (issue #430).
@@ -106,6 +108,7 @@ async fn used_by_a_pane(root: &Path) -> Result<(), String> {
     }
 }
 
+#[allow(non_snake_case)]
 fn walk(base: &Path, dir: &Path, out: &mut Vec<String>, depth: u8) {
     if out.len() >= MAX_FILES || depth > 20 {
         return;
@@ -123,6 +126,9 @@ fn walk(base: &Path, dir: &Path, out: &mut Vec<String>, depth: u8) {
         if ft.is_dir() {
             if HEAVY.contains(&name.as_str()) {
                 continue;
+            }
+            if let Ok(relativePath) = p.strip_prefix(base) {
+                out.push(format!("{}/", relativePath.to_string_lossy().replace('\\', "/")));
             }
             walk(base, &p, out, depth + 1);
         } else if let Ok(rel) = p.strip_prefix(base) {
@@ -194,6 +200,115 @@ struct ProjectFiles {
     linked_folders: Vec<String>,
 }
 
+#[allow(non_snake_case)]
+impl ProjectFiles {
+	/// Returns the paths in `folders` ignored by Git in `repository`, or no result if Git fails.
+	async fn _ignoredFolders(repository: &Path, folders: &[String]) -> Option<HashSet<String>> {
+		let mut process = Command::new("git")
+			.arg("-C")
+			.arg(repository)
+			.args(["check-ignore", "--no-index", "-z", "--stdin"])
+			.stdin(Stdio::piped())
+			.stdout(Stdio::piped())
+			.stderr(Stdio::null())
+			.kill_on_drop(true)
+			.spawn()
+			.ok()?;
+		let mut input = process.stdin.take()?;
+		let mut paths = String::new();
+		for folder in folders {
+			// A leading "./" keeps names starting with ":" from being interpreted as path patterns.
+			paths.push_str("./");
+			paths.push_str(folder);
+			paths.push('\0');
+		}
+		let (written, output) = tokio::time::timeout(Duration::from_secs(15), async {
+			tokio::join!(
+				async move { input.write_all(paths.as_bytes()).await },
+				process.wait_with_output(),
+			)
+		})
+		.await
+		.ok()?;
+		written.ok()?;
+		let output = output.ok()?;
+		match output.status.code() {
+			Some(0 | 1) => Some(split_z(&output.stdout)
+				.filter_map(|path| path.strip_prefix("./").map(str::to_owned))
+				.collect()),
+			_ => None,
+		}
+	}
+
+	/// Adds folders missing from the Git path list. Paths are read from `repository` and placed under
+	/// `prefix` in the Workspace tree. Submodules and already collapsed ignored folders are listed separately.
+	async fn _addFolders(
+		repository: &Path,
+		prefix: &str,
+		submodulePaths: &HashSet<String>,
+		ignoredEntries: &[String],
+		isShowingIgnored: bool,
+		files: &mut Vec<String>,
+		ignored: &mut Vec<String>,
+	) {
+		let mut representedFolders = HashSet::new();
+		for path in files.iter().filter_map(|path| path.strip_prefix(prefix)) {
+			let mut remaining = path;
+			while let Some((parent, _)) = remaining.rsplit_once('/') {
+				if representedFolders.insert(format!("{parent}/")) == false {
+					break;
+				}
+				remaining = parent;
+			}
+		}
+
+		let collapsedFolders: HashSet<_> = ignoredEntries.iter().filter(|path| path.ends_with('/')).collect();
+		let mut parents = vec![String::new()];
+		while parents.is_empty() == false && files.len() <= MAX_FILES {
+			let mut folders = Vec::new();
+			for parent in parents {
+				let Ok(children) = children_of(&repository.join(&parent)) else {
+					continue;
+				};
+				for child in children.into_iter().filter(|child| child.ends_with('/')) {
+					let folder = format!("{parent}{child}");
+					if submodulePaths.contains(folder.trim_end_matches('/')) == false
+						&& collapsedFolders.contains(&folder) == false
+					{
+						folders.push(folder);
+					}
+				}
+			}
+			if folders.is_empty() {
+				break;
+			}
+			let Some(ignoredFolders) = Self::_ignoredFolders(repository, &folders).await else {
+				break;
+			};
+			parents = Vec::new();
+			for folder in folders {
+				if ignoredFolders.contains(&folder) {
+					if isShowingIgnored && representedFolders.insert(folder.clone()) {
+						let path = format!("{prefix}{folder}");
+						files.push(path.clone());
+						ignored.push(path);
+					}
+				} else {
+					if representedFolders.insert(folder.clone()) {
+						files.push(format!("{prefix}{folder}"));
+					}
+					if repository.join(&folder).join(".git").exists() == false {
+						parents.push(folder);
+					}
+				}
+				if files.len() > MAX_FILES {
+					return;
+				}
+			}
+		}
+	}
+}
+
 /// Lists each initialized submodule with its own ignore rules. Gitlinks are folders, never files. A symbolic link to a
 /// folder of the project is a folder, with a trailing "/", never a file (issue #923).
 async fn git_project_files(root: &Path, show_ignored: bool) -> ProjectFiles {
@@ -225,6 +340,9 @@ async fn git_project_files(root: &Path, show_ignored: bool) -> ProjectFiles {
                 return ProjectFiles { files, ignored, submodules, linked_folders };
             }
         }
+        ProjectFiles::_addFolders(
+            &repository, &prefix, &links, &ignored_entries, show_ignored, &mut files, &mut ignored,
+        ).await;
         ignored.extend(ignored_entries.into_iter().map(|path| {
             let slash = if linked_here.contains(&path) { "/" } else { "" };
             format!("{prefix}{path}{slash}")
@@ -423,9 +541,16 @@ pub(crate) fn watch_path(root: &str, path: &str) -> Result<PathBuf, String> {
     Ok(parent.join(full.file_name().ok_or("invalid name")?))
 }
 
-/// An image of the project as a data URL (8 MB max). Off the main thread.
+#[derive(Serialize)]
+pub struct FileImage {
+    url: String,
+    camera: Option<String>,
+    capturedAt: Option<String>,
+}
+
+/// An image of the project and its optional camera details (8 MB max). Off the main thread.
 #[tauri::command(async)]
-pub fn file_image(root: String, path: String) -> Result<String, String> {
+pub fn file_image(root: String, path: String) -> Result<FileImage, String> {
     let real = full_path(&root, &path)?;
     let ext = real.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let mime = match ext.as_str() {
@@ -443,7 +568,22 @@ pub fn file_image(root: String, path: String) -> Result<String, String> {
         return Err(format!("image too large for the preview ({} MB)", meta.len() / 1024 / 1024));
     }
     let bytes = std::fs::read(&real).map_err(|e| e.to_string())?;
-    Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+    let metadata = exif::Reader::new().read_from_container(&mut std::io::Cursor::new(&bytes)).ok();
+    let readText = |tag| {
+        let field = metadata.as_ref()?.get_field(tag, exif::In::PRIMARY)?;
+        let exif::Value::Ascii(values) = &field.value else {
+            return None;
+        };
+        let text = std::str::from_utf8(values.first()?).ok()?.trim();
+        if text.is_empty() {
+            return None;
+        }
+        Some(text.to_string())
+    };
+    let camera = readText(exif::Tag::Model).or_else(|| readText(exif::Tag::Make));
+    let capturedAt = readText(exif::Tag::DateTimeOriginal);
+    let url = format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes));
+    Ok(FileImage { url, camera, capturedAt })
 }
 
 #[derive(Serialize)]
@@ -1113,6 +1253,30 @@ mod helper_tests {
         let _ = std::fs::remove_dir_all(parent);
         let _ = std::fs::remove_dir_all(source);
     }
+
+	#[tokio::test]
+	#[allow(non_snake_case)]
+	async fn listsEmptyFoldersInTheWorkspaceAndRespectsGitIgnores() {
+		let repository = repository_with_ignored_files("hd-empty-folders");
+		let workspace = repository.join("src");
+		std::fs::create_dir_all(workspace.join("empty/nested")).unwrap();
+		std::fs::create_dir_all(workspace.join("mixed/:empty")).unwrap();
+		std::fs::write(workspace.join("mixed/file.txt"), "file").unwrap();
+		std::fs::create_dir_all(workspace.join("ignored/nested")).unwrap();
+		std::fs::write(workspace.join(".gitignore"), "ignored/\n").unwrap();
+
+		let hidden = FileList::fromGit(&workspace, &repository, false).await.unwrap();
+		assert_eq!(hidden.files, [".gitignore", "a.ts", "empty/", "empty/nested/", "mixed/:empty/", "mixed/file.txt"]);
+		let shown = FileList::fromGit(&workspace, &repository, true).await.unwrap();
+		assert!(shown.files.contains(&"ignored/".to_owned()));
+		assert!(shown.ignored.contains(&"ignored/".to_owned()));
+		assert!(shown.files.contains(&"ignored/nested/".to_owned()) == false);
+
+		std::fs::remove_dir_all(workspace.join("empty")).unwrap();
+		let refreshed = FileList::fromGit(&workspace, &repository, false).await.unwrap();
+		assert!(refreshed.files.iter().any(|path| path.starts_with("empty/")) == false);
+		std::fs::remove_dir_all(repository).unwrap();
+	}
 
     /// Issue #441: Git lists `.heidrun/` and `.heidrun/config.json` when the ignore rule names the file, and `.claude/` and
     /// `.claude/worktrees/` when the rule is in `.git/info/exclude`. The folder must show once.

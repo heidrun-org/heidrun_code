@@ -1,7 +1,7 @@
 # Find new skills and Installed skill
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 6 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1163](https://github.com/heidrun-org/heidrun_code/issues/1163)
@@ -24,6 +24,8 @@ Find new skills shows four lines in this order.
 | Source of the skill | **skills.sh**, **Local folder**, and **Code hosting**. |
 | Selected source | The skills.sh search field, the Local folder full path and **Choose folder…** button, or the Code hosting folder address field. The folder chooser is the system folder chooser. Only the active source's input is shown. |
 | Result | Result rows, or **No result yet.** before the first answer. |
+
+The Code hosting field shows **Refresh** for a valid GitHub address. When GitHub’s request limit prevents a check, the Result line identifies any saved results being shown.
 
 Each line has a title and a circled question mark. Inputs have visible labels. Each help card opens below its mark, centered on the mark, with a heading and one block for each subject. Supply the help in English and French. Escape closes an open card first and a second Escape closes the window. [Information cards request](https://github.com/heidrun-org/heidrun/issues/608) · [Sources and labels request](https://github.com/heidrun-org/heidrun/issues/609).
 

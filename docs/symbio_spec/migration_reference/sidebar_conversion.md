@@ -1,7 +1,7 @@
 # Sidebar conversion record
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 3 December 2026
 - Status: Migration reference
 - Related framing: [Symbiospec migration reference](README.md)
 - Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155)
@@ -80,7 +80,7 @@ The [user Launcher store](../../../packages/apps/web_frontend/src/stores/user_la
 
 ### 2.2. Sidebar settings and Workspace branch refresh
 
-The [settings store](../../../packages/apps/web_frontend/src/stores/settings.ts) saves `needsYouWorkspacesHeight` with `0` for automatic height. [The height limits](../../../packages/apps/web_frontend/src/lib/needs_you_workspaces_height.ts) apply to the resize control. Both Workspace lists use the session store’s `workspaces` and `moveWorkspace`. The [Git status store](../../../packages/apps/web_frontend/src/stores/git.ts) supplies branch names, with a ten-second refresh for the selected Workspace and a sixty-second refresh for other Workspaces. These timers read Git status. [Herdr snapshot refresh](workspace_conversion.md#22-command-line-routing-and-refresh) follows separate rules.
+The [settings store](../../../packages/apps/web_frontend/src/stores/settings.ts) saves `needsYouWorkspacesHeight` with `0` for automatic height. The [shared section layout](../../../packages/apps/web_frontend/src/components/CollapsibleSectionLayout.vue) now applies the available-height limits to the resize control. Both Workspace lists use the session store’s `workspaces` and `moveWorkspace`. The [Git status store](../../../packages/apps/web_frontend/src/stores/git.ts) supplies branch names, with a ten-second refresh for the selected Workspace and a sixty-second refresh for other Workspaces. These timers read Git status. [Herdr snapshot refresh](workspace_conversion.md#22-command-line-routing-and-refresh) follows separate rules.
 
 The [Settings section](../../../packages/apps/web_frontend/src/components/settings/SettingsSidebarsSection.vue) uses `SettingsSwitchRow.vue` for `showWorkspacesInNeedsYou` and a Bootstrap radio button group for `finishedTtl`, stored in minutes with `0` for **Never**. The Sidebars icon is `layout-sidebar-inset-reverse`. The Notifications and Needs you icons use `bell`. [Settings navigation](../../../packages/apps/web_frontend/src/components/SettingsModal.vue).
 

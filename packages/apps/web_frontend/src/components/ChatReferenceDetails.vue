@@ -173,7 +173,8 @@ async function chatAbout() {
   if (props.reference.url === null) {
     return;
   }
-  await chatAboutReference(props.reference.url, `#${props.reference.number}`, props.folder);
+  const label = props.reference.kind === 'issue' ? '' : `#${props.reference.number}`;
+  await chatAboutReference(props.reference.url, label, props.folder);
 }
 
 /**

@@ -7,7 +7,7 @@ import Icon from "./Icon.vue";
 
 const props = defineProps<{
   /** The items of the dropdown menu. */
-  items: { id: string; label: string; isDisabled?: boolean; icon?: string; isDanger?: boolean; hasDividerBefore?: boolean }[];
+  items: { id: string; label: string; isDisabled?: boolean; icon?: string; isDanger?: boolean; hasDividerBefore?: boolean; isChecked?: boolean }[];
   /** The Bootstrap Icons name of the button. */
   icon: string;
   /** The accessible name and the tooltip of the button. */
@@ -31,7 +31,7 @@ const menu = ref<HTMLElement>();
 const position = ref({ top: 0, left: 0 });
 
 /** Opens the dropdown menu under the button, or closes it. */
-function toggle() {
+function toggle(event: MouseEvent) {
   if (isOpen.value) {
     close();
     return;
@@ -48,6 +48,9 @@ function toggle() {
     position.value = { top: rect.bottom + 4, left: Math.max(8, rect.right - menuWidth) };
     document.addEventListener("mousedown", onDocumentMouseDown, true);
     document.addEventListener("keydown", onKeyDown, true);
+    if (event.detail === 0) {
+      menu.value?.querySelector<HTMLButtonElement>('.menu-item:not(:disabled)')?.focus();
+    }
   });
 }
 
@@ -79,6 +82,7 @@ function onKeyDown(event: KeyboardEvent) {
 /** Closes the dropdown menu, and tells which item the person chose. */
 function choose(id: string) {
   close();
+  button.value?.focus();
   emit("choose", id);
 }
 
@@ -114,7 +118,8 @@ onBeforeUnmount(close);
           type="button"
           class="menu-item"
           :class="{ 'theme-danger': item.isDanger === true }"
-          role="menuitem"
+          :role="item.isChecked === undefined ? 'menuitem' : 'menuitemcheckbox'"
+          :aria-checked="item.isChecked"
           :disabled="item.isDisabled"
           @click="choose(item.id)"
         >

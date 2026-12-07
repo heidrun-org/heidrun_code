@@ -2,6 +2,8 @@
 //! project, and the images, the style sheets, the scripts, and the data files next to it, to a frame of the file view
 //! pane (issues #925 and #930).
 //!
+//! A video preview uses the same server with a key limited to one file and supports byte ranges for seeking.
+//!
 //! The address is `http://127.0.0.1:<port>/<secret key>/<path inside the project>`. The server runs only while an HTML
 //! preview is open, on a free port. Each preview gets its own random secret key, and the key gives the project folder,
 //! so another program on the computer cannot read the files of the project, and a relative address of the page never
@@ -19,9 +21,12 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::io::Read;
 use std::net::Ipv4Addr;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 use tokio::sync::oneshot;
+use tower::ServiceExt;
+use tower_http::services::ServeFile;
 
 /// The largest file that the preview serves, in bytes.
 const MAX_FILE_SIZE: u64 = 50 * 1024 * 1024;
@@ -55,8 +60,14 @@ document.addEventListener("click", function (event) {
 </script>
 "#;
 
-/// The secret keys of the open previews, and the project folder of each key.
-type Keys = Arc<Mutex<HashMap<String, String>>>;
+/// An HTML preview can read its project. A video preview can read only the selected file.
+#[derive(Clone)]
+struct PreviewScope {
+    root: String,
+    videoPath: Option<String>,
+}
+
+type Keys = Arc<Mutex<HashMap<String, PreviewScope>>>;
 
 /// The server of the HTML preview, while at least one preview is open.
 #[derive(Default)]
@@ -91,6 +102,21 @@ pub async fn html_preview_open(state: State<'_, HtmlPreviewState>, root: String)
     state.open(root).await
 }
 
+/// Opens a preview of one supported video chosen in the File view pane.
+#[tauri::command]
+pub async fn videoPreviewOpen(
+    state: State<'_, HtmlPreviewState>,
+    root: String,
+    path: String,
+) -> Result<HtmlPreviewOpening, String> {
+    if mime_type(&path).starts_with("video/") == false {
+        return Err("unsupported video format".into());
+    }
+    not_in_git_dir(&path)?;
+    full_path(&root, &path)?;
+    state.openScoped(PreviewScope { root, videoPath: Some(path) }).await
+}
+
 /// Closes an HTML preview: forgets its secret key, and stops the server when no preview is open.
 #[tauri::command]
 pub fn html_preview_close(state: State<'_, HtmlPreviewState>, key: String) {
@@ -98,19 +124,25 @@ pub fn html_preview_close(state: State<'_, HtmlPreviewState>, key: String) {
 }
 
 impl HtmlPreviewState {
-    /// Gives a new secret key for a project folder that the file view pane resolved, and starts the server if needed.
     async fn open(&self, root: String) -> Result<HtmlPreviewOpening, String> {
         crate::git::known_root(&root)?;
+        self.openScoped(PreviewScope { root, videoPath: None }).await
+    }
+
+    /// Registers the key while holding the server lock, so closing another preview cannot stop the server in between.
+    async fn openScoped(&self, scope: PreviewScope) -> Result<HtmlPreviewOpening, String> {
         let key = random_key()?;
-        let running = {
+        let port = {
             let server = self.server.lock().unwrap();
-            server.as_ref().map(|server| (server.keys.clone(), server.port))
+            server.as_ref().map(|running| {
+                running.keys.lock().unwrap().insert(key.clone(), scope.clone());
+                running.port
+            })
         };
-        let (keys, port) = match running {
-            Some(running) => running,
-            None => self.start().await?,
+        let port = match port {
+            Some(port) => port,
+            None => self.start(&key, scope).await?,
         };
-        keys.lock().unwrap().insert(key.clone(), root);
         Ok(HtmlPreviewOpening { address: format!("http://127.0.0.1:{port}/{key}/"), key })
     }
 
@@ -134,10 +166,15 @@ impl HtmlPreviewState {
 
     /// Starts the server on a free port of the loopback address, and keeps it in the state. When another call started
     /// a server in the meantime, that server is kept and the new one stops at once.
-    async fn start(&self) -> Result<(Keys, u16), String> {
+    async fn start(&self, key: &str, scope: PreviewScope) -> Result<u16, String> {
         let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.map_err(|e| e.to_string())?;
         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
-        let keys: Keys = Arc::default();
+        let mut server = self.server.lock().unwrap();
+        if let Some(running) = server.as_ref() {
+            running.keys.lock().unwrap().insert(key.to_string(), scope);
+            return Ok(running.port);
+        }
+        let keys = Arc::new(Mutex::new(HashMap::from([(key.to_string(), scope)])));
         let (shutdown, stopped) = oneshot::channel::<()>();
         let router = router(keys.clone(), port);
         tauri::async_runtime::spawn(async move {
@@ -146,13 +183,8 @@ impl HtmlPreviewState {
             };
             let _ = axum::serve(listener, router).with_graceful_shutdown(stopped).await;
         });
-        let mut server = self.server.lock().unwrap();
-        if let Some(running) = server.as_ref() {
-            let _ = shutdown.send(());
-            return Ok((running.keys.clone(), running.port));
-        }
-        *server = Some(RunningServer { port, keys: keys.clone(), shutdown });
-        Ok((keys, port))
+        *server = Some(RunningServer { port, keys, shutdown });
+        Ok(port)
     }
 }
 
@@ -161,36 +193,60 @@ fn router(keys: Keys, port: u16) -> Router {
     Router::new().fallback(serve).with_state((keys, port))
 }
 
-/// Answers one request. It reads the disk off the asynchronous threads.
+enum PreviewContent {
+    Video(&'static str, PathBuf),
+    Document(Response<Vec<u8>>),
+}
+
+/// Answers one request. It resolves paths and reads documents off the asynchronous threads.
 async fn serve(AxumState((keys, port)): AxumState<(Keys, u16)>, request: Request) -> Response<Body> {
-    let host = request.headers().get(header::HOST).and_then(|value| value.to_str().ok()).unwrap_or("").to_string();
-    let method = request.method().clone();
+    let host = request.headers().get(header::HOST).and_then(|value| value.to_str().ok()).unwrap_or("");
+    if let Err(response) = checkRequest(port, request.method(), host) {
+        return response.map(Body::from);
+    }
     let path = request.uri().path().to_string();
-    let answer = tokio::task::spawn_blocking(move || respond(&keys, port, &method, &host, &path)).await;
-    match answer {
-        Ok(response) => response.map(Body::from),
+    let content = tokio::task::spawn_blocking(move || match resolveFile(&keys, &path) {
+        Ok((mime, file)) if mime.starts_with("video/") => PreviewContent::Video(mime, file),
+        Ok((mime, file)) => PreviewContent::Document(readFile(mime, file)),
+        Err((status, message)) => PreviewContent::Document(error(status, message)),
+    }).await;
+    match content {
+        Ok(PreviewContent::Video(mime, file)) => {
+            // The browser requests parts of a video when loading metadata and seeking.
+            let mime = mime.parse().expect("fixed video media type");
+            let mut response = ServeFile::new_with_mime(file, &mime).oneshot(request).await.unwrap().map(Body::new);
+            setPreviewHeaders(response.headers_mut());
+            response
+        }
+        Ok(PreviewContent::Document(response)) => response.map(Body::from),
         Err(_) => error(StatusCode::INTERNAL_SERVER_ERROR, "internal error".into()).map(Body::from),
     }
 }
 
-/// Answers one request: checks the host name and the method, finds the project of the secret key, and reads the file.
-fn respond(keys: &Keys, port: u16, method: &Method, host: &str, address_path: &str) -> Response<Vec<u8>> {
+fn checkRequest(port: u16, method: &Method, host: &str) -> Result<(), Response<Vec<u8>>> {
     // The host name stops a web site that gives its own name to the loopback address (DNS rebinding).
     if host != format!("127.0.0.1:{port}") {
-        return error(StatusCode::FORBIDDEN, "bad host".into());
+        return Err(error(StatusCode::FORBIDDEN, "bad host".into()));
     }
     if method != Method::GET && method != Method::HEAD {
-        return error(StatusCode::METHOD_NOT_ALLOWED, "only GET".into());
+        return Err(error(StatusCode::METHOD_NOT_ALLOWED, "only GET".into()));
     }
-    match read(keys, address_path) {
-        Ok((mime, body)) => Response::builder()
-            .status(StatusCode::OK)
-            .header(header::CONTENT_TYPE, mime)
-            .header(header::CONTENT_SECURITY_POLICY, CONTENT_SECURITY_POLICY)
-            .header(header::CACHE_CONTROL, "no-store")
-            .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
-            .body(body)
-            .unwrap(),
+    Ok(())
+}
+
+fn setPreviewHeaders(headers: &mut axum::http::HeaderMap) {
+    headers.insert(header::CONTENT_SECURITY_POLICY, header::HeaderValue::from_static(CONTENT_SECURITY_POLICY));
+    headers.insert(header::CACHE_CONTROL, header::HeaderValue::from_static("no-store"));
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, header::HeaderValue::from_static("nosniff"));
+}
+
+fn readFile(mime: &'static str, file: PathBuf) -> Response<Vec<u8>> {
+    match read(mime, file) {
+        Ok(body) => {
+            let mut response = Response::builder().header(header::CONTENT_TYPE, mime).body(body).unwrap();
+            setPreviewHeaders(response.headers_mut());
+            response
+        }
         Err((status, message)) => error(status, message),
     }
 }
@@ -205,12 +261,21 @@ fn error(status: StatusCode, message: String) -> Response<Vec<u8>> {
         .unwrap()
 }
 
-/// Reads the file of the address path, and gives its type and its bytes, with the link script for an HTML page.
-fn read(keys: &Keys, address_path: &str) -> Result<(&'static str, Vec<u8>), (StatusCode, String)> {
-    let (key, path) = split(address_path).ok_or((StatusCode::NOT_FOUND, "bad address".to_string()))?;
-    let root = keys.lock().unwrap().get(&key).cloned().ok_or((StatusCode::NOT_FOUND, "unknown key".to_string()))?;
-    not_in_git_dir(&path).map_err(|e| (StatusCode::FORBIDDEN, e))?;
-    let real = full_path(&root, &path).map_err(|e| (StatusCode::NOT_FOUND, e))?;
+/// Resolves an address within the scope of its preview key before any file is served.
+fn resolveFile(keys: &Keys, addressPath: &str) -> Result<(&'static str, PathBuf), (StatusCode, String)> {
+    let (key, path) = split(addressPath).ok_or((StatusCode::NOT_FOUND, "bad address".to_string()))?;
+    let scope = keys.lock().unwrap().get(&key).cloned().ok_or((StatusCode::NOT_FOUND, "unknown key".to_string()))?;
+    if scope.videoPath.as_ref().is_some_and(|videoPath| videoPath != &path) {
+        return Err((StatusCode::NOT_FOUND, "unknown file".into()));
+    }
+    not_in_git_dir(&path).map_err(|error| (StatusCode::FORBIDDEN, error))?;
+    let file = full_path(&scope.root, &path).map_err(|error| (StatusCode::NOT_FOUND, error))?;
+    not_in_git_dir(&file.to_string_lossy()).map_err(|error| (StatusCode::FORBIDDEN, error))?;
+    Ok((mime_type(&path), file))
+}
+
+/// Reads a non-video file, with the link script for an HTML page.
+fn read(mime: &'static str, real: PathBuf) -> Result<Vec<u8>, (StatusCode, String)> {
     let meta = std::fs::metadata(&real).map_err(|e| (StatusCode::NOT_FOUND, e.to_string()))?;
     if meta.is_file() == false {
         return Err((StatusCode::NOT_FOUND, "not a file".into()));
@@ -219,11 +284,10 @@ fn read(keys: &Keys, address_path: &str) -> Result<(&'static str, Vec<u8>), (Sta
         return Err((StatusCode::PAYLOAD_TOO_LARGE, "file too large for the preview".into()));
     }
     let mut body = std::fs::read(&real).map_err(|e| (StatusCode::NOT_FOUND, e.to_string()))?;
-    let mime = mime_type(&path);
     if mime.starts_with("text/html") {
         body.extend_from_slice(LINK_SCRIPT.as_bytes());
     }
-    Ok((mime, body))
+    Ok(body)
 }
 
 /// Splits the address path `/<secret key>/<path inside the project>` into the key and the decoded path, or gives `None`
@@ -266,7 +330,9 @@ fn mime_type(path: &str) -> &'static str {
         "ttf" => "font/ttf",
         "otf" => "font/otf",
         "wasm" => "application/wasm",
-        "mp4" => "video/mp4",
+        "mp4" | "m4v" => "video/mp4",
+        "mov" => "video/quicktime",
+        "ogv" => "video/ogg",
         "webm" => "video/webm",
         "mp3" => "audio/mpeg",
         "wav" => "audio/wav",
@@ -299,7 +365,31 @@ mod tests {
 
     /// The keys of a server with one key, `secret`, for the project.
     fn keys_of(root: &str) -> Keys {
-        Arc::new(Mutex::new(HashMap::from([("secret".to_string(), root.to_string())])))
+        Arc::new(Mutex::new(HashMap::from([("secret".to_string(), PreviewScope { root: root.to_string(), videoPath: None })])))
+    }
+
+    fn request(
+        keys: &Keys,
+        port: u16,
+        method: &Method,
+        host: &str,
+        path: &str,
+        range: Option<&str>,
+    ) -> Response<Vec<u8>> {
+        tauri::async_runtime::block_on(async {
+            let mut builder = Request::builder().method(method).uri(path).header(header::HOST, host);
+            if let Some(range) = range {
+                builder = builder.header(header::RANGE, range);
+            }
+            let request = builder.body(Body::empty()).unwrap();
+            let response = serve(AxumState((keys.clone(), port)), request).await;
+            let (parts, body) = response.into_parts();
+            Response::from_parts(parts, axum::body::to_bytes(body, 1024 * 1024).await.unwrap().to_vec())
+        })
+    }
+
+    fn respond(keys: &Keys, port: u16, method: &Method, host: &str, path: &str) -> Response<Vec<u8>> {
+        request(keys, port, method, host, path, None)
     }
 
     fn get(keys: &Keys, path: &str) -> Response<Vec<u8>> {
@@ -365,6 +455,29 @@ mod tests {
         assert_eq!(get(&keys, ".git/config").status(), StatusCode::FORBIDDEN);
         assert_eq!(get(&keys, "reports/missing.html").status(), StatusCode::NOT_FOUND);
         assert_eq!(respond(&keys, 4000, &Method::GET, "127.0.0.1:4000", "/secret").status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn streams_video_ranges_and_limits_the_key_to_the_selected_file() {
+        let root = project("video");
+        let path = "reports/sample clip.mp4";
+        std::fs::write(PathBuf::from(&root).join(path), b"0123456789").unwrap();
+        let keys = Arc::new(Mutex::new(HashMap::from([(
+            "secret".to_string(),
+            PreviewScope { root, videoPath: Some(path.to_string()) },
+        )])));
+        let address = "/secret/reports/sample%20clip.mp4";
+
+        let response = request(&keys, 4000, &Method::GET, "127.0.0.1:4000", address, Some("bytes=2-5"));
+        assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(response.headers()[header::CONTENT_TYPE], "video/mp4");
+        assert_eq!(response.headers()[header::CONTENT_RANGE], "bytes 2-5/10");
+        assert_eq!(response.body(), b"2345");
+
+        let head = respond(&keys, 4000, &Method::HEAD, "127.0.0.1:4000", address);
+        assert_eq!(head.headers()[header::CONTENT_LENGTH], "10");
+        assert!(head.body().is_empty());
+        assert_eq!(get(&keys, "reports/index.html").status(), StatusCode::NOT_FOUND);
     }
 
     #[test]

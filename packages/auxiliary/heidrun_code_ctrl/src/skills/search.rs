@@ -1,8 +1,8 @@
 //! The searches of the window Find new skills: on skills.sh, in a folder on this computer, and in a folder on GitHub or GitLab.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use super::folderAddress::{CodeHost, FolderAddress, parse_folder_address};
-use super::github::{http_client, list_folder_files};
+use super::github::{http_client, list_folder_files, readGitHubFolder};
 use super::gitlab::{GITLAB_BASE, list_gitlab_folder_files};
 use super::localFolder::find_local_skills;
 use super::repositoryPaths::{SkillFolders, find_skill_folders};
@@ -58,6 +58,32 @@ async fn find_folders(client: &reqwest::Client, gitlab_base: &str, address: &Fol
         CodeHost::GitHub => list_folder_files(client, address).await,
         CodeHost::GitLab => list_gitlab_folder_files(client, gitlab_base, address, MAX_LISTED_FILES).await.map(|folder| folder.files),
     };
+    folderUrls(address, listed)
+}
+
+/// The matching folders and the reason a saved listing was used, if GitHub refused a refresh.
+#[derive(Serialize)]
+pub struct SkillFolderSearch {
+    pub urls: Vec<String>,
+    pub staleReason: Option<String>,
+}
+
+/// Discovers folders for the desktop and shares the pinned GitHub listing with automatic comparison.
+pub async fn findSkillFolders(url: String, refresh: bool) -> Result<SkillFolderSearch, String> {
+    let address = parse_folder_address(&url)?;
+    let client = http_client()?;
+    if address.host == CodeHost::GitLab {
+        let urls = find_folders(&client, GITLAB_BASE, &address).await?;
+        return Ok(SkillFolderSearch { urls, staleReason: None });
+    }
+    let listing = readGitHubFolder(&client, &address, refresh, false).await;
+    let staleReason = listing.as_ref().ok().and_then(|folder| folder.staleReason.clone());
+    let urls = folderUrls(&address, listing.map(|folder| folder.files))?;
+    Ok(SkillFolderSearch { urls, staleReason })
+}
+
+/// Selects the discovered skill folder addresses from the listing.
+fn folderUrls(address: &FolderAddress, listed: Result<Vec<super::types::RepositoryFile>, String>) -> Result<Vec<String>, String> {
     let files = listed.map_err(|error| {
         if error == "skills_too_many_files" {
             format!("skills_folder_too_large: {}/{}", address.source, address.reference_and_path())
