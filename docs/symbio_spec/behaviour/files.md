@@ -1,10 +1,10 @@
 # Workspace Explorer and Search in files behaviour
 
 - Created: 28 November 2026
-- Last updated: 6 December 2026
+- Last updated: 10 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
-- Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157)
+- Related issue: [issue 1157](https://github.com/heidrun-org/heidrun_code/issues/1157), [issue 1257](https://github.com/heidrun-org/heidrun_code/issues/1257)
 
 ## 0. Introduction
 
@@ -22,9 +22,11 @@ The tree reloads after a Workspace change, a change to the Git counts for change
 
 ### 1.2. Selection and opening
 
-Each Workspace has one selected row at a time. Returning to a Workspace restores its selection and unfolds the ancestors of that row. Selection and folder folds stay when switching sidebar sections. Clearing selection in the empty area affects only the current Workspace.
+Each Workspace has one selected row at a time. Returning to a Workspace restores its selection and unfolds the ancestors of that row. Selection and folder folds stay when switching sidebar sections, subject to the active file reveal below. Clearing selection in the empty area affects only the current Workspace.
 
 Clicking a file selects the row before opening the file using the [File view pane opening rules](file_view_pane.md#1-opening-files-and-following-markdown-links). If no File view pane can show the file, no fallback window opens.
+
+When a File view pane or Diff pane becomes active, File explorer selects the file shown in the pane, unfolds its parent folders, and scrolls the row as close as possible to the vertical centre of the visible list. Opening Workspace Explorer with an active File view pane or Diff pane also reveals that file. A file with no matching row in the Workspace tree leaves the selection as it was. If the File explorer section is collapsed, the section stays collapsed. Expanding the section centres the row while that file is active.
 
 ### 1.3. Creation
 

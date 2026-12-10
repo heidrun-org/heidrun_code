@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -29,9 +29,13 @@ import { FileGitLinks } from "../lib/file_git_links";
 import FilesPanel from "./FilesPanel.vue";
 import { git, type GitStatus } from "../stores/git";
 import { files, filesPanelIgnoredChildren, filesPanelNewFolders, filesPanelSelections } from "../stores/files";
-import { state } from "../stores/session";
+import { selectTab, state } from '../stores/session';
+import { DiffPaneLabel } from '../lib/diff_pane_label';
+import { FileViewLabel } from '../lib/file_view_label';
 import { settings } from "../stores/settings";
 import { WorkspaceFolders } from '../stores/workspace_folders';
+
+enableAutoUnmount(afterEach);
 
 function makeStatus(): GitStatus {
   return {
@@ -160,7 +164,6 @@ describe("FilesPanel", () => {
       ["herdr_request", { method: "tab.close", params: { tab_id: "t2" } }],
       ["herdr_request", { method: "tab.close", params: { tab_id: "t3" } }],
     ]));
-    wrapper.unmount();
   });
 
 	it('keeps the headers available and preserves the file tree when folding and reopening either section', async () => {
@@ -199,7 +202,6 @@ describe("FilesPanel", () => {
 		expect(separator().exists()).toBe(true);
 		await wrapper.get('[data-group="files"] .results').trigger('click');
 		expect(wrapper.get('[title="src"]').classes()).not.toContain('selected');
-		wrapper.unmount();
 	});
 
 	it('browses submodules, opens nested files, and refreshes while keeping folders unfolded', async () => {
@@ -236,7 +238,6 @@ describe("FilesPanel", () => {
 		await wrapper.get('[title="modules/example"]').trigger('click');
 		expect(wrapper.find('[title="modules/example/src"]').exists()).toBe(false);
 		expect(wrapper.get('[title="modules/example"]').find('svg.bi-file-submodule').exists()).toBe(true);
-		wrapper.unmount();
 	});
 
   it("shows the title and the folders first, then the files, and folds the folders at the start", async () => {
@@ -265,6 +266,88 @@ describe("FilesPanel", () => {
     await vi.waitFor(() => expect(openFileViewMock).toHaveBeenCalledTimes(1));
     expect(Object.keys(files)).not.toContain("open");
   });
+
+	it('reveals the active file and diff, and keeps the selection when a tab has no matching row', async () => {
+		const panes = [
+			['file', FileViewLabel.format('/work/heidrun/src/lib/util.ts')],
+			['diff', DiffPaneLabel.format('/work/heidrun/README.md')],
+			['outside', FileViewLabel.format('/work/heidrun-other/README.md')],
+			['missing', DiffPaneLabel.format('/work/heidrun/src/missing.ts')],
+			['terminal', 'Terminal'],
+		].map(([id, label]) => ({
+			pane_id: `pane-${id}`,
+			terminal_id: `terminal-${id}`,
+			workspace_id: 'w1',
+			tab_id: id,
+			focused: false,
+			agent_status: 'idle' as const,
+			revision: 0,
+			label,
+		}));
+		state.snapshot = {
+			version: 'test',
+			protocol: 1,
+			focused_workspace_id: 'w1',
+			workspaces: [{
+				workspace_id: 'w1',
+				number: 1,
+				label: 'Project',
+				focused: true,
+				pane_count: panes.length,
+				tab_count: panes.length,
+				active_tab_id: 'file',
+				agent_status: 'idle',
+			}],
+			layouts: [],
+			agents: [],
+			panes,
+			tabs: panes.map((pane, index) => ({
+				tab_id: pane.tab_id,
+				number: index + 1,
+				workspace_id: pane.workspace_id,
+				label: pane.tab_id,
+				focused: false,
+				pane_count: 1,
+				agent_status: 'idle',
+			})),
+		};
+		selectTab('file');
+		const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+		const wrapper = await mountPanel();
+		try {
+			const file = wrapper.get('[title="src/lib/util.ts"]');
+			expect(wrapper.get('[title="src"]').attributes('aria-expanded')).toBe('true');
+			expect(wrapper.get('[title="src/lib"]').attributes('aria-expanded')).toBe('true');
+			expect(file.classes()).toContain('selected');
+			await vi.waitFor(() => expect(scroll.mock.contexts).toContain(file.element));
+			expect(scroll).toHaveBeenLastCalledWith({
+				block: 'center',
+				inline: 'nearest',
+			});
+
+			const fileExplorer = wrapper.get('.file-tree-header .section-toggle');
+			await fileExplorer.trigger('click');
+			scroll.mockClear();
+			selectTab('diff');
+			await wrapper.vm.$nextTick();
+			expect(fileExplorer.attributes('aria-expanded')).toBe('false');
+			expect(scroll).not.toHaveBeenCalled();
+			await fileExplorer.trigger('click');
+			const diffFile = wrapper.get('[title="README.md"]');
+			expect(diffFile.classes()).toContain('selected');
+			expect(wrapper.get('[title="src/lib/util.ts"]').classes()).not.toContain('selected');
+			await vi.waitFor(() => expect(scroll.mock.contexts).toContain(diffFile.element));
+
+			for (const tab of ['outside', 'missing', 'terminal']) {
+				selectTab(tab);
+				await wrapper.vm.$nextTick();
+				expect(diffFile.classes()).toContain('selected');
+			}
+			expect(openFileViewMock).not.toHaveBeenCalled();
+		} finally {
+			scroll.mockRestore();
+		}
+	});
 
   it("shows a status letter on a changed file", async () => {
     const wrapper = await mountPanel();
@@ -481,7 +564,6 @@ describe("FilesPanel", () => {
 		expect(wrapper.get('.muted').text()).not.toBe('');
 		await wrapper.get('.section-toggle').trigger('click');
 		expect(wrapper.get('.muted').text()).not.toBe('');
-		wrapper.unmount();
 	});
 
   it("gives a file and a folder of the same level the same space at the left, so their names line up", async () => {
@@ -528,7 +610,6 @@ describe("FilesPanel", () => {
     ]);
     items()[3].click();
     expect(settings.filesPanelIndent).toBe("large");
-    wrapper.unmount();
   });
 
   it("puts a separator line between two groups of the menu of the three dots, and nowhere else", async () => {
@@ -538,7 +619,6 @@ describe("FilesPanel", () => {
     const separators = Array.from(menu.querySelectorAll("[role=separator]"));
     expect(separators).toHaveLength(3);
     expect(separators.map((separator) => separator.nextElementSibling?.textContent?.trim())).toEqual(["Row height", "Indent guides", "Ignored files"]);
-    wrapper.unmount();
   });
 
   it("turns the option Ignored files on and off with the menu, and reads the list of files again each time", async () => {
@@ -555,7 +635,6 @@ describe("FilesPanel", () => {
     items()[12].click();
     expect(settings.filesShowIgnored).toBe(false);
     await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("files_list", { cwd: "/work/heidrun", ignored: false, scopeToFolder: true }));
-    wrapper.unmount();
   });
 
   it('shows the context menu with Open as workspace disabled for a file', async () => {
@@ -578,7 +657,6 @@ describe("FilesPanel", () => {
     openWorkspace?.click();
     expect(openFolderAsWorkspaceMock).not.toHaveBeenCalled();
     expect(openFileViewMock).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
   it('opens the right-clicked folder as a workspace and hides the default context menu', async () => {
@@ -607,7 +685,6 @@ describe("FilesPanel", () => {
     expect(openFolderAsWorkspaceMock).toHaveBeenCalledWith('/work/heidrun/src/nested worktree', 'nested worktree');
     await wrapper.vm.$nextTick();
     expect(document.body.querySelector('[role=menu]')).toBeNull();
-    wrapper.unmount();
   });
 
   it("copies the absolute path and the relative path of a folder with the context menu of the row of the folder", async () => {
@@ -621,7 +698,6 @@ describe("FilesPanel", () => {
     await vi.waitFor(() => expect(copyMock).toHaveBeenCalledWith("src"));
     expect(state.toast).toBe("Copied: src");
     expect(document.body.querySelector("[role=menu]")).toBeNull();
-    wrapper.unmount();
   });
 
   it("copies the absolute path of the file with the item Copy absolute path, and closes the context menu", async () => {
@@ -633,7 +709,6 @@ describe("FilesPanel", () => {
     expect(invokeMock).toHaveBeenCalledWith("file_full_path", { root: "/work/heidrun", path: "src/main.ts" });
     expect(state.toast).toBe("Copied: /work/heidrun/src/main.ts");
     expect(document.body.querySelector("[role=menu]")).toBeNull();
-    wrapper.unmount();
   });
 
   it("copies the path relative to the folder of the workspace with the item Copy relative path", async () => {
@@ -644,7 +719,6 @@ describe("FilesPanel", () => {
     await vi.waitFor(() => expect(copyMock).toHaveBeenCalledWith("src/main.ts"));
     expect(state.toast).toBe("Copied: src/main.ts");
     expect(document.body.querySelector("[role=menu]")).toBeNull();
-    wrapper.unmount();
   });
 
   it("starts a chat about the file with the item Chat about this file, and closes the context menu", async () => {
@@ -656,7 +730,6 @@ describe("FilesPanel", () => {
     expect(invokeMock).toHaveBeenCalledWith("file_full_path", { root: "/work/heidrun", path: "src/main.ts" });
     expect(document.body.querySelector("[role=menu]")).toBeNull();
     expect(copyMock).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
   it("reveals the file in the Finder with the item Reveal in Finder, and closes the context menu", async () => {
@@ -667,7 +740,6 @@ describe("FilesPanel", () => {
     await vi.waitFor(() => expect(revealItemInDirMock).toHaveBeenCalledWith("/work/heidrun/src/main.ts"));
     expect(invokeMock).toHaveBeenCalledWith("file_full_path", { root: "/work/heidrun", path: "src/main.ts" });
     expect(document.body.querySelector("[role=menu]")).toBeNull();
-    wrapper.unmount();
   });
 
   it("opens the folder with Visual Studio Code with the item Open with VS Code, and closes the context menu", async () => {
@@ -677,7 +749,6 @@ describe("FilesPanel", () => {
     await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("file_open_external", { root: "/work/heidrun", path: "src" }));
     expect(revealItemInDirMock).not.toHaveBeenCalled();
     expect(document.body.querySelector("[role=menu]")).toBeNull();
-    wrapper.unmount();
   });
 
   it("starts a chat about nothing and shows the error when the absolute path cannot be read", async () => {
@@ -690,7 +761,6 @@ describe("FilesPanel", () => {
     document.body.querySelectorAll<HTMLButtonElement>("[role=menuitem]")[2].click();
     await vi.waitFor(() => expect(state.toast).toContain("no such file"));
     expect(chatAboutFileMock).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
   it("closes the context menu with the key Escape, and with a click outside it, and copies nothing", async () => {
@@ -704,7 +774,6 @@ describe("FilesPanel", () => {
     await wrapper.vm.$nextTick();
     expect(document.body.querySelector("[role=menu]")).toBeNull();
     expect(copyMock).not.toHaveBeenCalled();
-    wrapper.unmount();
   });
 
 
@@ -720,7 +789,6 @@ describe("FilesPanel", () => {
     vi.mocked(WorkspaceFolders.get).mockReturnValue(null);
     const wrapper = mount(FilesPanel);
     expect(wrapper.text()).toContain('Choose the workspace folder.');
-    wrapper.unmount();
   });
 
   it('switches to the workspace folder even when both workspaces share a Git root', async () => {
@@ -753,7 +821,6 @@ describe("FilesPanel", () => {
     expect(wrapper.get('[title="product.md"]').text()).toContain('M');
     await wrapper.get('[title="product.md"]').trigger('click');
     expect(openFileViewMock).toHaveBeenCalledWith('w2', `${folder}/product.md`);
-    wrapper.unmount();
   });
 
   it('lists files in a workspace outside Git', async () => {
@@ -775,7 +842,6 @@ describe("FilesPanel", () => {
     });
     const wrapper = mount(FilesPanel);
     await vi.waitFor(() => expect(wrapper.find('[title="notes.md"]').exists()).toBe(true));
-    wrapper.unmount();
   });
 });
 
@@ -869,6 +935,36 @@ describe("FilesPanel, the files and the folders that Git ignores", () => {
     const reads = invokeMock.mock.calls.filter(([command]) => command === "folder_children").map(([, args]) => args.path);
     expect(reads).toEqual([".heidrun", ".heidrun/nested"]);
   });
+
+	it('reads the parent folders of an active file inside a folder that Git ignores', async () => {
+		settings.filesShowIgnored = true;
+		const wrapper = await mountPanel();
+		state.snapshot = {
+			version: 'test',
+			protocol: 1,
+			focused_workspace_id: 'w1',
+			workspaces: [],
+			layouts: [],
+			agents: [],
+			tabs: [],
+			panes: [{
+				pane_id: 'pane-ignored-file',
+				terminal_id: 'terminal-ignored-file',
+				workspace_id: 'w1',
+				tab_id: 'ignored-file',
+				focused: true,
+				agent_status: 'idle',
+				revision: 0,
+				label: FileViewLabel.format('/work/heidrun/.heidrun/nested/deep.txt'),
+			}],
+		};
+		state.selectedTabId = 'ignored-file';
+		state.selectedPaneId = 'pane-ignored-file';
+		await vi.waitFor(() => expect(rowNamed(wrapper, 'deep.txt')?.classes()).toContain('selected'));
+		const reads = invokeMock.mock.calls.filter(([command]) => command === 'folder_children');
+		expect(reads.map(([, args]) => args.path)).toEqual(['.heidrun', '.heidrun/nested']);
+		expect(rowNamed(wrapper, 'dist')?.attributes('aria-expanded')).toBe('false');
+	});
 
   it("folds an unfolded ignored folder with a click, without reading the folder again", async () => {
     settings.filesShowIgnored = true;
@@ -1073,7 +1169,6 @@ it('opens each GitHub address from a separate context menu section', async () =>
 			expect(document.body.querySelector('[role=menu]')).toBeNull();
 		}
 	} finally {
-		wrapper.unmount();
 		loadSpy.mockRestore();
 	}
 });

@@ -35,11 +35,16 @@ import {
   visibleRows,
   type TreeRow,
 } from "../stores/files";
+import { DiffPaneLabel } from '../lib/diff_pane_label';
+import { FileViewLabel } from '../lib/file_view_label';
+import { pathInsideRoot } from '../lib/path_inside_root';
 import { tabIconName } from "../lib/tab_icon";
 import { VoiceInput } from '../lib/voice_input';
 import { askConfirm } from "../stores/confirm";
 import { FileViewPanes } from "../stores/file_view_panes";
-import { closeTab, openFolderAsWorkspace, selectTab, state, tabLabel, tabs, toast, workspacePanes } from '../stores/session';
+import {
+  closeTab, openFolderAsWorkspace, selectedPane, selectTab, state, tabLabel, tabs, toast, workspacePanes,
+} from '../stores/session';
 import { settings } from "../stores/settings";
 import { chatAboutFile } from "../stores/chat_open";
 import { fileIconName } from "../lib/chat_files";
@@ -48,6 +53,8 @@ import { t } from "../i18n/index";
 
 const tabExplorerExpanded = ref(true);
 const fileTreeExpanded = ref(true);
+const fileTreeElement = ref<HTMLElement | null>(null);
+const loadedTreeFolder = ref<string | null>(null);
 const isClosingTabs = ref(false);
 function iconForTab(tabId: string): string {
   return tabIconName(workspacePanes.value.filter((pane) => pane.tab_id === tabId), state.selectedPaneId);
@@ -199,7 +206,11 @@ async function loadTree(root: string) {
       // The folders stay in the list when the backend cannot answer: the next reading tries again.
     }
   }
-  return workspaceFolder.value === root;
+  if (workspaceFolder.value !== root) {
+    return false;
+  }
+  loadedTreeFolder.value = root;
+  return true;
 }
 
 /** Unfolds the folders above the selected row, so that the selected row shows after the tree is read again. */
@@ -208,12 +219,17 @@ function revealSelection() {
   if (path === null || path.includes("/") === false) {
     return;
   }
-  const parts = path.split("/");
-  const folders = new Set(files.expanded);
-  for (let index = 1; index < parts.length; index++) {
-    folders.add(parts.slice(0, index).join("/"));
-  }
-  files.expanded = folders;
+  files.expanded = new Set([...files.expanded, ...parentFolders(path)]);
+}
+
+/**
+ * Lists the ancestors of a row from the outermost folder to the innermost.
+ * @param path The path relative to the workspace folder.
+ * @returns The parent folders in the order they appear in the tree.
+ */
+function parentFolders(path: string): string[] {
+	const parts = path.split('/');
+	return parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join('/'));
 }
 
 // Workspace selection sets the root. Git status changes refresh badges within that root.
@@ -237,6 +253,70 @@ watch(
 	},
 	{ immediate: true },
 );
+
+/** The active file's path relative to the selected workspace folder, or null when the pane shows no such file. */
+const activeFilePath = computed(() => {
+	const pane = selectedPane.value;
+	const folder = workspaceFolder.value;
+	if (folder === null || pane === null || pane.workspace_id !== state.selectedWorkspaceId
+		|| pane.tab_id !== state.selectedTabId) {
+		return null;
+	}
+	const path = FileViewLabel.parse(pane.label) ?? DiffPaneLabel.parse(pane.label);
+	return path === null ? null : pathInsideRoot(folder, path);
+});
+
+/** Centers the selected file in the visible File explorer list as far as the scroll limits allow. */
+function scrollToSelectedFile() {
+	fileTreeElement.value?.querySelector('.row.selected')?.scrollIntoView({
+		block: 'center',
+		inline: 'nearest',
+	});
+}
+
+const isTreeReady = computed(() =>
+	loadedTreeFolder.value === workspaceFolder.value && files.root === workspaceFolder.value,
+);
+watch(
+	[() => state.selectedPaneId, activeFilePath, isTreeReady],
+	async ([, path, isReady], _, onCleanup) => {
+		if (path === null || isReady === false || (files.list.includes(path) === false
+			&& isInFolderReadFromDisk(path) === false)) {
+			return;
+		}
+		const reveal = new AbortController();
+		onCleanup(() => reveal.abort());
+		const previousSelection = selection.value;
+		const parents = parentFolders(path);
+		for (const folder of parents) {
+			if (isInFolderReadFromDisk(folder)) {
+				const isLoaded = await loadIgnoredFolder(folder);
+				if (isLoaded === false || reveal.signal.aborted || selection.value !== previousSelection) {
+					return;
+				}
+			}
+		}
+
+		const expanded = new Set([...files.expanded, ...parents]);
+		const fileRows = visibleRows(tree.value, expanded, files.status, filesPanelIgnoredChildren);
+		if (fileRows.some((row) => row.dir === false && row.path === path) === false) {
+			return;
+		}
+		files.expanded = expanded;
+		select(path, false);
+		await nextTick();
+		if (reveal.signal.aborted === false && selection.value?.path === path && selection.value.isFolder === false) {
+			scrollToSelectedFile();
+		}
+	},
+	{ immediate: true },
+);
+
+watch(fileTreeExpanded, (isExpanded) => {
+	if (isExpanded && selection.value?.isFolder === false && selection.value.path === activeFilePath.value) {
+		scrollToSelectedFile();
+	}
+}, { flush: 'post' });
 
 // The tree is read again when the developer shows or hides the files that Git ignores. A selected row inside a folder
 // that Git ignores disappears with the option, so the selection is cleared and a new file does not go into a hidden folder.
@@ -761,7 +841,13 @@ function letterClass(letter: string): string {
         </ul>
         <template v-else>
           <div v-if="files.error !== ''" class="error">{{ files.error }}</div>
-          <ul v-else-if="files.root === workspaceFolder" class="rows file-tree-rows" @click.self="clearSelection" :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }">
+          <ul
+            v-else-if="files.root === workspaceFolder"
+            ref="fileTreeElement"
+            class="rows file-tree-rows"
+            :style="{ '--row-height': `${rowHeight}px`, '--indent-width': `${indentWidth}px` }"
+            @click.self="clearSelection"
+          >
             <template v-for="entry in entries" :key="entry.type === 'row' ? entry.row.path + (entry.row.dir ? '/' : '') : 'naming'">
               <li v-if="entry.type === 'naming' && naming !== null" class="naming-row d-flex align-items-center">
                 <template v-if="settings.filesPanelIndentGuides">
@@ -785,7 +871,10 @@ function letterClass(letter: string): string {
                 <button
                   type="button"
                   class="row list-action d-flex align-items-center text-start"
-                  :class="{ selected: entry.row.path === selection?.path, ignored: entry.row.isGitIgnored }"
+                  :class="{
+                    selected: entry.row.path === selection?.path && entry.row.dir === selection.isFolder,
+                    ignored: entry.row.isGitIgnored,
+                  }"
                   :title="entry.row.path"
                   :aria-expanded="entry.row.dir ? files.expanded.has(entry.row.path) : undefined"
                   @click="chooseRow(entry.row)"
