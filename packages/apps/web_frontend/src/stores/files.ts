@@ -55,7 +55,7 @@ export type FilesPanelSelection = {
   isFolder: boolean;
 };
 
-/** Sidebar section File explorer: the file or the folder that the developer clicked last, by workspace identifier. */
+/** Sidebar section File explorer: the selected file or folder, by workspace identifier. */
 export const filesPanelSelections = reactive({} as Record<string, FilesPanelSelection>);
 
 /**
@@ -105,7 +105,9 @@ export async function loadIgnoredFolder(path: string): Promise<boolean> {
     }
     return true;
   } catch {
-    delete filesPanelIgnoredChildren[path];
+    if (root === files.root) {
+      delete filesPanelIgnoredChildren[path];
+    }
     return false;
   }
 }
