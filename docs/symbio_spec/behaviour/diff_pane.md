@@ -1,7 +1,7 @@
 # Diff pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 7 December 2026
+- Last updated: 10 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
@@ -22,7 +22,7 @@ Selecting a changed file from Source control focuses the Tab that already shows 
 
 The comparison is read-only. The Diff pane offers no editing, staging, or committing actions. The comparison uses the last commit of the current branch, called `HEAD` in Git. The comparison includes staged and unstaged content together, whichever sidebar group opened the Diff pane. A text file absent from the last commit is shown as entirely added. [Original Diff pane design](https://github.com/heidrun-org/heidrun_code/issues/885) · [Desktop Git comparison](../../../packages/apps/desktop_tauri/src/git.rs).
 
-Heidrun Code reads the comparison when the Diff pane opens and when its file or repository root changes. If Git status has yet to arrive, the first status starts the read. A routine Git status check with the same repository root leaves the comparison in place. **Refresh** reads both the comparison and Git status for the Workspace of the Diff pane. An earlier result that arrives after the file changes cannot replace the current comparison. [Diff pane component and refresh logic](../../../packages/apps/web_frontend/src/components/DiffPane.vue).
+Heidrun Code reads the comparison when the Diff pane opens and when its file or repository root changes. If Git status has yet to arrive, the first status starts the read. A routine Git status check with the same repository root leaves the comparison in place. **Refresh** reads both the comparison and Git status for the Workspace of the Diff pane. A saved change to the file on disk automatically refreshes the comparison in the same Tab. The same check applies when an edit is undone and saved again. A result from an earlier read cannot replace the result of a newer read. [Decision 000016](../decisions/2026/12/decision-000016-diff-pane-refresh.md) · [Diff pane component and refresh logic](../../../packages/apps/web_frontend/src/components/DiffPane.vue).
 
 A comparison with no text change shows a message. Examples include an unchanged committed file, a binary file with no text comparison, and a rename with no text changes in the comparison. If the Workspace has no Git repository or the file lies outside its Git repository, the Diff pane shows an error. The display stops at 6,000 parsed lines and indicates when more lines are available in the comparison than are shown. The card counts additions and removals from the displayed lines. [Diff pane tests](../../../packages/apps/web_frontend/src/components/DiffPane.test.ts) · [Change details component](../../../packages/apps/web_frontend/src/components/DiffPaneInformationCard.vue).
 
