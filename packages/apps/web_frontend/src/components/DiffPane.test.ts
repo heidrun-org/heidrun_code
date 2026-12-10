@@ -4,10 +4,30 @@ import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from "@vue/test-u
 
 const invokeMock = vi.hoisted(() => vi.fn(async (_command: string, _args: Record<string, string>): Promise<unknown> => null));
 const openFileViewMock = vi.hoisted(() => vi.fn(async (_workspaceId: string, _path: string) => true));
+/** Receives the identifier of the watch that reported a change. */
+type FileChangedHandler = (event: {
+	/** The backend event data. */
+	payload: {
+		/** The identifier of the watch that reported the change. */
+		watchId: string;
+	};
+}) => void;
+
+const { listenMock, unlistenMock } = vi.hoisted(() => {
+	const unlistenMock = vi.fn();
+	const listenMock = vi.fn<(event: string, handler: FileChangedHandler) => Promise<() => void>>()
+		.mockResolvedValue(unlistenMock);
+	return {
+		listenMock,
+		unlistenMock,
+	};
+});
 const refreshGitMock = vi.hoisted(() => vi.fn(async (_workspaceId?: string) => {}));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
-vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
+vi.mock('@tauri-apps/api/event', () => ({
+	listen: listenMock,
+}));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn(async () => {}), revealItemInDir: vi.fn(async () => {}) }));
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: vi.fn(async () => {}) }));
 vi.mock("../stores/theme", async () => {
@@ -95,6 +115,9 @@ beforeEach(() => {
   invokeMock.mockImplementation(async (command: string) => (command === "git_diff" ? DIFF : null));
   openFileViewMock.mockClear();
   refreshGitMock.mockClear();
+  unlistenMock.mockClear();
+  listenMock.mockReset();
+  listenMock.mockResolvedValue(unlistenMock);
   git.status = { w1: makeStatus([{ path: "src/main.ts", status: ".M" }]) };
   settings.diffMode = "unified";
   settings.codeWrap = false;
@@ -211,6 +234,67 @@ describe("DiffPane (issue #885)", () => {
     expect(invokeMock.mock.calls.filter(([command]) => command === "git_diff")).toHaveLength(2);
     expect(refreshGitMock).toHaveBeenCalledWith("w1");
   });
+
+	it('refreshes the same comparison after an external edit and undo', async () => {
+		const wrapper = mountDiffPane();
+		await flushPromises();
+
+		const watch = invokeMock.mock.calls.find(([command]) => command === 'file_watch_start');
+		expect(watch?.[1]).toMatchObject({
+			root: '/work/project',
+			path: 'src/main.ts',
+		});
+		const watchId = watch![1].watchId;
+		const onFileChanged = listenMock.mock.calls.find(([event]) => event === 'file-changed')![1];
+		const savedDiff = DIFF.replace('const b = 3;', 'const b = 4;');
+		invokeMock.mockImplementation(async (command) => command === 'git_diff' ? savedDiff : null);
+
+		vi.useFakeTimers({
+			toFake: ['setTimeout', 'clearTimeout'],
+		});
+		try {
+			onFileChanged({
+				payload: {
+					watchId: 'another-pane',
+				},
+			});
+			await vi.advanceTimersByTimeAsync(150);
+			expect(wrapper.get('tr.add').text()).toContain('const b = 3;');
+
+			const event = {
+				payload: {
+					watchId,
+				},
+			};
+			onFileChanged(event);
+			onFileChanged(event);
+			await vi.advanceTimersByTimeAsync(150);
+			expect(wrapper.get('tr.add').text()).toContain('const b = 4;');
+			expect(wrapper.get('tr.del').text()).toContain('const b = 2;');
+
+			invokeMock.mockImplementation(async (command) => command === 'git_diff' ? DIFF : null);
+			onFileChanged(event);
+			await vi.advanceTimersByTimeAsync(150);
+			expect(wrapper.get('tr.add').text()).toContain('const b = 3;');
+		} finally {
+			vi.useRealTimers();
+		}
+		const comparisons = invokeMock.mock.calls.filter(([command]) => command === 'git_diff');
+		expect(comparisons).toHaveLength(3);
+		for (const [, args] of comparisons) {
+			expect(args).toEqual({
+				root: '/work/project',
+				path: 'src/main.ts',
+			});
+		}
+
+		wrapper.unmount();
+		await flushPromises();
+		expect(unlistenMock).toHaveBeenCalledOnce();
+		expect(invokeMock).toHaveBeenCalledWith('file_watch_stop', {
+			watchId,
+		});
+	});
 
   it("opens the file in a new tab in the diff workspace after a click on Open the file", async () => {
     mountDiffPane();

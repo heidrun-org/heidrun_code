@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import DiffLines from "./DiffLines.vue";
@@ -8,9 +9,11 @@ import DiffPaneInformationCard from "./DiffPaneInformationCard.vue";
 import FileViewMenu from "./FileViewMenu.vue";
 import Icon from "./Icon.vue";
 import SettingsSwitchRow from "./settings/SettingsSwitchRow.vue";
+import { trailingDebounce } from '../lib/trailing_debounce';
 import { DiffPaneLabel } from "../lib/diff_pane_label";
 import { parseDiff, type DiffLine } from "../lib/diff";
 import { highlightLine, languageFor } from "../lib/highlight";
+import { FileViewEdits } from '../stores/file_view_edits';
 import { FileViewPanes } from "../stores/file_view_panes";
 import { git, refreshGit } from "../stores/git";
 import { toast } from "../stores/session";
@@ -63,47 +66,108 @@ const diffMode = computed({
 const diffModeName = `diff-pane-mode-${useId()}`;
 let sequence = 0;
 
-// An answer that comes after the file changed again is dropped.
+// An answer that comes after a newer read or after the pane stops showing this file is dropped.
 async function load() {
-  const mine = ++sequence;
-  lines.value = [];
-  html.value = [];
-  isTruncated.value = false;
-  error.value = "";
-  if (absolutePath.value === null || isStatusRead.value === false) {
-    return;
-  }
-  if (root.value === null) {
-    error.value = t("diffPane.noRepository");
-    return;
-  }
-  if (path.value === null) {
-    error.value = t("diffPane.outsideRepository", { path: absolutePath.value });
-    return;
-  }
-  isLoading.value = true;
-  try {
-    const text = await invoke<string>("git_diff", { root: root.value, path: path.value });
-    if (mine !== sequence) {
-      return;
-    }
-    const parsed = parseDiff(text);
-    const language = languageFor(path.value);
-    isTruncated.value = parsed.length > MAX_ROWS;
-    lines.value = parsed.slice(0, MAX_ROWS);
-    html.value = lines.value.map((line) => (line.kind === "hunk" ? "" : highlightLine(line.text, language)));
-  } catch (e) {
-    if (mine === sequence) {
-      error.value = String(e);
-    }
-  } finally {
-    if (mine === sequence) {
-      isLoading.value = false;
-    }
-  }
+	const comparisonRoot = root.value;
+	const comparisonPath = path.value;
+	if (comparisonRoot === null || comparisonPath === null) {
+		return;
+	}
+	const mine = ++sequence;
+	isLoading.value = true;
+	try {
+		const text = await invoke<string>('git_diff', {
+			root: comparisonRoot,
+			path: comparisonPath,
+		});
+		if (mine !== sequence) {
+			return;
+		}
+		const parsed = parseDiff(text);
+		const language = languageFor(comparisonPath);
+		isTruncated.value = parsed.length > MAX_ROWS;
+		lines.value = parsed.slice(0, MAX_ROWS);
+		html.value = lines.value.map((line) => (line.kind === 'hunk' ? '' : highlightLine(line.text, language)));
+		error.value = '';
+	} catch (e) {
+		if (mine === sequence) {
+			lines.value = [];
+			html.value = [];
+			isTruncated.value = false;
+			error.value = String(e);
+		}
+	} finally {
+		if (mine === sequence) {
+			isLoading.value = false;
+		}
+	}
 }
-// The Git status object is replaced at each poll, so the pane watches only the root, and does not read the diff again then.
-watch([absolutePath, root, isStatusRead], load, { immediate: true });
+
+// A routine Git status poll with the same root leaves the comparison and its file watch in place.
+watch([absolutePath, root, isStatusRead], async ([file, comparisonRoot, isReady], _, onCleanup) => {
+	lines.value = [];
+	html.value = [];
+	isTruncated.value = false;
+	error.value = '';
+	isLoading.value = false;
+	if (file === null || isReady === false) {
+		return;
+	}
+	if (comparisonRoot === null) {
+		error.value = t('diffPane.noRepository');
+		return;
+	}
+	const comparisonPath = path.value;
+	if (comparisonPath === null) {
+		error.value = t('diffPane.outsideRepository', {
+			path: file,
+		});
+		return;
+	}
+
+	const watchId = FileViewEdits.newWatchId();
+	let isCurrent = true;
+	const refreshAfterChanges = trailingDebounce(() => void load(), 150);
+	let unlisten: UnlistenFn | undefined;
+	isLoading.value = true;
+
+	// Subscribe before the first read so a save during opening can trigger another read.
+	const starting = listen<{ watchId: string }>('file-changed', (event) => {
+		if (event.payload.watchId !== watchId || isCurrent === false) {
+			return;
+		}
+		refreshAfterChanges.call();
+	}).then(async (removeListener) => {
+		if (isCurrent === false) {
+			removeListener();
+			return;
+		}
+		unlisten = removeListener;
+		await invoke('file_watch_start', {
+			watchId,
+			root: comparisonRoot,
+			path: comparisonPath,
+		});
+	}).catch(() => {});
+
+	onCleanup(() => {
+		isCurrent = false;
+		sequence++;
+		refreshAfterChanges.cancel();
+		if (unlisten !== undefined) {
+			unlisten();
+			// A start still in progress must finish before the backend watch can stop.
+			void starting.then(() => invoke('file_watch_stop', {
+				watchId,
+			})).catch(() => {});
+		}
+	});
+
+	await starting;
+	if (isCurrent) {
+		await load();
+	}
+}, { immediate: true });
 
 async function refreshDiff() {
   await Promise.all([load(), refreshGit(props.pane.workspace_id)]);
