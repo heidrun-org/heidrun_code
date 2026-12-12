@@ -561,7 +561,7 @@ function antigravityBucketName(id: string): string {
 // ---- Snapshot refresh -----------------------------------------------------
 
 let refreshTimer: number | undefined;
-let inflight = false;
+let refreshInProgress: Promise<void> | null = null;
 let again = false;
 let lastPaneKey = "";
 /** A focus request that waits for the next snapshot: the workspace to select, and the pane to select in it. */
@@ -607,34 +607,44 @@ export function holdRefresh(): () => Promise<void> {
     isReleased = true;
     refreshHoldCount -= 1;
     if (refreshHoldCount === 0) {
-      await refresh();
+      await refresh(true);
     }
   };
 }
 
-export async function refresh() {
-  if (refreshHoldCount > 0) {
-    return;
-  }
-  if (inflight) {
-    again = true;
-    return;
-  }
-  inflight = true;
-  try {
-    do {
-      again = false;
-      const snap = await api.snapshot();
-      applySnapshot(snap);
-      state.connected = true;
-      state.error = "";
-    } while (again);
-  } catch (e) {
-    state.connected = false;
-    state.error = String(e);
-  } finally {
-    inflight = false;
-  }
+/**
+ * Reads and applies the session snapshot unless refresh is held.
+ * @param isWaitingForSnapshot - waits for the follow-up read when a read is already running
+ * @returns A promise that ends after the read finishes or is queued.
+ */
+export async function refresh(isWaitingForSnapshot = false): Promise<void> {
+	if (refreshHoldCount > 0) {
+		return;
+	}
+	if (refreshInProgress !== null) {
+		again = true;
+		if (isWaitingForSnapshot) {
+			await refreshInProgress;
+		}
+		return;
+	}
+	refreshInProgress = (async () => {
+		try {
+			do {
+				again = false;
+				const snap = await api.snapshot();
+				applySnapshot(snap);
+				state.connected = true;
+				state.error = '';
+			} while (again);
+		} catch (error) {
+			state.connected = false;
+			state.error = String(error);
+		} finally {
+			refreshInProgress = null;
+		}
+	})();
+	return refreshInProgress;
 }
 
 /** Removes a finished run from the Activité list. */
@@ -1229,7 +1239,7 @@ export async function newWorkspace(
 		cwd = home + cwd.slice(1);
 	}
 	return guard(async () => {
-		const releaseRefresh = sourceWorkspaceId === undefined ? refresh : holdRefresh();
+		const releaseRefresh = sourceWorkspaceId === undefined ? () => refresh(true) : holdRefresh();
 		let created: Awaited<ReturnType<typeof api.newWorkspace>>;
 		try {
 			created = await api.newWorkspace(cwd, label);
