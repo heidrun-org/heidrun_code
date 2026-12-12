@@ -9,9 +9,10 @@ import "./styles.css";
 import HeidrunCodeDashboardWindowRoot from "./components/heidrun_code_dashboard/HeidrunCodeDashboardWindowRoot.vue";
 import { HeidrunCodeDashboardStore } from "./stores/heidrun_code_dashboard/heidrun_code_dashboard_store";
 import { HeidrunCodeDashboardWindowSession } from "./stores/heidrun_code_dashboard/heidrun_code_dashboard_window_session";
-import "./stores/theme";
+import { Theme } from './stores/theme';
 import "./i18n/index";
 
+Theme.followSharedPreferences();
 HeidrunCodeDashboardStore.useDisplayMode("window");
 void HeidrunCodeDashboardWindowSession.start();
 createApp(HeidrunCodeDashboardWindowRoot).mount("#app");
