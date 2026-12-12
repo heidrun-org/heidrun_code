@@ -349,7 +349,13 @@ describe("CompositionBar voice input (issue 662)", () => {
 			if (name === "voice_stop_recording") {
 				return 1;
 			}
-			return name === "voice_transcribe_recording" ? "Run the tests again." : undefined;
+			if (name === 'voice_transcribe_recording') {
+				return {
+					text: 'Run the tests again.',
+					replacements: [],
+				};
+			}
+			return undefined;
 		});
 		await wrapper.get(".push-to-talk").trigger("pointerdown", { button: 0 });
 		await vi.waitFor(() => expect(voiceInput.state).toBe("recording"));
@@ -461,7 +467,10 @@ describe("CompositionBar voice input (issue 662)", () => {
 					return 1;
 				}
 				if (name === "voice_transcribe_recording") {
-					return "run the tests";
+					return {
+						text: 'run the tests',
+						replacements: [],
+					};
 				}
 				return name === "voice_start_recording" ? undefined : "data:image/png;base64,AAAA";
 			});
@@ -489,7 +498,10 @@ describe("CompositionBar voice input (issue 662)", () => {
 					return 1;
 				}
 				if (name === "voice_transcribe_recording") {
-					return "spoken";
+					return {
+						text: 'spoken',
+						replacements: [],
+					};
 				}
 				return name === "voice_start_recording" ? undefined : "data:image/png;base64,AAAA";
 			});
@@ -648,8 +660,11 @@ describe('composition bar cancellation (issue 736)', () => {
 				return Promise.resolve(1);
 			}
 			if (name === 'voice_transcribe_recording') {
-				return new Promise<string>((resolve) => {
-					finishFn = resolve;
+				return new Promise<{ text: string; replacements: [] }>((resolve) => {
+					finishFn = (text) => resolve({
+						text,
+						replacements: [],
+					});
 				});
 			}
 			return Promise.resolve('data:image/png;base64,AAAA');

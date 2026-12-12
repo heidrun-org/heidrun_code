@@ -30,7 +30,13 @@ beforeEach(() => {
 		if (name === "voice_stop_recording") {
 			return 1;
 		}
-		return name === "voice_transcribe_recording" ? "Hello" : undefined;
+		if (name === 'voice_transcribe_recording') {
+			return {
+				text: 'Hello',
+				replacements: [],
+			};
+		}
+		return undefined;
 	});
 	settings.voiceInput = true;
 	settings.voiceInputModel = "base";
@@ -215,8 +221,11 @@ describe("PushToTalkButton", () => {
 				return 1;
 			}
 			if (name === 'voice_transcribe_recording') {
-				return new Promise<string>((resolve) => {
-					finishTranscription = resolve;
+				return new Promise<{ text: string; replacements: [] }>((resolve) => {
+					finishTranscription = (text) => resolve({
+						text,
+						replacements: [],
+					});
 				});
 			}
 		});

@@ -1,7 +1,7 @@
 # Desktop Voice input and word replacement
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 11 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1164](https://github.com/heidrun-org/heidrun_code/issues/1164)
@@ -31,6 +31,8 @@ Whisper transcribes recordings from the queue in recording order and off the mai
 The first recording can trigger the macOS microphone permission prompt. Refusal or exact-zero microphone input reports a category that the Composition bar explains. Heidrun Code keeps the detailed diagnostic in the developer's terminal and writes Whisper's token logs to its separate log file. The desktop Whisper controls apply to macOS Heidrun Code and write to the Composition bar. Heidrun Code Mobile has its own [browser microphone flow](heidrun_code_mobile.md#2-coding-agent-prompts-and-macros). [Permission and logging evidence](../migration_reference/voice_conversion.md#21-recording-models-and-diagnostics).
 
 ## 3. Word replacement
+
+When Voice input applies replacements to a transcription returned to the Composition bar, Heidrun Code shows one notification listing each original word or phrase alongside its replacement. A transcription with no applied replacements shows no replacement notification. [Issue 1261](https://github.com/heidrun-org/heidrun_code/issues/1261).
 
 Heidrun Code applies the [Word replacement list](../glossary/voice_input.md#18-word-replacement-list) before returning the transcription to the Composition bar. A missing list leaves the text unchanged. An invalid list is left intact, reports the reason in the terminal, and returns the original Whisper text.
 

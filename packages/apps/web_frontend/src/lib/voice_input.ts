@@ -42,6 +42,14 @@ type DownloadProgressPayload = {
 	totalBytes: number;
 };
 
+/** The completed transcription returned by the desktop application. */
+type VoiceTranscriptionResult = {
+	/** The text to add to the Composition bar. */
+	text: string;
+	/** Each original text and its replacement, in the order they were applied. */
+	replacements: [original: string, replacement: string][];
+};
+
 export class VoiceInput {
 	/** Changes whenever a recording starts or is cancelled, so late results cannot affect another recording. */
 	private static operationId = 0;
@@ -562,13 +570,19 @@ export class VoiceInput {
 		const { id, paneId, recordingId } = transcription;
 		transcription.state = "transcribing";
 		try {
-			const text = await invoke<string>("voice_transcribe_recording", {
+			const { text, replacements } = await invoke<VoiceTranscriptionResult>('voice_transcribe_recording', {
 				recordingId,
 				modelId: settings.voiceInputModel,
 				language: settings.voiceInputLanguage,
 			});
 			if (VoiceInput.findTranscription(id) !== null) {
 				VoiceInput.appendToCompositionBar(paneId, text);
+				if (replacements.length > 0 && CompositionBar.forPane(paneId).isOpen) {
+					toast('', 'info', {
+						title: t('voiceInput.wordReplacementsApplied'),
+						details: replacements.map(([original, replacement]) => `“${original}” → “${replacement}”`),
+					});
+				}
 				VoiceInput.clearError(paneId);
 				VoiceInput.removeTranscription(id);
 			}

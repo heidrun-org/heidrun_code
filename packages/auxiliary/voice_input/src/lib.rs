@@ -19,4 +19,4 @@ pub use models::{
 };
 pub use recording::{Recorder, Recording};
 pub use transcription::Transcriber;
-pub use word_replacement::replace_words;
+pub use word_replacement::{replace_words, replaceWordsWithChanges};

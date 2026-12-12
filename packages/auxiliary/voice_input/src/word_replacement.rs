@@ -47,25 +47,36 @@ struct Entry<'a> {
 ///
 /// `pairs` is the list: the text that Whisper writes, then the text that Heidrun Code writes instead.
 pub fn replace_words(text: &str, pairs: &[(String, String)]) -> String {
+    replaceWordsWithChanges(text, pairs).0
+}
+
+/// Returns the corrected text and each original and replacement pair from the retained passes.
+#[allow(non_snake_case)]
+pub fn replaceWordsWithChanges(text: &str, pairs: &[(String, String)]) -> (String, Vec<(String, String)>) {
     let entries = compile_entries(pairs);
+    let mut changes = Vec::new();
     if entries.is_empty() {
-        return text.to_string();
+        return (text.to_owned(), changes);
     }
     let growth_limit = text.len() * MAXIMUM_GROWTH_FACTOR + MINIMUM_GROWTH_LIMIT;
     let mut current = text.to_string();
-    let mut first_pass: Option<String> = None;
+    let mut first_pass = None;
     for _ in 0..=MAXIMUM_PASSES {
         let limit = if first_pass.is_none() { usize::MAX } else { growth_limit };
-        let Some(next) = replace_once(&current, &entries, limit) else {
+        let previous_change_count = changes.len();
+        let Some(next) = replace_once(&current, &entries, limit, &mut changes) else {
             break;
         };
         if next == current {
-            return current;
+            changes.truncate(previous_change_count);
+            return (current, changes);
         }
-        first_pass.get_or_insert_with(|| next.clone());
+        first_pass.get_or_insert_with(|| (next.clone(), changes.len()));
         current = next;
     }
-    first_pass.unwrap_or(current)
+    let (text, change_count) = first_pass.unwrap_or((current, 0));
+    changes.truncate(change_count);
+    (text, changes)
 }
 
 /// The entries of the list that can match: the ones with a text that is not empty and not only spaces.
@@ -87,7 +98,7 @@ fn compile_entries(pairs: &[(String, String)]) -> Vec<Entry<'_>> {
 
 /// One pass over the text, from left to right. The text that the pass writes is not matched again in the same pass. The pass
 /// stops at once and gives `None` when the new text is longer than `limit` bytes.
-fn replace_once(text: &str, entries: &[Entry], limit: usize) -> Option<String> {
+fn replace_once(text: &str, entries: &[Entry], limit: usize, changes: &mut Vec<(String, String)>) -> Option<String> {
     let characters: Vec<char> = text.chars().collect();
     let folded: Vec<char> = characters.iter().map(|character| fold(*character)).collect();
     let mut result = String::with_capacity(text.len());
@@ -96,7 +107,12 @@ fn replace_once(text: &str, entries: &[Entry], limit: usize) -> Option<String> {
         match longest_match_at(&characters, &folded, position, &entries) {
             Some(entry) => {
                 result.push_str(entry.replacement);
-                position += entry.folded.len();
+                let end = position + entry.folded.len();
+                let original = &characters[position..end];
+                if original.iter().copied().ne(entry.replacement.chars()) {
+                    changes.push((original.iter().collect(), entry.replacement.to_owned()));
+                }
+                position = end;
             }
             None => {
                 result.push(characters[position]);
@@ -222,6 +238,18 @@ mod tests {
     }
 
     #[test]
+    #[allow(non_snake_case)]
+    fn reportsChangesInRetainedPasses() {
+        let rules = pairs(&[("hadron", "Heidrun"), ("heidrun card", "Heidrun Code"), ("today", "today")]);
+        assert_eq!(
+            replaceWordsWithChanges("Hadron card today", &rules),
+            ("Heidrun Code today".to_owned(), pairs(&[("Hadron", "Heidrun"), ("Heidrun card", "Heidrun Code")]))
+        );
+        let loopRules = pairs(&[("a", "b"), ("b", "a")]);
+        assert_eq!(replaceWordsWithChanges("a", &loopRules), ("b".to_owned(), pairs(&[("a", "b")])));
+    }
+
+    #[test]
     fn a_list_that_loops_gives_the_text_of_the_first_pass() {
         assert_eq!(replace_words("a b", &pairs(&[("a", "b"), ("b", "a")])), "b a");
         assert_eq!(replace_words("cat", &pairs(&[("cat", "cat cat")])), "cat cat");
@@ -273,8 +301,8 @@ mod tests {
             let text = word(&mut next, 24);
             let result = replace_words(&text, &list);
             let entries = compile_entries(&list);
-            let first = replace_once(&text, &entries, usize::MAX).unwrap();
-            let is_settled = replace_once(&result, &entries, usize::MAX).as_deref() == Some(result.as_str());
+            let first = replace_once(&text, &entries, usize::MAX, &mut Vec::new()).unwrap();
+            let is_settled = replace_once(&result, &entries, usize::MAX, &mut Vec::new()).as_deref() == Some(result.as_str());
             assert!(is_settled || result == first, "list {list:?} text {text:?} result {result:?}");
             assert!(result.len() <= first.len().max(text.len() * MAXIMUM_GROWTH_FACTOR + MINIMUM_GROWTH_LIMIT));
             if is_settled {

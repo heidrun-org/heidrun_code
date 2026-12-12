@@ -6,7 +6,7 @@ A Rust library for the voice input of Heidrun Code: it records the microphone, d
 ## Key Exports & Entry Points
 - `src/lib.rs`: the only public interface. It exports `Recorder` and `Recording` (the microphone, with `Recorder::start_with_levels` for the level of the voice every 50 milliseconds), `download_model` and `DownloadProgress` (the model files), `Transcriber` (Whisper), `whisper_log::write_to_file` (the file of the Whisper logs), `list_models`, `find_model`, `model_path`, `MODELS`, `LANGUAGES`, `DEFAULT_MODEL_ID`, and `MODELS_BASE_URL` (the 12 models and the 20 languages), and `VoiceError` with its `category()`, and `replace_words` (the word replacement list).
 - `src/audio.rs`: the pure functions that change the audio of the microphone to 16 kilohertz in one channel, and measure its loudness and the level to show.
-- `src/word_replacement.rs`: `replace_words`, a pure function that replaces the listed texts in the text of Whisper. It reads no file: the caller gives the pairs.
+- `src/word_replacement.rs`: `replace_words`, a pure function that replaces the listed texts in the text of Whisper. The companion `replaceWordsWithChanges` also returns the changes from the retained passes. Neither function reads files.
 - `src/whisper_log.rs`: sends the logs of whisper.cpp and ggml to a file. `Transcriber::new` installs the hook, so the logs never reach the terminal, even before a file is set.
 - Command to test this folder: `pnpm --filter voice_input test` runs both groups. `test:fast` runs `cargo test --lib`, and `test:slow` runs the tests with the real model `tiny`.
 
