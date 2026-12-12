@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   snapshot: vi.fn(),
   newWorkspace: vi.fn(),
+  moveWorkspace: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
@@ -12,6 +13,7 @@ vi.mock("@tauri-apps/api/webview", () => ({ getCurrentWebview: () => ({ setZoom:
 vi.mock("../lib/api", () => ({
   snapshot: mocks.snapshot,
   newWorkspace: mocks.newWorkspace,
+  moveWorkspace: mocks.moveWorkspace,
   watchPanes: vi.fn(async () => {}),
   codexUsage: vi.fn(async () => ({ available: false, sessions: {} })),
 }));
@@ -65,6 +67,7 @@ beforeEach(() => {
   localStorage.clear();
   mocks.snapshot.mockReset();
   mocks.newWorkspace.mockReset();
+  mocks.moveWorkspace.mockReset();
 });
 
 describe("openFolderAsWorkspace", () => {
@@ -79,6 +82,36 @@ describe("openFolderAsWorkspace", () => {
     expect(session.state.selectedTabId).toBe("w2-t1");
     expect(session.state.selectedPaneId).toBe("w2-p1");
   });
+
+	it('selects the new worktree workspace after an older snapshot arrives', async () => {
+		const session = await startHeidrun();
+		const staleSnapshot = buildSnapshot(['w1', 'w3']);
+		let resolveSnapshot: (snapshot: typeof staleSnapshot) => void = () => {};
+		const staleRead = new Promise<typeof staleSnapshot>((resolve) => {
+			resolveSnapshot = resolve;
+		});
+		mocks.snapshot
+			.mockReturnValueOnce(staleRead)
+			.mockResolvedValueOnce(buildSnapshot(['w1', 'w3', 'w2']))
+			.mockResolvedValue(buildSnapshot(['w1', 'w2', 'w3']));
+		mocks.newWorkspace.mockResolvedValue({
+			workspace: {
+				workspace_id: 'w2',
+			},
+			root_pane: rootPane('w2'),
+		});
+
+		const refreshing = session.refresh();
+		const opening = session.openFolderAsWorkspace('/work/app/.agents/worktrees/fix-focus', 'fix-focus', 'w1');
+		await vi.waitFor(() => expect(mocks.moveWorkspace).toHaveBeenCalledWith('w2', 1));
+		resolveSnapshot(staleSnapshot);
+		await Promise.all([refreshing, opening]);
+
+		expect(session.workspaces.value.map((workspace) => workspace.workspace_id)).toEqual(['w1', 'w2', 'w3']);
+		expect(session.state.selectedWorkspaceId).toBe('w2');
+		expect(session.state.selectedTabId).toBe('w2-t1');
+		expect(session.state.selectedPaneId).toBe('w2-p1');
+	});
 
   it("expands the character ~ of the folder, and returns the first pane of the new workspace (issue #379)", async () => {
     const session = await startHeidrun();
