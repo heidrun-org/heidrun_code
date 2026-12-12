@@ -5,7 +5,7 @@ Checks shared visual rules and applies named color themes throughout the applica
 
 ## Key Exports & Entry Points
 - `design_rules.ts`: `DesignRules`, source checks and contrast calculations used by the normal frontend tests.
-- `theme_palette.ts`: `ThemePalette`, the named application-wide color themes applied by the theme store and saved locally.
+- `theme_palette.ts`: `ThemePalette`, the named application-wide color themes applied by the theme store and saved locally. `ThemePalette.reloadSavedTheme()` applies the current saved Color theme without writing it back.
 - `design_review_samples.vue`: the shared control samples used by the standalone development review.
 - `control_styles.test.ts`: checks every application button and text field for a shared treatment.
 - Command: `pnpm --filter web_frontend test`.

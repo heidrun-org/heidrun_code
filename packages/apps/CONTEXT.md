@@ -9,6 +9,7 @@ The packages that produce the application Heidrun Code. Nothing else lives here.
 
 ## Rules
 - Desktop colors, button states, and status appearances follow [the shared design rules](../../docs/symbio_spec/styling/index.md); `web_frontend/src/design` checks application styles in the normal frontend tests.
+- The Separate Heidrun Code Dashboard window calls `Theme.followSharedPreferences()` to apply the shared appearance and Color theme through storage changes.
 - Tab, split pane, and workspace creation use `NewPane` from `web_frontend/src/stores/new_pane.ts`; the keyboard shortcuts follow [the tab rules](../../docs/symbio_spec/user_interface/tabs.md).
 - `desktop_tauri/src/application_profile.rs` selects installed or development resources from the compiled application identifier before the application starts workers.
 - A package that only supports the application, such as a website or a library for the scripts, goes in `packages/auxiliary`, never here.

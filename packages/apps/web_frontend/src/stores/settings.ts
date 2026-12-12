@@ -71,7 +71,8 @@ export const CODE_HOSTING_LIST_DEFAULT_LIMIT = 30;
 /** The largest number of results GitLab supports in one list request. */
 export const CODE_HOSTING_LIST_MAX_LIMIT = 100;
 
-const KEY = "heidrun.settings";
+/** The shared storage key for desktop settings. */
+export const SETTINGS_STORAGE_KEY = 'heidrun.settings';
 
 /**
  * The sidebar sections of the left sidebar: "launchers" is the Launchers sidebar section, "files" is the Files one,
@@ -548,7 +549,7 @@ const RENAMED_SETTINGS: Record<string, string> = {
 
 function load(): typeof defaults {
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "{}");
     for (const [oldName, newName] of Object.entries(RENAMED_SETTINGS)) {
       if (oldName in stored) {
         if (!(newName in stored)) {
@@ -683,7 +684,7 @@ watch(
   () => ({ ...settings }),
   (value) => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(value));
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(value));
     } catch {
       /* preferences are a convenience */
     }

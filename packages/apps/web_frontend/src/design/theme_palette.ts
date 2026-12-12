@@ -256,6 +256,18 @@ export class ThemePalette {
 	}
 
 	/**
+	 * Applies the current saved Color theme without writing to storage.
+	 * @returns Nothing.
+	 */
+	static reloadSavedTheme(): void {
+		const saved = ThemePalette._loadTheme();
+		if (saved !== ThemePalette.selectedTheme.value) {
+			ThemePalette.selectedTheme.value = saved;
+			ThemePalette.activate(ThemePalette.state.mode);
+		}
+	}
+
+	/**
 	 * Loads a saved theme, falling back to the standard application colours.
 	 * @returns A valid color theme identifier.
 	 */

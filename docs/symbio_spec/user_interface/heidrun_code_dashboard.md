@@ -1,7 +1,7 @@
 # Heidrun Code Dashboard controls and display
 
 - Created: 28 November 2026
-- Last updated: 28 November 2026
+- Last updated: 12 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1167](https://github.com/heidrun-org/heidrun_code/issues/1167)
@@ -23,6 +23,8 @@ In the More menu, **Dashboard** has a bullseye icon and a title. The item sits b
 There is one Separate Heidrun Code Dashboard window. Another opening request brings the existing window to the front. The window normally opens centered in the work area of the main window's display, at 1280 × 820 logical pixels, reduced to 90 percent of each work area dimension where necessary, subject to a minimum of 720 × 480 logical pixels. Heidrun Code opens the window at its preferred size and centers it when the main window's display is unknown. Heidrun Code does not restore a saved frame. The window closes when the main window is destroyed. The main window alone handles any warning about unsaved files.
 
 A thin top bar holds the window title and **Full screen** or **Exit full screen**. On macOS, Control–Command–F invokes the full screen command in the **Window** menu and Command–W closes the Separate Heidrun Code Dashboard window. Escape is available to the graph without closing the window. [Window implementation](../../../packages/apps/desktop_tauri/src/heidrun_code_dashboard/heidrun_code_dashboard_window.rs), [window controls](../../../packages/apps/web_frontend/src/components/heidrun_code_dashboard/HeidrunCodeDashboardWindowRoot.vue).
+
+The Separate Heidrun Code Dashboard window follows the main window’s Light, Dark, or System appearance and the Color theme selected in Settings. Changes apply while the window stays open. [Theme synchronization issue](https://github.com/heidrun-org/heidrun_code/issues/1263).
 
 ### 1.3. Open in Heidrun Code
 
