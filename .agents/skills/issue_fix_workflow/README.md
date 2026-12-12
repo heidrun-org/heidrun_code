@@ -54,9 +54,11 @@ Illustrative issue 35 says that opening an empty project shows an error and requ
 1. **Issue Fix Setup:** read issue 35 and its comments, attempt the configured chat rename, and create `.agents/worktrees/open-empty-project-35` using the configured command.
 2. **Issue Fix Implementation:** correct the empty-project behaviour and update relevant documents and tests in that worktree. Leave the change uncommitted.
 3. **Issue Fix Review.** Send the numbered review procedure shown below and wait for the developer to review the result. Once the developer reports reviewing the result, explain the completion actions in a separate message and ask “Do you approve the reviewed issue fix for completion?” Requested corrections return to Issue Fix Implementation and restart Issue Fix Review.
-4. **Issue Fix Completion:** after the developer approves the reviewed issue fix for completion, commit with `fixes #35`, create and merge the pull request, delete the temporary local and remote branch, remove the temporary worktree and close the issue.
+4. **Issue Fix Completion.** After approval, commit with `fixes #35`, then create and merge the pull request. Whoever started each process for the issue fix stops that process. The coding agent verifies that the processes have exited before removing the temporary worktree, then deletes the temporary branch and closes the issue. See [Issue Fix Completion](SKILL.md#issue-fix-completion) if a process is still running or its exit cannot be verified.
 
 ### First Issue Fix Review message
+
+In this example, the application runs in the same terminal as the launch command and exits when the command ends.
 
 The check for opening an empty project passed.
 
@@ -72,9 +74,11 @@ The check for opening an empty project passed.
    pnpm dev
    ```
 
+   If you run the command, keep track of the terminal you used. To stop the application you started, press **Ctrl+C** in that terminal and confirm that the command prompt returns.
+
 3. Open an empty project and confirm that no error appears.
 
-If the application needs to be started, step 2 is required. Write “The application is stopped. Start the application.” and place the same launch command below the instruction.
+If the application needs to be started, step 2 is required. Write “The application is stopped. Start the application.” and include the same launch command and shutdown instructions.
 
 ## Results and added requests
 

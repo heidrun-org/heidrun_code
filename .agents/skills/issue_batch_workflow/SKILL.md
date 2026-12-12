@@ -1,11 +1,11 @@
 ---
 name: issue_batch_workflow
-description: Fix a batch of related issues fast, from one parent issue and its sub-issues. Group and order the sub-issues, ask every question at once, run the independent groups in parallel in their own worktrees with helper agents, check and merge each group without a review of the developer, and end with one short final message. Use it when the developer gives a long description of several changes, or a parent issue with sub-issues, for example "fix #194" when issue 194 has sub-issues. The values of the repository (the target branch, the commands) are in the section "Issue Fix Workflow values" of the file AGENTS.md of the repository.
+description: Fix a batch of related issues from one parent issue and its sub-issues. Group and order the sub-issues, run independent groups in parallel in their own worktrees with helper agents, and give the developer a chance to review and test each group. Get the developer's explicit approval before committing or merging any group. Use it when the developer gives a long description of several changes, or a parent issue with sub-issues, for example "fix #194" when issue 194 has sub-issues. The values of the repository (the target branch, the commands) are in the section "Issue Fix Workflow values" of the file AGENTS.md of the repository.
 ---
 
 # Issue Batch Workflow
 
-The Issue Batch Workflow fixes a batch of related issues with the least time and the least waiting for the developer. The developer speaks two times: at the start (the description and the answers), and at the end (the result). The steps are general: they name no branch, no tool, and no command of one repository. Do not change this file for one repository.
+The Issue Batch Workflow fixes related issues together. Ask the initial questions together and let independent groups run in parallel. Give the developer a chance to review and test each group before asking for approval to complete the group. The steps use the receiving repository's configured branches, tools, and commands.
 
 Use the [issue_fix_workflow](../issue_fix_workflow/SKILL.md) for one issue. Use the Issue Batch Workflow for one parent issue with two or more sub-issues.
 
@@ -44,7 +44,8 @@ A batch of related issues (one parent issue with two or more sub-issues) follows
 ### 2.3. Record the answers
 
 1. Write the answers of the developer in one comment on the parent issue.
-2. From here, nothing waits for the developer. When a new question comes during the work, take the recommended answer, write it in the parent issue, and report it in the final message.
+2. A request to start fixing the parent issue and the answers to the initial questions authorize implementation and checks. Completion requires explicit approval after the developer reviews the changes.
+3. When a new implementation question comes during the work, take the recommended answer, write it in the parent issue, and report it in the final message.
 
 ### 2.4. Write one brief file for each group
 
@@ -57,25 +58,39 @@ Each helper agent starts empty. A brief file stops each helper agent from readin
 - The tests that already fail on the target branch, with their names, so that the helper agent does not investigate them.
 - What the helper agent must not do: no commit, no pull request, no merge, no question to the developer.
 
-### 2.5. Do the work without the developer
+### 2.5. Implement each group
 
 1. For each group, create one temporary worktree with the value "Worktree creation command". Name the temporary branch after the group and the parent issue number, for example `settings-page-194`. Copy into the worktree the local files that the main checkout needs to run and that Git does not track, for example the file `.env`.
 2. Start one helper agent for each group, with its brief file. Start the independent groups at the same time. Start a group only after the groups that it depends on are merged, and create its worktree from the target branch after that merge.
 3. During the work, the helper agent runs only the tests of the changed files. The helper agent does not run a full test suite.
 4. The helper agent updates the documents, the tests, the `CONTEXT.md` files, and the specifications of its change, as for any change.
 
-### 2.6. Check and merge each group
+### 2.6. Check each group
 
-When the helper agent of a group is done, the main session checks the group, one time:
+When the helper agent of a group is done, the main session checks the group.
 
 1. Run one full test run for each package that the group changes. A test that fails and that is not in the list of the tests that already fail is a new problem: send it back to the helper agent, or fix it.
 2. Launch the application in the worktree with the value "Launch command", and check each change of the group yourself, for example by opening the changed pages in a browser.
-3. When the checks pass, commit with a message that names each sub-issue with `fixes #<number>`, create the pull request with the command "create a pull request", and merge it into the value "Target branch" with the command "merge a pull request". Do not wait for a review of the developer.
-4. Delete the temporary branch, locally and on the remote repository, and remove the temporary worktree. Never delete the target branch.
-5. Close the sub-issues of the group, with the command "close an issue".
-6. When a check fails and you cannot fix it, do not merge the group. Keep its worktree, and report the group in the final message.
+3. When the checks pass, leave the changes uncommitted in the group's worktree and start developer review. When a check fails and you cannot fix it, stop the group, keep its worktree, and report the group in the final message.
 
-### 2.7. Send one short final message
+### 2.7. Review and approve groups
+
+1. Follow the [Issue Fix Review](../issue_fix_workflow/SKILL.md#issue-fix-review) format for two separate messages. In the first message, name the parent issue and each group and its sub-issues. For each group, give the check results, the exact command to enter the worktree, what the developer can inspect or test there, and the expected results. Include the configured launch or review actions.
+2. Present independent groups together when they are ready at the same time. Present any group that other groups depend on as soon as its checks pass. Continue implementing and checking independent groups while waiting for the developer.
+3. After the developer confirms review, send the second message. Name the parent issue and the reviewed groups. Explain that approval authorizes committing the reviewed changes, opening and merging the pull requests, and closing the groups' sub-issues. Ask explicitly, for example, "Do you approve committing and merging the reviewed changes for groups A and B of parent issue #194?"
+4. One response can approve several named groups. Complete only the reviewed groups the developer explicitly approves. Keep other groups and their worktrees available while review or approval is pending.
+5. If the developer requests changes, or the reviewed changes are revised before merging, repeat the checks and review for each affected group. Show the full updated changes and obtain fresh approval before committing the revisions or merging the group.
+
+### 2.8. Complete approved groups
+
+For each explicitly approved group:
+
+1. Commit the reviewed changes with a message that names each sub-issue with `fixes #<number>`. Create the pull request with the command "create a pull request".
+2. Merge the pull request into the value "Target branch" with the command "merge a pull request". Groups that depend on this group may start after the merge.
+3. Delete the temporary branch, locally and on the remote repository, and remove the temporary worktree. Never delete the target branch.
+4. Close the sub-issues of the group, with the command "close an issue".
+
+### 2.9. Send one short final message
 
 When every group is merged or stopped:
 

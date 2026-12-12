@@ -74,6 +74,10 @@ The Issue Fix Setup starts when the developer asks you to fix an issue, for exam
 3. Create a temporary worktree for the fix, with the value "Worktree creation command". Always create it. Never make the change in the main checkout, and never create only a temporary branch without a worktree. Never create the worktree with another command. Name the temporary branch after the fix and the issue number, for example `remove-unused-folder-35`.
 4. Work only in the folder of the temporary worktree, the value "Worktree folder". Read, edit, write, build, test, and run every file there, and never in the main checkout.
 
+### Processes started for the issue fix
+
+Whoever starts a process for an issue fix is responsible for stopping it. When you start a process, record how to identify it, how to stop it, and how to verify that it has exited. Use the repository's shutdown instructions when they are available. Keep enough information to distinguish these processes from processes in the main checkout and other worktrees.
+
 ### Issue Fix Implementation
 
 The Issue Fix Implementation starts when the Issue Fix Setup is done. It starts again each time that the developer asks for a change in the Issue Fix Review.
@@ -91,7 +95,7 @@ The first message asks the developer to review. Put any summary of the checks al
 
 1. Start the procedure with a standalone step to enter the temporary worktree. Put the exact `cd` command with the absolute worktree path, quoted if needed, directly below the instruction in its own fenced `bash` code block. Later commands use that directory.
 2. Give each review action a short, numbered instruction. Put each shell command in its own fenced `bash` code block directly below the instruction. Label prerequisites and optional actions explicitly. If sign-in requires approval in a browser, give the browser approval its own numbered instruction.
-3. At the step that uses the application or review sample, state whether the application is running or the sample is ready. When the application is already running, label the configured launch command as optional and say to use the launch command only for a restart. When the application needs to be started, give the value "Launch command" as a required step. When the project has no application to launch, give the configured review actions after the worktree step.
+3. At the step that uses the application or review sample, state whether the application is running or the sample is ready. When the application is already running, label the configured launch command as optional and say to use the launch command only for a restart. When the application needs to be started, give the configured launch command as a required step. Beside any start or restart command, tell the developer how to identify the process the command starts, how to stop the process, and how to confirm that the process has exited. Use the repository's shutdown instructions when they are available. When the project has no application to launch, give the configured review actions after the worktree step.
 4. Tell the developer what to inspect and what result to expect. Stop after the procedure. The first message has no question and no button, and it says nothing about the pull request (on GitLab, the merge request) or about the merge.
 
 The developer follows the review procedure, then says that the result is reviewed. The second message comes only after that. Explain that Issue Fix Completion includes committing the reviewed changes, creating and merging the pull request, and closing the issue. Then ask exactly: "Do you approve the reviewed issue fix for completion?"
@@ -106,9 +110,10 @@ The Issue Fix Completion starts when the developer approves the reviewed issue f
 1. Make the commit. Its message mentions the issue number and uses `fixes #<issue number>`.
 2. Create a pull request (on GitLab, a merge request) from the temporary branch. Its description lists each added request, as the section "The pull request" below says.
 3. Merge the pull request (on GitLab, the merge request) into the value "Target branch".
-4. Delete the temporary branch, locally and on the remote repository. Delete only the temporary branch, never the target branch. Remove the temporary worktree.
-5. Close the issue.
-6. Rename the chat according to its content, as the value "Chat rename" says.
+4. Stop the processes you started for this issue fix. If the developer started a process for the issue fix, ask the developer to stop it and confirm that it has exited. Verify that every process started for the issue fix has exited before removing the temporary worktree. Leave processes for the main checkout and other worktrees running. If a process cannot be stopped or its exit cannot be verified, keep the temporary worktree and report which process still needs attention.
+5. Remove the temporary worktree. Delete the temporary branch locally and on the remote repository. Delete only the temporary branch, never the target branch.
+6. Close the issue.
+7. Rename the chat according to its content, as the value "Chat rename" says.
 
 ## The added requests
 

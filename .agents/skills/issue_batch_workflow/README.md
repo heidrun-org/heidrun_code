@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Issue Batch Workflow completes related issues through one parent issue, grouped sub-issues and helper agents working in separate temporary worktrees. The developer resolves initial questions together; the main session then checks and merges each group without a separate developer review of each group.
+The Issue Batch Workflow completes related issues through one parent issue. Helper agents implement independent groups in separate temporary worktrees. The developer can review and test each group's changes before approving completion.
 
 ## When to use
 
@@ -38,19 +38,21 @@ Illustrative request: “Fix parent issue 194: make project exports easier to us
 
 The coding agent investigates the issues, comments and specifications, writes the grouping and order in the parent issue, then asks all open questions together with recommended answers. For example: “Should archives include project settings? Recommended: include project settings and exclude credentials.” The developer's answers are recorded in the parent issue before implementation proceeds.
 
-The main session creates one scratch brief and one temporary worktree per group. Each brief names allowed paths, decisions, relevant rules, focused checks, existing failures and the limits on the helper agent: no commit, pull request, merge or developer questions. Group A runs first. After A passes checks and merges, fresh worktrees for B and C start from the updated target branch.
+The main session creates one brief and one temporary worktree per group. The brief identifies the decisions, files, rules, and checks for the helper agent. Group A runs first. When Group A passes its checks, the main session gives the developer the worktree path and instructions for reviewing and testing the uncommitted changes. After the developer reviews and explicitly approves Group A, the main session commits and merges Group A. Fresh worktrees for groups B and C start from the updated target branch.
+
+If groups B and C are ready at the same time, the main session can present both for review together. The developer can approve both groups in one response or approve Group B while asking for more changes to Group C. Group C then goes through checks, review, and approval again.
 
 ## Results and checks
 
-Each helper agent returns changed files and focused check results. The main session runs a full test run for each changed package and checks the running application with the configured launch command. Passing groups receive commits naming each sub-issue with `fixes #<number>`, pull requests, merges, temporary branch/worktree cleanup and closed sub-issues. The target branch remains.
+Each helper agent returns changed files and focused check results. The main session runs a full test run for each changed package and checks the application using the configured launch command when applicable. Explicit approval after review lets the main session commit the group's changes, open and merge the pull request, clean up the temporary branch and worktree, and close the group's sub-issues.
 
 A representative final report says which groups merged, links their pull requests, names decisions taken during work, and lists failed or stopped groups. A group whose checks cannot be repaired keeps its worktree and is not merged. The parent closes only when all sub-issues are closed.
 
 ## Approval boundaries
 
-Initial approval covers the prepared questions and plan. After the answers are recorded, the workflow does not wait for developer review of each group: the main session checks and merges passing groups automatically. New questions take the recommended answer, are recorded in the parent issue and are reported at the end.
+An instruction to start fixing the parent issue authorizes implementation and checks. The main session presents passing groups for review with their changes still uncommitted. After the developer confirms review, the main session sends a separate message asking for explicit approval to commit and merge the named groups.
 
-This differs from Issue Fix Workflow, which waits for acceptance during Issue Fix Review before completion. Helper agents never perform group completion; the main session owns group checks and merges. A narrower task instruction, such as an assigned documentation brief forbidding commits, limits the assigned work accordingly.
+The [Issue Fix Review](../issue_fix_workflow/SKILL.md#issue-fix-review) supplies the review format. The main session completes only the reviewed groups the developer explicitly approves. The main session records decisions made during implementation in the parent issue and includes them in the final report.
 
 ## Related skills and guides
 
