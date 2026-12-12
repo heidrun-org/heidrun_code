@@ -621,7 +621,7 @@ describe("WorkspaceStatusSummary new workspace", () => {
 		await wrapper.get('.open-worktree').trigger('click');
 		await flushPromises();
 
-		expect(api.newWorkspace).toHaveBeenCalledWith(folder, 'checkout');
+		expect(api.newWorkspace).toHaveBeenCalledWith(folder, 'checkout', true);
 		expect(api.moveWorkspace).toHaveBeenCalledOnce();
 		expect(api.moveWorkspace).toHaveBeenCalledWith('w4', 1);
 		expect(session.state.selectedPaneId).toBe('p4');
@@ -692,7 +692,7 @@ describe("WorkspaceStatusSummary new workspace", () => {
     await wrapper.get(".workspace-status").trigger("click");
     await wrapper.get('.workspace-opening-action').trigger("click");
     await flushPromises();
-    expect(api.newWorkspace).toHaveBeenCalledWith("/home/me/my_project", "my_project");
+    expect(api.newWorkspace).toHaveBeenCalledWith("/home/me/my_project", "my_project", false);
   });
 
   it("selects the new workspace and its first tab, and creates no other tab (issue #379)", async () => {

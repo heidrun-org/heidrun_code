@@ -1242,7 +1242,8 @@ export async function newWorkspace(
 		const releaseRefresh = sourceWorkspaceId === undefined ? () => refresh(true) : holdRefresh();
 		let created: Awaited<ReturnType<typeof api.newWorkspace>>;
 		try {
-			created = await api.newWorkspace(cwd, label);
+			// Moving a workspace can make Herdr report focus again. The new checkout must already have that focus.
+			created = await api.newWorkspace(cwd, label, sourceWorkspaceId !== undefined);
 			if (sourceWorkspaceId !== undefined) {
 				await guard(() => placeWorkspaceAfter(created.workspace.workspace_id, sourceWorkspaceId));
 			}
