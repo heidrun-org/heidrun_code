@@ -228,13 +228,19 @@ export function setSplitRatio(tabId: string, path: boolean[], ratio: number) {
   return request("layout.set_split_ratio", { tab_id: tabId, path, ratio });
 }
 
-/** Creates a workspace, with one tab that holds one pane. Herdr answers with the three of them. */
-export function newWorkspace(cwd: string | null, label: string | null) {
-  return request<{ workspace: WorkspaceInfo; tab: TabInfo; root_pane: PaneInfo }>("workspace.create", {
-    cwd,
-    label,
-    focus: false,
-  });
+/**
+ * Creates a workspace with one tab and one pane.
+ * @param cwd - the folder of the workspace
+ * @param label - the name of the workspace
+ * @param isFocused - whether Herdr should focus the workspace as part of creating it
+ * @returns The new workspace, its first tab, and its first pane.
+ */
+export function newWorkspace(cwd: string | null, label: string | null, isFocused = false) {
+	return request<{ workspace: WorkspaceInfo; tab: TabInfo; root_pane: PaneInfo }>('workspace.create', {
+		cwd,
+		label,
+		focus: isFocused,
+	});
 }
 
 export function closeWorkspace(workspaceId: string) {

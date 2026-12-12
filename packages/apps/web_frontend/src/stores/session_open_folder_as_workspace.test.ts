@@ -77,7 +77,7 @@ describe("openFolderAsWorkspace", () => {
     mocks.newWorkspace.mockResolvedValue({ workspace: { workspace_id: "w2" }, tab: {}, root_pane: rootPane("w2") });
     mocks.snapshot.mockResolvedValue(buildSnapshot(["w1", "w2"]));
     await session.openFolderAsWorkspace("/work/app/.claude/worktrees/fix-tab-35", "fix-tab-35");
-    expect(mocks.newWorkspace).toHaveBeenCalledWith("/work/app/.claude/worktrees/fix-tab-35", "fix-tab-35");
+    expect(mocks.newWorkspace).toHaveBeenCalledWith("/work/app/.claude/worktrees/fix-tab-35", "fix-tab-35", false);
     expect(session.state.selectedWorkspaceId).toBe("w2");
     expect(session.state.selectedTabId).toBe("w2-t1");
     expect(session.state.selectedPaneId).toBe("w2-p1");
@@ -118,7 +118,7 @@ describe("openFolderAsWorkspace", () => {
     mocks.newWorkspace.mockResolvedValue({ workspace: { workspace_id: "w2" }, tab: {}, root_pane: rootPane("w2") });
     mocks.snapshot.mockResolvedValue(buildSnapshot(["w1", "w2"]));
     const pane = await session.newWorkspace("~/my_project", "my_project");
-    expect(mocks.newWorkspace).toHaveBeenCalledWith("/home/my_project", "my_project");
+    expect(mocks.newWorkspace).toHaveBeenCalledWith("/home/my_project", "my_project", false);
     expect(pane).toEqual(rootPane("w2"));
     expect(session.state.selectedWorkspaceId).toBe("w2");
     expect(session.state.selectedTabId).toBe("w2-t1");
