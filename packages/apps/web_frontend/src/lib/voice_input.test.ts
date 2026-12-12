@@ -18,7 +18,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 import { LONG_PRESS_MILLISECONDS, VoiceInput } from "./voice_input";
 import { CompositionBar as CompositionBarStore } from '../stores/composition_bar';
-import { state as sessionState } from "../stores/session";
+import { dismissToast, state as sessionState } from '../stores/session';
 import { settings } from "../stores/settings";
 import type { SessionSnapshot } from "./types";
 import { LEVEL_COUNT, voiceInput, type VoiceOptions } from "../stores/voice_input";
@@ -55,7 +55,10 @@ function answer(name: string, text: string): unknown {
 		return RECORDING_ID;
 	}
 	if (name === "voice_transcribe_recording") {
-		return text;
+		return {
+			text,
+			replacements: [],
+		};
 	}
 	return undefined;
 }
@@ -89,6 +92,7 @@ beforeEach(() => {
 
 afterEach(async () => {
 	await VoiceInput.cancel();
+	dismissToast();
 	vi.useRealTimers();
 });
 
@@ -236,6 +240,24 @@ describe("VoiceInput.ensureChosenModel", () => {
 });
 
 describe("VoiceInput.press and VoiceInput.release: a long press", () => {
+	it('shows one notification listing the applied replacements', async () => {
+		invokeMock.mockImplementation(async (name: string) => {
+			if (name === 'voice_transcribe_recording') {
+				return {
+					text: 'Heidrun Code',
+					replacements: [['Height run', 'Heidrun'], ['code', 'Code']],
+				};
+			}
+			return answer(name, '');
+		});
+		await VoiceInput.press('pane-1');
+		passTime(LONG_PRESS_MILLISECONDS + 100);
+		await VoiceInput.release(false, 'pane-1');
+		expect(compositionBar.text).toBe('Heidrun Code');
+		expect(sessionState.toastTitle).toBe('Word replacements applied');
+		expect(sessionState.toastDetails).toEqual(['“Height run” → “Heidrun”', '“code” → “Code”']);
+	});
+
 	it("opens the composition bar, records while the button is held, and writes the text after the release", async () => {
 		invokeMock.mockImplementation(async (name: string) => answer(name, "Run the tests again."));
 		await VoiceInput.press('pane-1');
@@ -253,6 +275,7 @@ describe("VoiceInput.press and VoiceInput.release: a long press", () => {
 		expect(invokeMock.mock.calls[1][1]).toBeUndefined();
 		expect(invokeMock.mock.calls[2][1]).toEqual({ recordingId: RECORDING_ID, modelId: "base", language: "auto" });
 		expect(compositionBar.text).toBe("Run the tests again.");
+		expect(sessionState.toastDetails).toEqual([]);
 		expect(voiceInput.state).toBe("idle");
 		expect(VoiceInput.errorOf("pane-1")).toBeNull();
 	});
@@ -311,7 +334,7 @@ describe("VoiceInput.press and VoiceInput.release: a long press", () => {
 	});
 
 	it("writes no error and no text for a recording with no speech", async () => {
-		invokeMock.mockResolvedValue("");
+		invokeMock.mockImplementation(async (name: string) => answer(name, ''));
 		await VoiceInput.press('pane-1');
 		passTime(LONG_PRESS_MILLISECONDS);
 		await VoiceInput.release(false, 'pane-1');
@@ -338,7 +361,10 @@ describe("VoiceInput.press and VoiceInput.release: a long press", () => {
 		invokeMock.mockImplementation(async (name: string) => {
 			if (name === "voice_transcribe_recording") {
 				compositionBar.isOpen = false;
-				return "Too late";
+				return {
+					text: 'Too late',
+					replacements: [['too late', 'Too late']],
+				};
 			}
 			return answer(name, "");
 		});
@@ -346,6 +372,7 @@ describe("VoiceInput.press and VoiceInput.release: a long press", () => {
 		passTime(LONG_PRESS_MILLISECONDS);
 		await VoiceInput.release(false, 'pane-1');
 		expect(compositionBar.text).toBe("");
+		expect(sessionState.toastTitle).toBe('');
 	});
 });
 
@@ -571,8 +598,11 @@ describe("VoiceInput.settle", () => {
 		let giveText: (text: string) => void = () => {};
 		invokeMock.mockImplementation((name: string) => {
 			if (name === "voice_transcribe_recording") {
-				return new Promise<string>((resolve) => {
-					giveText = resolve;
+				return new Promise<{ text: string; replacements: [] }>((resolve) => {
+					giveText = (text) => resolve({
+						text,
+						replacements: [],
+					});
 				});
 			}
 			return Promise.resolve(answer(name, ""));
@@ -653,8 +683,11 @@ describe('voice input cancellation (issue 736)', () => {
 		let failFn: (error: string) => void = () => {};
 		invokeMock.mockImplementation((name: string) => {
 			if (name === 'voice_transcribe_recording') {
-				return new Promise<string>((resolve, reject) => {
-					finishFn = resolve;
+				return new Promise<{ text: string; replacements: [] }>((resolve, reject) => {
+					finishFn = (text) => resolve({
+						text,
+						replacements: [],
+					});
 					failFn = reject;
 				});
 			}
@@ -724,8 +757,11 @@ describe("the queue of the transcriptions (issue 868)", () => {
 				return Promise.resolve(lastRecordingId);
 			}
 			if (name === "voice_transcribe_recording" && args !== undefined) {
-				return new Promise<string>((resolve) => {
-					giveTextFns[args.recordingId] = resolve;
+				return new Promise<{ text: string; replacements: [] }>((resolve) => {
+					giveTextFns[args.recordingId] = (text) => resolve({
+						text,
+						replacements: [],
+					});
 				});
 			}
 			return Promise.resolve(undefined);

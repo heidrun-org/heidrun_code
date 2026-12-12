@@ -12,7 +12,7 @@ use heidrun_code_ctrl::{
 };
 use serde::Serialize;
 use std::path::Path;
-use voice_input::replace_words;
+use voice_input::replaceWordsWithChanges;
 
 /// What the file of the word replacement list holds.
 #[derive(Serialize, Debug, PartialEq)]
@@ -31,24 +31,40 @@ fn read_file(path: &Path) -> VoiceWordsFile {
     }
 }
 
+/// The completed transcription and its applied replacements.
+#[derive(Serialize)]
+pub struct VoiceTranscriptionResult {
+    /// The text returned to the Composition bar.
+    pub text: String,
+    /// The original and replacement text of each applied change.
+    pub replacements: Vec<(String, String)>,
+}
+
 /// Replaces the listed texts in `text` with the list of the file at `path`. A file that cannot be read gives the text as it is
 /// and one line in the terminal of the developer, because the speech must never be lost for a mistake in the list.
-fn replace_with_file(text: &str, path: &Path) -> String {
+fn replace_with_file(text: &str, path: &Path) -> VoiceTranscriptionResult {
     match list_voice_words(path) {
         Ok(words) => {
             let pairs: Vec<(String, String)> = words.into_iter().map(|word| (word.whisper_writes, word.heidrun_writes)).collect();
-            replace_words(text, &pairs)
+            let (text, replacements) = replaceWordsWithChanges(text, &pairs);
+            VoiceTranscriptionResult {
+                text,
+                replacements,
+            }
         }
         Err(error) => {
             eprintln!("voice input: the word replacement list is not used: {error}");
-            text.to_string()
+            VoiceTranscriptionResult {
+                text: text.to_owned(),
+                replacements: Vec::new(),
+            }
         }
     }
 }
 
 /// Replaces the listed texts in the text that Whisper gave, with the file `voice_words.json` of the folder of the data of
 /// Heidrun Code.
-pub fn replace_spoken_words(text: &str) -> String {
+pub fn replace_spoken_words(text: &str) -> VoiceTranscriptionResult {
     replace_with_file(text, &voice_words_path())
 }
 
@@ -124,33 +140,40 @@ mod tests {
     fn the_text_of_whisper_is_replaced_with_the_list_of_the_file() {
         let path = test_file("replace");
         write_voice_words(&path, &[word("a", "jerome etienne", "Jérôme Étienne"), word("b", " at sign ", "@")]).unwrap();
-        assert_eq!(replace_with_file("Jerome Etienne at sign example", &path), "Jérôme Étienne@example");
+        let result = replace_with_file("Jerome Etienne at sign example", &path);
+        assert_eq!(
+            serde_json::to_value(result).unwrap(),
+            serde_json::json!({
+                "text": "Jérôme Étienne@example",
+                "replacements": [["Jerome Etienne", "Jérôme Étienne"], [" at sign ", "@"]],
+            }),
+        );
     }
 
     #[test]
     fn a_replacement_is_matched_again_by_the_other_entries_of_the_file() {
         let path = test_file("replace_chain");
         write_voice_words(&path, &[word("a", "hadron", "Heidrun"), word("b", "heidrun card", "Heidrun Code")]).unwrap();
-        assert_eq!(replace_with_file("Open hadron card now", &path), "Open Heidrun Code now");
+        assert_eq!(replace_with_file("Open hadron card now", &path).text, "Open Heidrun Code now");
     }
 
     #[test]
     fn a_list_in_the_file_that_loops_gives_the_text_of_the_first_pass() {
         let path = test_file("replace_loop");
         write_voice_words(&path, &[word("a", "cat", "cat cat"), word("b", "dog", "cat")]).unwrap();
-        assert_eq!(replace_with_file("dog", &path), "cat");
+        assert_eq!(replace_with_file("dog", &path).text, "cat");
     }
 
     #[test]
     fn a_missing_file_leaves_the_text_as_it_is() {
-        assert_eq!(replace_with_file("Hello world", &test_file("replace_missing")), "Hello world");
+        assert_eq!(replace_with_file("Hello world", &test_file("replace_missing")).text, "Hello world");
     }
 
     #[test]
     fn a_file_that_is_not_valid_leaves_the_text_as_it_is_and_the_file_unchanged() {
         let path = test_file("replace_invalid");
         std::fs::write(&path, "[ not json").unwrap();
-        assert_eq!(replace_with_file("Hello world", &path), "Hello world");
+        assert_eq!(replace_with_file("Hello world", &path).text, "Hello world");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "[ not json");
     }
 

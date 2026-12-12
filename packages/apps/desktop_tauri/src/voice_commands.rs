@@ -5,7 +5,7 @@
 
 use crate::app_data;
 use crate::application_log;
-use crate::voice_words::replace_spoken_words;
+use crate::voice_words::{replace_spoken_words, VoiceTranscriptionResult};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -251,7 +251,7 @@ pub async fn voice_transcribe_recording(
     recording_id: u64,
     model_id: String,
     language: String,
-) -> Result<String, String> {
+) -> Result<VoiceTranscriptionResult, String> {
     let recording = state
         .finished
         .lock()
@@ -259,7 +259,7 @@ pub async fn voice_transcribe_recording(
         .take(recording_id)
         .ok_or_else(|| report(VoiceError::NotRecording))?;
     let transcriber = state.transcriber.clone();
-    let work = move || -> Result<String, VoiceError> {
+    let work = move || -> Result<VoiceTranscriptionResult, VoiceError> {
         let recording_seconds = recording.seconds();
         let model = find_model(&model_id).ok_or_else(|| VoiceError::UnknownModel(model_id.clone()))?;
         application_log::write(
@@ -273,7 +273,7 @@ pub async fn voice_transcribe_recording(
             "voice_transcription_end",
             serde_json::json!({
                 "duration_ms": started.elapsed().as_millis() as u64,
-                "characters": text.as_ref().map(|text| text.chars().count()).ok(),
+                "characters": text.as_ref().map(|result| result.text.chars().count()).ok(),
                 "error": text.as_ref().err().map(|error| error.category().to_string()),
             }),
         );
