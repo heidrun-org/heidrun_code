@@ -5,6 +5,10 @@ node_modules
 /.agents/worktrees/
 /.claude/worktrees/
 
+# Local full test state for the issue workflows
+/.agents/issue_workflow_last_full_test.yaml
+/.agents/issue_workflow_full_test.lock
+
 # Local pnpm package store
 .pnpm-store/
 

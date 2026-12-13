@@ -11,11 +11,14 @@ This file gives the steps of the Issue Fix Workflow. The Issue Fix Workflow is t
 
 Read the section "Issue Fix Workflow values" of the file `AGENTS.md` before step 1 of the Issue Fix Setup. The section gives these values:
 
-- Target branch: the branch that receives the merge of the pull request (on GitLab, the merge request).
+- Target branch: the repository’s main development branch, where issue fixes merge. Use the repository’s configured branch name, such as `main` or `dev`.
 - Worktree creation command: the command that creates a temporary worktree.
 - Worktree folder: the folder where the temporary worktree is.
 - Launch command: the command that launches the application in the temporary worktree.
-- Issue tracker commands: the commands that read an issue, comment on an issue, create an issue, create a pull request, merge a pull request, and close an issue.
+- Required verification commands: the focused checks that must pass, where to run them, and the preparation they need in each worktree. Include how to select and run the focused tests. Both workflows use this list at every verification step.
+- Full test command: the complete suite command, its working directory relative to the tested checkout, and its preparation. Write “none” explicitly if the repository has no full suite.
+- Full test interval in hours: a finite, nonnegative number. Omission means zero. Both workflows check this interval after merging into the target branch.
+- Issue tracker commands: the commands that read an issue, comment on an issue, create an issue, create a pull request, merge a pull request, and close an issue. Configure how to reopen an issue if the tracker can close it on merge.
 - Chat rename: whether the chat can be renamed, and how.
 
 ### Suggested worktree location during setup
@@ -31,15 +34,9 @@ Replace `<target-branch>` with the repository's target branch and `<branch>` wit
 
 ### When the values are missing
 
-A skill cannot warn the developer when its folder is copied, because a copied folder runs nothing. The warning comes the first time that the skill is used. When the section is missing, or when one value is missing, do these steps, in this order:
+A copied skill first checks configuration when used. Check for the section and setup values before starting the Issue Fix Setup. If any are missing, report that the Issue Fix Workflow is not configured and list the missing values. If only verification settings are missing, the workflow may prepare the fix, but must resolve the settings before requesting review or merging.
 
-1. Do not start the Issue Fix Setup. Do not read the issue, do not create a worktree, and do not change any file.
-2. Warn the developer in one short message: "The Issue Fix Workflow is not configured in this repository." Then list the missing values, one value on each line.
-3. Show the template below, and tell the developer to write it in the file `AGENTS.md` with the real values.
-4. Offer to propose a value for each missing value from the files of the repository. Write the section only after the developer agrees to the proposed values.
-5. Stop, and wait for the developer.
-
-Never guess or silently apply a value, and never use the value of another repository. During configuration, propose the suggested worktree location above for approval; during an issue fix, use only the configured values.
+Show the relevant part of the template and propose missing values from the receiving repository. Write repository configuration only after the developer agrees. If the existing list includes the full suite, propose moving that command, directory, and preparation to the full test command. Keep the existing focused checks. An omitted interval takes the zero default.
 
 ### The template
 
@@ -53,12 +50,68 @@ The skill names no detail of this repository: it reads the values of this reposi
 
 ### Issue Fix Workflow values
 
-- Target branch: <the branch that receives the merge of the pull request>
+- Target branch: <the name of the main development branch that receives the merge>
 - Worktree creation command: <the command that creates a temporary worktree>
 - Worktree folder: <the folder where the temporary worktree is>
 - Launch command: <the command that launches the application in the temporary worktree>
-- Issue tracker commands: <the commands that read an issue, comment on an issue, create an issue, create a pull request, merge a pull request, and close an issue>
+- Required verification commands: <focused checks, working directory, and worktree preparation>
+- Full test command: <complete suite command, working directory, and preparation, or “none”>
+- Full test interval in hours: <zero by default. With a positive interval, check the last completion time after merging>
+- Issue tracker commands: <the commands that read, comment on, create, close, and reopen an issue, create a pull request, and merge a pull request>
 - Chat rename: <how to rename the chat, or "not available">
+```
+
+## Required verification
+
+Use these steps for one issue or for each group in an Issue Batch Workflow. Run the focused checks locally in the appropriate worktree. Follow the [full suite after merging](#full-suite-after-merging) for the full test command. Use a setup that needs no paid issue tracker checks or separate monitoring service. Keep the command results and log locations available through completion.
+
+### Before requesting review
+
+Run the configured focused checks, the tests added or changed by the fix, and the existing tests covering affected behavior in the implementation worktree. Report what passed, what failed, and what could not run, with log locations for failed or incomplete checks. If no tests apply, report how you determined that. Request review only after the required checks pass. Run the applicable checks again after revisions and repeat developer review. If the approved changes are revised, show the complete updated changes, including changes already committed on the temporary branch, and obtain fresh approval.
+
+### Before merging
+
+1. Confirm that the pull request revision contains the approved changes. Fetch the latest remote target branch and record its revision and the approved pull request revision.
+2. In an isolated worktree, prepare the result of combining exactly those two revisions using the configured merge method. Set up that worktree as required by the receiving repository. Run the same focused checks against the combined result.
+3. After all commands pass, check immediately before merging that the remote pull request and target branch revisions still match the tested revisions. If either revision has changed, verify the new combination first. If the approved changes are revised, including during conflict resolution, obtain fresh review and approval.
+4. When both revisions match, merge with the receiving repository’s configured command. Another change can land after the final check. Run the focused checks on the exact revision that lands, as described below.
+
+### After merging
+
+1. In the same session, identify the exact revision the merge put on the target branch from the merge result or issue tracker. Fetch and check out that revision in an isolated worktree, then run the same focused checks there. The current tip can already contain another merge. Apply [Full suite after merging](#full-suite-after-merging) before completing the fix or batch group.
+2. Continue completion only after all commands pass. If this verification fails or cannot finish, report the landed revision, failing or incomplete commands, and log locations immediately in the active conversation. Keep the worktree and logs. Keep affected issues open and reopen any affected issue that the issue tracker closed automatically.
+3. If verification fails after merging, pause unrelated merges. An approved corrective change can merge after it passes the same steps before merging. Resume unrelated merges only after the required commands pass on the target branch.
+
+### Handling a failed check
+
+At each verification step, a failed or incomplete required command blocks that step. Report the failing or incomplete commands and log locations immediately in the active conversation. A failure reproduced on the target branch helps diagnose the problem and still blocks progress. Fix the behavior or the verification environment, or obtain review for a correction to an incorrect test expectation, then rerun the required commands. After a merge, also follow the recovery instructions above.
+
+## Full suite after merging
+
+Both workflows read the full test command and interval from the same “Issue Fix Workflow values” section. A merge into the configured target branch starts the check. If the full test command is “none”, skip the full suite.
+
+- **Positive interval.** After a single fix or each batch group lands, read the last completed run. Run the full suite if there is no valid record or its completion time is at least the configured interval ago. Otherwise, report when the previous run completed and skip the full suite. A completed failure counts when deciding when the next run is due.
+- **Zero interval.** Run the full suite once for a single fix. For a batch, wait until all groups have merged or stopped, then test the exact revision from the last group that landed. A batch that lands no groups runs no full suite.
+
+When due, run the full suite in the same issue conversation on the exact revision reported by the merge. Use an isolated checkout of that revision, the configured working directory, and any required preparation. Wait for the result and report it with the log path before completing the fix or group. Apply the [landed recovery steps](#after-merging) if the run fails or is interrupted. Retry an interrupted run on the same revision. After correcting the test environment, retry on the same revision. If a corrective change is needed, run the full suite on the exact revision where the correction lands before resuming unrelated merges.
+
+### Full test record
+
+Use `.agents/issue_workflow_last_full_test.yaml` in the main checkout. Use the same local lock at `.agents/issue_workflow_full_test.lock` from the time you read the record until you finish saving the result. If another issue thread holds the lock, wait and then check the record again. Keep the record, lock, and logs out of Git.
+
+Save a separate log for each attempt outside the isolated checkout. Record a completed pass or failure. If the run cannot start or is interrupted, report the attempt and keep the previous record. Report an unreadable record as a verification problem.
+
+Record the completion time in Coordinated Universal Time (UTC), the exact revision, whether the run passed or failed, and the absolute log path. Write the new record beside the old one and replace it in a single rename. Report a write failure as incomplete verification. Include the comments and source links below every time. Keep a copy of the result with the fix or batch progress so resuming the same landed verification can reuse it.
+
+```yaml
+# Last completed full test run for the shared issue workflows.
+# Used to decide when the next run is due. Interrupted runs leave this file intact.
+# Issue Fix Workflow: https://github.com/jeromeetienne/coding_agent_plugins/blob/main/skills/issue_fix_workflow/SKILL.md
+# Issue Batch Workflow: https://github.com/jeromeetienne/coding_agent_plugins/blob/main/skills/issue_batch_workflow/SKILL.md
+completed_at_utc: "2026-01-01T12:00:00Z"
+commit: "<full Git commit identifier>"
+result: "pass"
+log: "<absolute path to the saved log>"
 ```
 
 ## The four parts
@@ -72,7 +125,7 @@ The Issue Fix Setup starts when the developer asks you to fix an issue, for exam
 1. Read the issue and its comments, with the command "read an issue" of the value "Issue tracker commands".
 2. Rename the chat according to its content, as the value "Chat rename" says. When the value says that the rename is not available, skip this step and say so in one line. Never tell the developer that the rename is not possible before you tried the way that the value gives.
 3. Create a temporary worktree for the fix, with the value "Worktree creation command". Always create it. Never make the change in the main checkout, and never create only a temporary branch without a worktree. Never create the worktree with another command. Name the temporary branch after the fix and the issue number, for example `remove-unused-folder-35`.
-4. Work only in the folder of the temporary worktree, the value "Worktree folder". Read, edit, write, build, test, and run every file there, and never in the main checkout.
+4. Implement and review the fix in the temporary worktree, the value "Worktree folder". Use separate isolated worktrees for the checks before and after merging, as described in [Required verification](#required-verification). Keep all implementation and verification outside the main checkout.
 
 ### Processes started for the issue fix
 
@@ -85,7 +138,7 @@ The Issue Fix Implementation starts when the Issue Fix Setup is done. It starts 
 1. Make the change in the temporary worktree. Update the documents and the tests of the change, as for any change.
 2. Do not make a commit. Leave the changes uncommitted until the Issue Fix Completion, so that the developer reads them with the status and the difference of Git. A commit before the Issue Fix Review hides the difference from the developer. When a commit is needed for another reason, its message mentions the issue number.
 3. When the developer asks for more work that the issue does not describe, this work is an added request. Follow the section "The added requests" below.
-4. When the change is done, start the Issue Fix Review.
+4. When the change is done, follow [Before requesting review](#before-requesting-review). Start the Issue Fix Review after every required verification command passes.
 
 ### Issue Fix Review
 
@@ -107,13 +160,14 @@ The developer follows the review procedure, then says that the result is reviewe
 
 The Issue Fix Completion starts when the developer approves the reviewed issue fix for completion.
 
-1. Make the commit. Its message mentions the issue number and uses `fixes #<issue number>`.
-2. Create a pull request (on GitLab, a merge request) from the temporary branch. Its description lists each added request, as the section "The pull request" below says.
-3. Merge the pull request (on GitLab, the merge request) into the value "Target branch".
-4. Stop the processes you started for this issue fix. If the developer started a process for the issue fix, ask the developer to stop it and confirm that it has exited. Verify that every process started for the issue fix has exited before removing the temporary worktree. Leave processes for the main checkout and other worktrees running. If a process cannot be stopped or its exit cannot be verified, keep the temporary worktree and report which process still needs attention.
-5. Remove the temporary worktree. Delete the temporary branch locally and on the remote repository. Delete only the temporary branch, never the target branch.
-6. Close the issue.
-7. Rename the chat according to its content, as the value "Chat rename" says.
+1. Make the commit. Its message mentions the issue number and uses `fixes #<issue number>`. If completion resumes after another round of review, commit only the reviewed revisions that are still uncommitted.
+2. Create a pull request (on GitLab, a merge request) from the temporary branch, or update the existing pull request if completion resumes after another round of review. Its description lists each added request, as the section "The pull request" below says.
+3. Follow [Before merging](#before-merging) to verify and merge the pull request into the value "Target branch".
+4. Follow [After merging](#after-merging). Wait for verification to pass before cleanup or issue closure.
+5. Stop the processes you started for this issue fix. If the developer started a process for the issue fix, ask the developer to stop it and confirm that it has exited. Verify that every process started for the issue fix has exited before removing the temporary worktree. Leave processes for the main checkout and other worktrees running. If a process cannot be stopped or its exit cannot be verified, keep the temporary worktree and report which process still needs attention.
+6. Remove the temporary worktrees created for the issue fix. Delete the temporary branch locally and on the remote repository. Delete only the temporary branch, never the target branch.
+7. Close the issue if it is still open.
+8. Rename the chat according to its content, as the value "Chat rename" says.
 
 ## The added requests
 

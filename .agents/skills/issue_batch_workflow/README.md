@@ -22,9 +22,9 @@ See [shared installation options](../../README.md#install-the-skills). Installat
 
 ## Configuration
 
-Use the receiving project's `AGENTS.md` section “Issue Fix Workflow values”: target branch, worktree creation command, worktree folder, launch command, issue tracker commands and chat rename. The [complete receiving-project example](../issue_fix_workflow/README.md#configuration) shows all values. Add the [Issue Batch Workflow pointer](SKILL.md#11-the-pointer) after that section. Keep project-specific commands outside the reusable skill.
+Use the shared [Issue Fix Workflow values](../issue_fix_workflow/SKILL.md#the-template) in the receiving project, including its focused checks and full suite configuration. Add the [Issue Batch Workflow pointer](SKILL.md#11-the-pointer) after that section. Keep project-specific commands outside the reusable skill.
 
-Missing sections or values stop the workflow as specified by issue_fix_workflow; the coding agent reports missing values and does not guess. Repository specifications, such as Symbiospec when adopted, also govern the work.
+Missing setup values stop the workflow. Missing required verification settings block requests for review and merges. Repository specifications, such as Symbiospec when adopted, also govern the work.
 
 ## Concrete example
 
@@ -38,15 +38,15 @@ Illustrative request: “Fix parent issue 194: make project exports easier to us
 
 The coding agent investigates the issues, comments and specifications, writes the grouping and order in the parent issue, then asks all open questions together with recommended answers. For example: “Should archives include project settings? Recommended: include project settings and exclude credentials.” The developer's answers are recorded in the parent issue before implementation proceeds.
 
-The main session creates one brief and one temporary worktree per group. The brief identifies the decisions, files, rules, and checks for the helper agent. Group A runs first. When Group A passes its checks, the main session gives the developer the worktree path and instructions for reviewing and testing the uncommitted changes. After the developer reviews and explicitly approves Group A, the main session commits and merges Group A. Fresh worktrees for groups B and C start from the updated target branch.
+The main session creates one brief and one temporary worktree per group. The brief identifies the decisions, files, rules, and checks for the helper agent. Group A runs first. When Group A passes its checks, the main session gives the developer the worktree path and instructions for reviewing and testing the uncommitted changes. After the developer reviews and explicitly approves Group A, the main session commits Group A and verifies the combined changes before merging. Fresh worktrees for groups B and C start after the revision that landed passes verification on the target branch.
 
 If groups B and C are ready at the same time, the main session can present both for review together. The developer can approve both groups in one response or approve Group B while asking for more changes to Group C. Group C then goes through checks, review, and approval again.
 
 ## Results and checks
 
-Each helper agent returns changed files and focused check results. The main session runs a full test run for each changed package and checks the application using the configured launch command when applicable. Explicit approval after review lets the main session commit the group's changes, open and merge the pull request, clean up the temporary branch and worktree, and close the group's sub-issues.
+Each helper agent returns changed files and focused check results. The main session runs focused checks for each group before review, before merging, and on the revision that landed. With the default zero interval, the full suite runs once on the exact revision from the last group that landed. With a positive interval, the same issue conversation checks the last full test time after each merge and runs the suite on the landed revision when due. The main session also checks the application using the configured launch command when applicable. Cleanup and issue closure follow the required landed checks. See the [shared full suite policy](../issue_fix_workflow/SKILL.md#full-suite-after-merging).
 
-A representative final report says which groups merged, links their pull requests, names decisions taken during work, and lists failed or stopped groups. A group whose checks cannot be repaired keeps its worktree and is not merged. The parent closes only when all sub-issues are closed.
+A representative final report says which groups merged, links their pull requests, names decisions taken during work, and lists failed or stopped groups. A group whose checks fail keeps its worktree if the failure cannot be resolved. If verification fails after merging, the main session keeps or reopens the affected sub-issues and pauses unrelated merges. The parent closes when the sub-issues are closed and all required landed checks have passed, including the final full run when the interval is zero.
 
 ## Approval boundaries
 
