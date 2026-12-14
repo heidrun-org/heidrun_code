@@ -69,7 +69,7 @@ const sidebarSections = computed((): SidebarSectionButton[] => [
     badge: (currentGit.value?.changed ?? 0) + (currentGit.value?.untracked ?? 0),
   },
   { id: "codeHosting", label: t("codeHostingPanel.sidebarSection"), icon: codeHostingIcon.value, badge: 0 },
-  { id: "gitLog", label: t("gitLogPanel.title"), icon: "clock-history", badge: 0 },
+  { id: "gitLog", label: t("gitLogPanel.title"), icon: "diagram-2", badge: 0 },
 ]);
 
 function selectSidebarSection(id: string) {

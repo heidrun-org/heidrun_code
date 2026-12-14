@@ -4,7 +4,7 @@
 - Last updated: 14 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
-- Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155), [issue 1192](https://github.com/heidrun-org/heidrun_code/issues/1192), [issue 1270](https://github.com/heidrun-org/heidrun_code/issues/1270)
+- Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155), [issue 1192](https://github.com/heidrun-org/heidrun_code/issues/1192), [issue 1270](https://github.com/heidrun-org/heidrun_code/issues/1270), [issue 1274](https://github.com/heidrun-org/heidrun_code/issues/1274)
 
 ## 0. Introduction
 
@@ -21,7 +21,7 @@ Each sidebar shows one [Sidebar section](../glossary/sidebars.md#23-sidebar-sect
 | Left sidebar | Workspace Explorer, Search in files, Launchers, Source control, Code hosting, Git Log |
 | Right sidebar | Needs you, Clipboard, Past chats, User activity |
 
-The left side uses a folder, magnifying glass, play button, Git logo, hosting service logo, and history icon. Code hosting uses the GitHub or GitLab logo when known and a cloud while the hosting service is unknown. The right side uses a bell, note, chat bubble, and stopwatch.
+The left side uses a folder, magnifying glass, play button, Git logo, hosting service logo, and branch diagram. Source Control uses the Git diamond and Git Log uses the Bootstrap `diagram-2` icon. Code hosting uses the GitHub or GitLab logo when known and a cloud while the hosting service is unknown. The right side uses a bell, note, chat bubble, and stopwatch.
 
 The first button of each Sidebar icon bar collapses or expands that sidebar. Its arrow points toward the edge of the window when expanded and toward the Viewport when collapsed. Command+B toggles the left sidebar. Option+Command+B toggles the right sidebar.
 
