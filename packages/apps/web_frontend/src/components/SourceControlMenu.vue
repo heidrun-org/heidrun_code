@@ -16,6 +16,8 @@ const props = defineProps<{
   buttonClass: string;
   /** True when the button cannot be clicked. */
   isDisabled?: boolean;
+  /** Keeps menu interaction inside the containing Information card. */
+  isInInformationCard?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -45,7 +47,11 @@ function toggle(event: MouseEvent) {
   nextTick(() => {
     // The right edge of the dropdown menu lines up with the right edge of the button, whatever the width of the menu.
     const menuWidth = menu.value?.offsetWidth ?? 220;
-    position.value = { top: rect.bottom + 4, left: Math.max(8, rect.right - menuWidth) };
+    const menuHeight = menu.value?.offsetHeight ?? 0;
+    const top = props.isInInformationCard && rect.bottom + 4 + menuHeight > window.innerHeight - 8
+      ? Math.max(8, rect.top - 4 - menuHeight)
+      : rect.bottom + 4;
+    position.value = { top, left: Math.max(8, rect.right - menuWidth) };
     document.addEventListener("mousedown", onDocumentMouseDown, true);
     document.addEventListener("keydown", onKeyDown, true);
     if (event.detail === 0) {
@@ -103,7 +109,7 @@ onBeforeUnmount(close);
   >
     <Icon :name="props.icon" />
   </button>
-  <Teleport to="body">
+  <Teleport to="body" :disabled="props.isInInformationCard === true">
     <div
       v-if="isOpen"
       ref="menu"

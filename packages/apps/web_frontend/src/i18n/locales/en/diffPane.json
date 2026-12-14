@@ -6,6 +6,7 @@
   "noChange": "No text change compared to the last commit (HEAD). The file can be committed, binary, or renamed.",
   "noRepository": "The workspace of this pane is not a Git repository.",
   "outsideRepository": "{path} is not in the Git repository of the workspace of this pane.",
+  "card.commit": "Commit",
   "card.title": "About these changes",
   "card.buttonTitle": "About these changes: the status, the lines, and the last commit",
   "card.file": "File",

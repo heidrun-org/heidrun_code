@@ -51,6 +51,7 @@ import { settings } from "../stores/settings";
 enableAutoUnmount(afterEach);
 
 const LABEL = "Heidrun diff: /work/project/src/main.ts";
+const COMMIT = '0101010101010101010101010101010101010101';
 const DIFF = [
   "diff --git a/src/main.ts b/src/main.ts",
   "--- a/src/main.ts",
@@ -125,6 +126,21 @@ beforeEach(() => {
 
 afterEach(() => {
   host.remove();
+});
+
+it('shows committed changes in the Diff pane without watching the working file', async () => {
+	git.status.w1 = makeStatus([]);
+	invokeMock.mockImplementation(async (command) => command === 'gitLogFileDiff' ? DIFF : null);
+	const wrapper = mountDiffPane(`Heidrun commit diff: ${COMMIT} /work/project/src/main.ts`);
+	await flushPromises();
+
+	expect(invokeMock).toHaveBeenCalledWith('gitLogFileDiff', {
+		root: '/work/project',
+		commit: COMMIT,
+		path: 'src/main.ts',
+	});
+	expect(invokeMock.mock.calls.map(([command]) => command)).toEqual(['gitLogFileDiff']);
+	expect(wrapper.text()).toContain('const b = 3;');
 });
 
 describe("DiffPane (issue #885)", () => {

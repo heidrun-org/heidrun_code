@@ -70,6 +70,92 @@ async fn has_head(root: &str) -> bool {
     run(root, &["rev-parse", "--verify", "--quiet", "HEAD"], LOCAL_TIMEOUT).await.is_ok()
 }
 
+/// A row in the selected workspace's Git Log.
+#[derive(serde::Serialize)]
+pub struct GitLogCommit {
+	/// The full commit identifier.
+	id: String,
+	/// The author date in ISO 8601 format.
+	date: String,
+	/// The first line of the commit message.
+	subject: String,
+}
+
+/// The details of one Git Log commit.
+#[derive(serde::Serialize)]
+pub struct GitLogDetails {
+	/// The author's name.
+	author: String,
+	/// The full commit message.
+	message: String,
+	/// The paths changed relative to the first parent.
+	files: Vec<String>,
+}
+
+/// Reads the 50 most recent commits reachable from HEAD at the known repository root.
+#[tauri::command]
+pub async fn gitLog(root: String) -> Result<Vec<GitLogCommit>, String> {
+	known_root(&root)?;
+	if has_head(&root).await == false {
+		return Ok(Vec::new());
+	}
+	let output = run(
+		&root,
+		&["log", "-z", "-50", "--no-show-signature", "--format=%H%x00%aI%x00%B", "HEAD", "--"],
+		LOCAL_TIMEOUT,
+	).await?;
+	let fields: Vec<&str> = output.strip_suffix('\0').unwrap_or(&output).split('\0').collect();
+	Ok(fields.chunks_exact(3).map(|row| GitLogCommit {
+		id: row[0].to_owned(),
+		date: row[1].to_owned(),
+		subject: row[2].lines().next().unwrap_or_default().to_owned(),
+	}).collect())
+}
+
+/// Reads the author, message and changed paths for a full commit identifier at the known repository root.
+#[tauri::command]
+pub async fn gitLogDetails(root: String, commit: String) -> Result<GitLogDetails, String> {
+	known_root(&root)?;
+	checkLogCommit(&commit)?;
+	let metadata = run(
+		&root, &["show", "-s", "--no-show-signature", "--format=%an%x00%B", &commit, "--"], LOCAL_TIMEOUT,
+	).await?;
+	let (author, message) = metadata.split_once('\0').ok_or("Git did not return commit details")?;
+	let files = run(
+		&root,
+		&["show", "--format=", "--no-show-signature", "--diff-merges=first-parent", "--no-renames",
+			"--name-only", "-z", &commit, "--"],
+		LOCAL_TIMEOUT,
+	).await?;
+	Ok(GitLogDetails {
+		author: author.to_owned(),
+		message: message.trim_end_matches('\n').to_owned(),
+		files: files.split_terminator('\0').map(str::to_owned).collect(),
+	})
+}
+
+/// Reads a literal path's patch for a full commit identifier at the known repository root.
+#[tauri::command]
+pub async fn gitLogFileDiff(root: String, commit: String, path: String) -> Result<String, String> {
+	known_root(&root)?;
+	checkLogCommit(&commit)?;
+	let path = safe_rel(&path)?;
+	run(
+		&root,
+		&["show", "--format=", "--no-show-signature", "--diff-merges=first-parent", "--no-renames",
+			"--no-ext-diff", "--no-textconv", "--no-color", "--no-color-moved", "--patch", &commit, "--", path],
+		LOCAL_TIMEOUT,
+	).await
+}
+
+/// Accepts full Git object identifiers and rejects revision expressions and command options.
+fn checkLogCommit(commit: &str) -> Result<(), String> {
+	if matches!(commit.len(), 40 | 64) == false || commit.bytes().all(|byte| byte.is_ascii_hexdigit()) == false {
+		return Err("Invalid commit identifier".into());
+	}
+	Ok(())
+}
+
 /// Stages the files `paths`: new files, changed files, and deleted files.
 #[tauri::command]
 pub async fn git_stage(root: String, paths: Vec<String>) -> Result<(), String> {
@@ -380,6 +466,34 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.folder);
         }
+    }
+
+    #[tokio::test]
+    async fn readsGitLogDetailsAndCommittedFileChanges() {
+        let repository = Repository::new("history");
+        let path = "line\nbreak.txt";
+        repository.write(path, "added\n");
+        repository.git(&["add", "--", path]);
+        repository.git(&["commit", "-m", "Subject\nsecond line\n\nFull body"]);
+        repository.write(path, "working copy\n");
+
+        let commits = gitLog(repository.root()).await.unwrap();
+        assert_eq!(commits.len(), 2);
+        assert_eq!(commits[0].subject, "Subject");
+        assert_eq!(commits[1].subject, "first");
+        assert_eq!(commits[0].date, repository.git(&["log", "-1", "--format=%aI"]).trim());
+
+        let details = gitLogDetails(repository.root(), commits[0].id.clone()).await.unwrap();
+        assert_eq!(details.author, "Test");
+        assert_eq!(details.message, "Subject\nsecond line\n\nFull body");
+        assert_eq!(details.files, vec![path]);
+
+        let patch = gitLogFileDiff(repository.root(), commits[0].id.clone(), path.into()).await.unwrap();
+        assert!(patch.contains("+added\n"));
+        assert!(!patch.contains("working copy"));
+        let firstPatch = gitLogFileDiff(repository.root(), commits[1].id.clone(), "kept.txt".into()).await.unwrap();
+        assert!(firstPatch.contains("+first\n"));
+        assert_eq!(repository.read(path).as_deref(), Some("working copy\n"));
     }
 
     #[tokio::test]

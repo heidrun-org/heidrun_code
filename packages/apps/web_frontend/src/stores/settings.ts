@@ -78,7 +78,7 @@ export const SETTINGS_STORAGE_KEY = 'heidrun.settings';
  * The sidebar sections of the left sidebar: "launchers" is the Launchers sidebar section, "files" is the Files one,
  * "fileSearch" is the Search in files one, and "codeHosting" is the Code hosting one.
  */
-export type LeftSidebarSection = "launchers" | "sourceControl" | "files" | "fileSearch" | "codeHosting";
+export type LeftSidebarSection = "launchers" | "sourceControl" | "files" | "fileSearch" | "codeHosting" | "gitLog";
 
 /** The sidebar sections of the right sidebar: "toHandle" is the Needs you sidebar section. */
 export type RightSidebarSection = "toHandle" | "notes" | "chats" | "userActivity";
@@ -299,6 +299,7 @@ const defaults = {
   skillsViewRendered: true,
   /** Sidebar section Source control: the presentation of both change groups. */
   sourceControlView: 'list' as 'list' | 'tree',
+  gitLogFilesView: 'list' as 'list' | 'tree',
   /** Sidebar section File explorer: the file tree shows the files that Git ignores. */
   filesShowIgnored: false,
   /** Sidebar section File explorer: the space that each level of a folder adds at the left of a row. */
@@ -382,6 +383,7 @@ const ALLOWED_VALUES: Record<string, readonly unknown[]> = {
   diffMode: ["unified", "split"],
   filesOutsideWorkspace: ["ask", "open", "openDefault", "never"],
   sourceControlView: ['list', 'tree'],
+  gitLogFilesView: ['list', 'tree'],
   filesPanelIndent: ["small", "medium", "large"],
   filesPanelRowHeight: ["compact", "comfortable"],
   agentsActivityScope: ["all", "pane"],

@@ -16,11 +16,16 @@ export class DiffPanes {
 	 * Focuses the existing diff tab or opens a tab in the given workspace.
 	 * @param workspaceId The workspace of Source Control.
 	 * @param absolutePath The absolute path of the changed file.
+	 * @param commit The full commit identifier for a committed comparison, or null for working changes.
 	 * @returns True when the diff opens, or false when Herdr fails.
 	 */
-	static async openInNewTab(workspaceId: string, absolutePath: string): Promise<boolean> {
-		const label = DiffPaneLabel.format(absolutePath);
-		const key = JSON.stringify([workspaceId, absolutePath]);
+	static async openInNewTab(
+		workspaceId: string,
+		absolutePath: string,
+		commit: string | null = null,
+	): Promise<boolean> {
+		const label = DiffPaneLabel.format(absolutePath, commit);
+		const key = JSON.stringify([workspaceId, label]);
 		const pending = pendingOpens.get(key);
 		if (pending !== undefined) {
 			return pending;

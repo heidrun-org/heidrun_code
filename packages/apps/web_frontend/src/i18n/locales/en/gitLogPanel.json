@@ -1,0 +1,16 @@
+{
+  "title": "Git Log",
+  "noRepository": "No Git repository in this workspace.",
+  "loading": "Loading…",
+  "empty": "No commits yet.",
+  "noMessage": "No commit message",
+  "files": "Changed files",
+  "noFiles": "No changed files.",
+  "message": "Message",
+  "actions": "Commit actions",
+  "noCommitAddress": "Commit address unavailable",
+  "copyCommit": "Copy commit ID",
+  "commitCopied": "Commit ID copied",
+  "commitCopyFailed": "Could not copy the commit ID",
+  "chatAboutCommit": "Let’s chat about this commit"
+}
