@@ -125,10 +125,13 @@ describe("Sidebar icon bar of the left sidebar", () => {
     expect(wrapper.get(".sidebar-icon-bar .icons").attributes("aria-label")).toBe("Left sidebar");
   });
 
-  it("shows one icon for each left sidebar section", async () => {
-    const { wrapper } = await mountSidebar();
-    expect(wrapper.findAll(".sidebar-icon-bar [role=tab] i.bi").map((icon) => icon.classes()[1])).toEqual(["bi-folder2", "bi-search", "bi-play-circle", "bi-git", "bi-cloud", "bi-clock-history"]);
-  });
+	it('shows one icon for each left sidebar section', async () => {
+		const { wrapper } = await mountSidebar();
+		const icons = wrapper.findAll('.sidebar-icon-bar [role=tab] i.bi');
+		expect(icons.map((icon) => icon.classes()[1])).toEqual([
+			'bi-folder2', 'bi-search', 'bi-play-circle', 'bi-git', 'bi-cloud', 'bi-diagram-2',
+		]);
+	});
 
 	it.each([
 		['github', 'GitHub', 'https://github.com/team/app', '/commit/', 'https://github.com/test-author.png?size=48'],
