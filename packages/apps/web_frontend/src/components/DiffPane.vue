@@ -13,6 +13,8 @@ import { trailingDebounce } from '../lib/trailing_debounce';
 import { DiffPaneLabel } from "../lib/diff_pane_label";
 import { parseDiff, type DiffLine } from "../lib/diff";
 import { highlightLine, languageFor } from "../lib/highlight";
+import { isMarkdown } from '../lib/markdown';
+import { MarkdownDiff } from '../lib/markdown_diff';
 import { FileViewEdits } from '../stores/file_view_edits';
 import { FileViewPanes } from "../stores/file_view_panes";
 import { git, refreshGit } from "../stores/git";
@@ -57,14 +59,27 @@ const html = ref<string[]>([]);
 const isTruncated = ref(false);
 const error = ref("");
 const isLoading = ref(false);
-/** "unified" or "split": the display of the diff, saved in the setting `diffMode`. */
-const diffMode = computed({
-  get: () => settings.diffMode,
-  set: (mode: "unified" | "split") => {
-    settings.diffMode = mode;
-  },
+const canPreviewMarkdown = computed(() => commit.value === null && isMarkdown(path.value));
+const markdownDisplay = ref<'raw' | 'preview'>('raw');
+const isMarkdownPreview = computed(() => canPreviewMarkdown.value && markdownDisplay.value === 'preview');
+const previewVersions = ref<{ before: string; after: string } | null>(null);
+const previewError = ref('');
+const previewHtml = computed(() => {
+	if (isMarkdownPreview.value === false || previewVersions.value === null) {
+		return null;
+	}
+	const { before, after } = previewVersions.value;
+	return MarkdownDiff.render(before, after, settings.diffMode);
+});
+watch(isMarkdownPreview, (isPreview) => {
+	if (isPreview) {
+		previewVersions.value = null;
+		previewError.value = '';
+		void load();
+	}
 });
 const diffModeName = `diff-pane-mode-${useId()}`;
+const markdownDisplayName = `diff-pane-markdown-display-${useId()}`;
 let sequence = 0;
 
 // An answer that comes after a newer read or after the pane stops showing this file is dropped.
@@ -97,6 +112,9 @@ async function load() {
 		lines.value = parsed.slice(0, MAX_ROWS);
 		html.value = lines.value.map((line) => (line.kind === 'hunk' ? '' : highlightLine(line.text, language)));
 		error.value = '';
+		if (isMarkdownPreview.value && parsed.length > 0) {
+			await loadPreview(comparisonRoot, comparisonPath, text, mine);
+		}
 	} catch (e) {
 		if (mine === sequence) {
 			lines.value = [];
@@ -111,9 +129,42 @@ async function load() {
 	}
 }
 
+/**
+ * Read the complete versions to preserve Markdown structure outside the Git comparison context.
+ * @param root The Git repository.
+ * @param path The repository-relative file path.
+ * @param patch The comparison, whose header identifies a new or deleted file.
+ * @param request The sequence number of the comparison that requested these versions.
+ * @returns Nothing.
+ */
+async function loadPreview(root: string, path: string, patch: string, request: number): Promise<void> {
+	const firstHunk = patch.indexOf('\n@@ ');
+	const header = patch.slice(0, firstHunk).split(/\r?\n/);
+	try {
+		const [before, after] = await Promise.all([
+			header.includes('--- /dev/null') ? '' : invoke<string>('git_file', { root, path, rev: 'HEAD' }),
+			header.includes('+++ /dev/null') ? '' : invoke<string>('git_file', { root, path, rev: null }),
+		]);
+		if (request === sequence && isMarkdownPreview.value) {
+			previewVersions.value = {
+				before,
+				after,
+			};
+			previewError.value = '';
+		}
+	} catch (error) {
+		if (request === sequence && isMarkdownPreview.value) {
+			previewError.value = String(error);
+		}
+	}
+}
+
 // A routine Git status poll with the same root leaves the comparison and its file watch in place.
 watch([absolutePath, root, isStatusRead, commit], async ([file, comparisonRoot, isReady, comparisonCommit], _, onCleanup) => {
 	sequence++;
+	markdownDisplay.value = 'raw';
+	previewVersions.value = null;
+	previewError.value = '';
 	lines.value = [];
 	html.value = [];
 	isTruncated.value = false;
@@ -218,15 +269,25 @@ async function openInVisualStudioCode() {
       <DiffPaneInformationCard :lines="lines" :path="path" :git-status="git.status[pane.workspace_id] ?? null" :commit="commit" />
       <div class="btn-group btn-group-sm" role="group" :aria-label="t('diffPane.display')">
         <label class="btn small btn-check btn-outline theme-secondary" :title="t('diffPane.unifiedTitle')">
-          <input v-model="diffMode" type="radio" :name="diffModeName" autocomplete="off" value="unified" />
+          <input v-model="settings.diffMode" type="radio" :name="diffModeName" autocomplete="off" value="unified" />
           {{ t("diffPane.unified") }}
         </label>
         <label class="btn small btn-check btn-outline theme-secondary text-nowrap" :title="t('diffPane.splitTitle')">
-          <input v-model="diffMode" type="radio" :name="diffModeName" autocomplete="off" value="split" />
+          <input v-model="settings.diffMode" type="radio" :name="diffModeName" autocomplete="off" value="split" />
           {{ t("diffPane.split") }}
         </label>
       </div>
-      <SettingsSwitchRow v-model="settings.codeWrap" class="text-nowrap" :label="t('diffPane.wrap')" :title="t('diffPane.wrapTitle')" />
+      <div v-if="canPreviewMarkdown" class="btn-group btn-group-sm" role="group" :aria-label="t('diffPane.markdownDisplay')">
+        <label class="btn small btn-check btn-outline theme-secondary" :title="t('diffPane.previewTitle')">
+          <input v-model="markdownDisplay" type="radio" :name="markdownDisplayName" autocomplete="off" value="preview" />
+          {{ t('diffPane.preview') }}
+        </label>
+        <label class="btn small btn-check btn-outline theme-secondary" :title="t('diffPane.rawTitle')">
+          <input v-model="markdownDisplay" type="radio" :name="markdownDisplayName" autocomplete="off" value="raw" />
+          {{ t('diffPane.raw') }}
+        </label>
+      </div>
+      <SettingsSwitchRow v-if="!isMarkdownPreview" v-model="settings.codeWrap" class="text-nowrap" :label="t('diffPane.wrap')" :title="t('diffPane.wrapTitle')" />
       <FileViewMenu
         :is-search-shown="false"
         @copy-path="copyPath"
@@ -264,8 +325,22 @@ async function openInVisualStudioCode() {
       <div v-if="error !== ''" class="empty err">{{ error }}</div>
       <div v-else-if="isStatusRead === false || (isLoading && lines.length === 0)" class="empty">{{ t("diffPane.loading") }}</div>
       <div v-else-if="lines.length === 0" class="empty">{{ t("diffPane.noChange") }}</div>
-      <DiffLines v-else :lines="lines" :html="html" :mode="diffMode" :is-wrap="settings.codeWrap" />
-      <div v-if="isTruncated" class="empty">{{ t("diffPane.truncated", { count: MAX_ROWS }) }}</div>
+      <template v-else-if="isMarkdownPreview">
+        <div v-if="previewError !== ''" class="empty err">{{ previewError }}</div>
+        <article
+          v-else-if="previewHtml !== null"
+          class="md-doc markdown-preview"
+          :class="{ 'markdown-preview-split full': settings.diffMode === 'split' }"
+          :style="{ '--markdown-split-ratio': settings.splitRatio }"
+          v-html="previewHtml"
+          @click.prevent
+          @auxclick.prevent
+        ></article>
+        <div v-else-if="isLoading" class="empty">{{ t('diffPane.loading') }}</div>
+        <div v-else class="empty">{{ t('diffPane.noMarkdownChange') }}</div>
+      </template>
+      <DiffLines v-else :lines="lines" :html="html" :mode="settings.diffMode" :is-wrap="settings.codeWrap" />
+      <div v-if="isTruncated && !isMarkdownPreview" class="empty">{{ t("diffPane.truncated", { count: MAX_ROWS }) }}</div>
     </div>
   </div>
 </template>
@@ -275,4 +350,17 @@ async function openInVisualStudioCode() {
 .code { flex: 1; min-height: 0; overflow: auto; font-family: var(--mono); line-height: 1.55; }
 .empty { padding: 24px; color: var(--muted); font-family: var(--sans); font-size: var(--font-size); }
 .err { color: var(--fail); }
+.markdown-preview { padding: 24px 36px 60px; overflow-wrap: anywhere; }
+.markdown-preview-split {
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--markdown-split-ratio) * 100%)) minmax(0, 1fr);
+  padding: 18px 0 48px;
+}
+.markdown-preview-split :deep(.markdown-preview-cell) { min-width: 0; padding: 0 20px; }
+.markdown-preview-split :deep(.markdown-preview-cell:nth-child(even)) { border-left: 1px solid var(--line-strong); }
+.markdown-preview :deep(.diff-block-added) { background: var(--c-add); }
+.markdown-preview :deep(.diff-block-removed) { background: var(--c-del); }
+.markdown-preview:not(.markdown-preview-split) :deep(ol > li.diff-block-removed) { counter-increment: list-item 0; list-style: none; }
+.markdown-preview :deep(.diff-text-added) { background: var(--c-add-strong); }
+.markdown-preview :deep(.diff-text-removed) { background: var(--c-del-strong); text-decoration: line-through; }
 </style>

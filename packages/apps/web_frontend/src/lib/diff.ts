@@ -1,3 +1,5 @@
+import type { Change } from 'diff';
+
 // Unified diff → lines, and side-by-side rows.
 
 export interface DiffLine {
@@ -63,4 +65,57 @@ export function splitDiff(lines: DiffLine[]): SplitRow[] {
 
 export function diffStats(lines: DiffLine[]) {
   return { added: lines.filter((l) => l.kind === "add").length, removed: lines.filter((l) => l.kind === "del").length };
+}
+
+/** Text highlighting shared by the source diff and Markdown Preview. */
+export class Diff {
+	/**
+	 * Highlight changed text across the existing HTML nodes using character offsets in the visible text.
+	 * @param root The nodes whose text matches the compared version.
+	 * @param changes The word comparison for both versions.
+	 * @param side The version to highlight.
+	 * @param className The class for each highlighted piece.
+	 * @returns Nothing.
+	 */
+	static highlightText(root: ParentNode, changes: Change[], side: 'added' | 'removed', className: string): void {
+		const opposite = side === 'added' ? 'removed' : 'added';
+		const parts = changes.filter((change) => change[opposite] !== true && change.value !== '');
+		if (parts.some((part) => part[side] === true) === false) {
+			return;
+		}
+
+		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+		const nodes: Text[] = [];
+		for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+			nodes.push(node as Text);
+		}
+
+		let partIndex = 0;
+		let partOffset = 0;
+		for (const node of nodes) {
+			const fragment = document.createDocumentFragment();
+			let nodeOffset = 0;
+			while (nodeOffset < node.length && partIndex < parts.length) {
+				const part = parts[partIndex];
+				const length = Math.min(node.length - nodeOffset, part.value.length - partOffset);
+				const text = node.data.slice(nodeOffset, nodeOffset + length);
+				if (part[side] === true) {
+					const span = document.createElement('span');
+					span.className = className;
+					span.textContent = text;
+					fragment.append(span);
+				} else {
+					fragment.append(text);
+				}
+				nodeOffset += length;
+				partOffset += length;
+				if (partOffset === part.value.length) {
+					partIndex++;
+					partOffset = 0;
+				}
+			}
+			fragment.append(node.data.slice(nodeOffset));
+			node.replaceWith(fragment);
+		}
+	}
 }

@@ -1,7 +1,7 @@
 # Diff pane controls
 
 - Created: 28 November 2026
-- Last updated: 10 December 2026
+- Last updated: 14 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
@@ -23,7 +23,7 @@ The header shows the file name and a short path. The file name gives the absolut
 The Diff pane controls appear in this order.
 
 1. A circled question mark opens the **About these changes** [Information card](../glossary/information_cards_and_text_detection.md#11-information-card) below the button on click. The card shows the file path relative to the repository, the **Staged** and **Not staged** statuses for the two sidebar groups, **No** for a group without the file, the numbers of added and removed lines, and the short identifier, subject, and date of the last commit. With no commit, the card says **No commit yet** and omits the date. The line counts belong in the card so the header leaves room for the file name.
-2. **Diff** and **Side by side** select the display. **Wrap lines** comes next. Both choices [persist](../behaviour/diff_pane.md#3-display-settings).
+2. **Diff** and **Side by side** select the layout. When comparing working changes to a Markdown file, a second group offers **Preview** and **Raw**. Either layout works with either display. **Wrap lines** appears when the pane shows source text. See [display settings](../behaviour/diff_pane.md#3-display-settings) for persistence.
 3. The menu with three vertical dots contains **Refresh**, **Open the file**, **Copy path**, **Show in Finder**, and **Open in VS Code**. **Copy path** copies the repository-relative path when available. Holding Option selects the absolute path. The menu omits **Search** and the switches specific to the File view pane. A deleted file has no **Open the file** entry. [Diff pane component](../../../packages/apps/web_frontend/src/components/DiffPane.vue) · [Change details component](../../../packages/apps/web_frontend/src/components/DiffPaneInformationCard.vue).
 
 ## 3. Comparison area
@@ -31,3 +31,5 @@ The Diff pane controls appear in this order.
 The comparison occupies the place of the terminal. While the first comparison is being read, the area shows **Loading…**. When the [comparison refreshes](../behaviour/diff_pane.md#2-reading-the-comparison), any displayed lines stay visible until the result arrives. The same area shows an error, a message when there is no text change, or a notice when the [display limit](../behaviour/diff_pane.md#2-reading-the-comparison) is reached.
 
 For a pair of removed and added lines, the Diff pane gives each changed part of the text a stronger red or green background over the existing line color. Text between edits keeps the line background, and syntax colors stay visible. The highlights appear in both **Diff** and **Side by side**, with **Wrap lines** on or off. Lines without a corresponding line use the existing line color. [Decision 000010](../decisions/2026/11/decision-000010-diff-pane-highlights.md).
+
+**Preview** shows the formatted document with unchanged content in place. In **Side by side**, the committed version is on the left and the working version is on the right. Corresponding document blocks share a row. A light green or red background spans each changed paragraph, heading, or list item. A stronger background marks the added or removed words within that block when the two blocks can be paired. When a source change has no visible effect on the preview, the area says so. [Feature request and visual reference](https://github.com/heidrun-org/heidrun_code/issues/1271).

@@ -128,19 +128,20 @@ afterEach(() => {
   host.remove();
 });
 
-it('shows committed changes in the Diff pane without watching the working file', async () => {
+it.each(['src/main.ts', 'README.md'])('shows committed changes for %s without reading the working file', async (path) => {
 	git.status.w1 = makeStatus([]);
 	invokeMock.mockImplementation(async (command) => command === 'gitLogFileDiff' ? DIFF : null);
-	const wrapper = mountDiffPane(`Heidrun commit diff: ${COMMIT} /work/project/src/main.ts`);
+	const wrapper = mountDiffPane(`Heidrun commit diff: ${COMMIT} /work/project/${path}`);
 	await flushPromises();
 
 	expect(invokeMock).toHaveBeenCalledWith('gitLogFileDiff', {
 		root: '/work/project',
 		commit: COMMIT,
-		path: 'src/main.ts',
+		path,
 	});
 	expect(invokeMock.mock.calls.map(([command]) => command)).toEqual(['gitLogFileDiff']);
 	expect(wrapper.text()).toContain('const b = 3;');
+	expect(controls().find('input[value="preview"]').exists()).toBe(false);
 });
 
 describe("DiffPane (issue #885)", () => {
@@ -149,9 +150,109 @@ describe("DiffPane (issue #885)", () => {
     await flushPromises();
     expect(invokeMock).toHaveBeenCalledWith("git_diff", { root: "/work/project", path: "src/main.ts" });
     expect(wrapper.findAll("tr.add")).toHaveLength(1);
+    expect(controls().find('input[value="preview"]').exists()).toBe(false);
     expect(wrapper.findAll("tr.del")).toHaveLength(1);
     expect(wrapper.get("td.hunk").text()).toBe("@@ -1,2 +1,2 @@");
   });
+
+	it('renders the full Markdown document and highlights only the inserted words inside existing formatting', async () => {
+		const before = '# Guide\n\nRead the [shared guide](guide.md).\n\n- Keep this item.\n';
+		const after = before.replace('shared guide', 'shared production guide');
+		invokeMock.mockImplementation(async (command, args) => {
+			if (command === 'git_diff') {
+				return '@@ -3 +3 @@\n-Read the [shared guide](guide.md).\n+Read the [shared production guide](guide.md).\n';
+			}
+			if (command === 'git_file') {
+				return args.rev === 'HEAD' ? before : after;
+			}
+			return null;
+		});
+		const wrapper = mountDiffPane('Heidrun diff: /work/project/README.md');
+		await flushPromises();
+
+		expect(invokeMock.mock.calls.some(([command]) => command === 'git_file')).toBe(false);
+		await controls().get('input[value="preview"]').setValue();
+		await flushPromises();
+
+		expect(wrapper.get('.markdown-preview h1').text()).toBe('Guide');
+		expect(wrapper.get('.markdown-preview li').text()).toBe('Keep this item.');
+		expect(wrapper.findAll('.diff-block-added')).toHaveLength(1);
+		expect(wrapper.findAll('.diff-block-removed')).toHaveLength(0);
+		expect(wrapper.get('p.diff-block-added a').attributes('href')).toBe('guide.md');
+		expect(wrapper.get('a .diff-text-added').text()).toBe('production');
+		expect(settings.diffMode).toBe('unified');
+
+		const preview = controls().get<HTMLInputElement>('input[value="preview"]');
+		const split = controls().get<HTMLInputElement>('input[value="split"]');
+		expect(preview.attributes('name')).not.toBe(split.attributes('name'));
+
+		await split.setValue();
+		expect(settings.diffMode).toBe('split');
+		expect(preview.element.checked).toBe(true);
+		const cells = wrapper.findAll('.markdown-preview-split .markdown-preview-cell');
+		expect(cells).toHaveLength(6);
+		expect(cells[0].get('h1').text()).toBe('Guide');
+		expect(cells[1].get('h1').text()).toBe('Guide');
+		expect(cells[2].get('p a').text()).toBe('shared guide');
+		expect(cells[3].get('p.diff-block-added a .diff-text-added').text()).toBe('production');
+
+		await controls().get('input[value="raw"]').setValue();
+		expect(wrapper.find('.markdown-preview').exists()).toBe(false);
+		expect(split.element.checked).toBe(true);
+		expect(wrapper.findAll('.split2 .side')).toHaveLength(2);
+		await controls().get('input[value="unified"]').setValue();
+		expect(wrapper.find('tr.add').exists()).toBe(true);
+		expect(controls().get<HTMLInputElement>('input[value="raw"]').element.checked).toBe(true);
+	});
+
+	it('shows replaced words and highlights only the changed item of a rendered list', async () => {
+		const before = '- Keep this item.\n- Run the old command.\n- Keep this item too.\n';
+		const after = before.replace('old', 'new');
+		invokeMock.mockImplementation(async (command, args) => {
+			if (command === 'git_diff') {
+				return '@@ -2 +2 @@\n-- Run the old command.\n+- Run the new command.\n';
+			}
+			if (command === 'git_file') {
+				return args.rev === 'HEAD' ? before : after;
+			}
+			return null;
+		});
+		const wrapper = mountDiffPane('Heidrun diff: /work/project/README.md');
+		await flushPromises();
+		await controls().get('input[value="preview"]').setValue();
+		await flushPromises();
+
+		expect(wrapper.get('ul > li.diff-block-added .diff-text-added').text()).toBe('new');
+		expect(wrapper.get('ul > li.diff-block-removed .diff-text-removed').text()).toBe('old');
+		expect(wrapper.findAll('ul.diff-block-added, ul.diff-block-removed')).toHaveLength(0);
+	});
+
+	it.each([
+		['added', '--- /dev/null\n+++ b/README.md', '@@ -0,0 +1 @@\n+# Guide', null],
+		['removed', '--- a/README.md\n+++ /dev/null', '@@ -1 +0,0 @@\n-# Guide', 'HEAD'],
+	] as const)('reads only the available version of an entirely %s Markdown file', async (side, header, hunk, rev) => {
+		invokeMock.mockImplementation(async (command) => {
+			if (command === 'git_diff') {
+				return [header, hunk, ''].join('\n');
+			}
+			if (command === 'git_file') {
+				return '# Guide\n';
+			}
+			return null;
+		});
+		const wrapper = mountDiffPane('Heidrun diff: /work/project/README.md');
+		await flushPromises();
+		await controls().get('input[value="preview"]').setValue();
+		await flushPromises();
+
+		const reads = invokeMock.mock.calls.filter(([command]) => command === 'git_file');
+		expect(reads).toEqual([['git_file', {
+			root: '/work/project',
+			path: 'README.md',
+			rev,
+		}]]);
+		expect(wrapper.get(`h1.diff-block-${side}`).text()).toBe('Guide');
+	});
 
 	it.each([
 		['unified', false],

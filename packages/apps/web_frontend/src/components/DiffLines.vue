@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { diffWordsWithSpace, type Change } from 'diff';
 import { computed, ref } from "vue";
-import { splitDiff, type DiffLine } from "../lib/diff";
+import { Diff, splitDiff, type DiffLine } from "../lib/diff";
 import { settings } from "../stores/settings";
 import { t } from "../i18n/index";
 
@@ -49,46 +49,9 @@ const hl = (line?: DiffLine) => (line ? htmlOf.value.get(line) ?? '' : '');
  * @returns The original syntax markup with changed text highlighted.
  */
 function markChanges(html: string, changes: Change[], side: 'added' | 'removed', className: string): string {
-	const parts = changes.filter((change) => side === 'added' ? change.removed !== true : change.added !== true);
-	if (parts.every((part) => part[side] !== true)) {
-		return html;
-	}
-
 	const template = document.createElement('template');
 	template.innerHTML = html;
-	const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
-	const nodes: Text[] = [];
-	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-		nodes.push(node as Text);
-	}
-
-	let partIndex = 0;
-	let partOffset = 0;
-	for (const node of nodes) {
-		const fragment = document.createDocumentFragment();
-		let nodeOffset = 0;
-		while (nodeOffset < node.length && partIndex < parts.length) {
-			const part = parts[partIndex];
-			const length = Math.min(node.length - nodeOffset, part.value.length - partOffset);
-			const text = node.data.slice(nodeOffset, nodeOffset + length);
-			if (part[side] === true) {
-				const span = document.createElement('span');
-				span.className = className;
-				span.textContent = text;
-				fragment.append(span);
-			} else {
-				fragment.append(text);
-			}
-			nodeOffset += length;
-			partOffset += length;
-			if (partOffset === part.value.length) {
-				partIndex++;
-				partOffset = 0;
-			}
-		}
-		fragment.append(node.data.slice(nodeOffset));
-		node.replaceWith(fragment);
-	}
+	Diff.highlightText(template.content, changes, side, className);
 	return template.innerHTML;
 }
 
