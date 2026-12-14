@@ -5,6 +5,7 @@ import LaunchersPanel from "./LaunchersPanel.vue";
 import SidebarIconBar from "./SidebarIconBar.vue";
 import FilesPanel from "./FilesPanel.vue";
 import FileSearchPanel from "./FileSearchPanel.vue";
+import GitLogPanel from "./GitLogPanel.vue";
 import SourceControlPanel from "./SourceControlPanel.vue";
 import CodeHostingPanel from "./CodeHostingPanel.vue";
 import type { Forge } from "../lib/refs";
@@ -55,7 +56,7 @@ const codeHostingIcon = computed(() => codeHostingForge.value ?? "cloud");
 
 /**
  * The buttons of the sidebar icon bar of the left sidebar: Workspace Explorer, Search in files, Launchers, Source control,
- * and Code hosting sidebar sections, in this order.
+ * Code hosting, and Git Log sidebar sections, in this order.
  */
 const sidebarSections = computed((): SidebarSectionButton[] => [
   { id: "files", label: t("filesPanel.sidebarSection"), icon: "folder2", badge: 0 },
@@ -68,10 +69,11 @@ const sidebarSections = computed((): SidebarSectionButton[] => [
     badge: (currentGit.value?.changed ?? 0) + (currentGit.value?.untracked ?? 0),
   },
   { id: "codeHosting", label: t("codeHostingPanel.sidebarSection"), icon: codeHostingIcon.value, badge: 0 },
+  { id: "gitLog", label: t("gitLogPanel.title"), icon: "clock-history", badge: 0 },
 ]);
 
 function selectSidebarSection(id: string) {
-  if (id === "sourceControl" || id === "files" || id === "fileSearch" || id === "codeHosting") {
+  if (id === "sourceControl" || id === "files" || id === "fileSearch" || id === "codeHosting" || id === "gitLog") {
     clickSidebarSectionIcon(id);
     return;
   }
@@ -95,6 +97,7 @@ function selectSidebarSection(id: string) {
       <SourceControlPanel v-else-if="settings.leftSidebarSection === 'sourceControl'" />
       <CodeHostingPanel v-else-if="settings.leftSidebarSection === 'codeHosting'" />
       <FileSearchPanel v-else-if="settings.leftSidebarSection === 'fileSearch'" />
+      <GitLogPanel v-else-if="settings.leftSidebarSection === 'gitLog'" />
       <FilesPanel v-else />
     </div>
   </aside>
@@ -109,7 +112,7 @@ function selectSidebarSection(id: string) {
   flex: 1 1 auto; min-width: 0; border-left: 1px solid var(--line); padding: 5px 0 16px; overflow-y: auto;
   display: flex; flex-direction: column;
 }
-.sidebar-section-body:has(> :is(.code-hosting, .files-panel)) {
+.sidebar-section-body:has(> :is(.code-hosting, .files-panel, .git-log)) {
   padding-bottom: 2px;
   overflow-y: hidden;
 }

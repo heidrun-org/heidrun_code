@@ -35,6 +35,7 @@ const props = defineProps<{
 /** The number of lines that the pane shows at most. */
 const MAX_ROWS = 6000;
 
+const commit = computed(() => DiffPaneLabel.commit(props.pane.label));
 const absolutePath = computed(() => DiffPaneLabel.parse(props.pane.label));
 /** True when the Git status of the workspace of the pane is read: before, the pane cannot know the Git repository. */
 const isStatusRead = computed(() => git.status[props.pane.workspace_id] !== undefined);
@@ -76,10 +77,17 @@ async function load() {
 	const mine = ++sequence;
 	isLoading.value = true;
 	try {
-		const text = await invoke<string>('git_diff', {
-			root: comparisonRoot,
-			path: comparisonPath,
-		});
+		const comparisonCommit = commit.value;
+		const text = comparisonCommit === null
+			? await invoke<string>('git_diff', {
+				root: comparisonRoot,
+				path: comparisonPath,
+			})
+			: await invoke<string>('gitLogFileDiff', {
+				root: comparisonRoot,
+				commit: comparisonCommit,
+				path: comparisonPath,
+			});
 		if (mine !== sequence) {
 			return;
 		}
@@ -104,7 +112,8 @@ async function load() {
 }
 
 // A routine Git status poll with the same root leaves the comparison and its file watch in place.
-watch([absolutePath, root, isStatusRead], async ([file, comparisonRoot, isReady], _, onCleanup) => {
+watch([absolutePath, root, isStatusRead, commit], async ([file, comparisonRoot, isReady, comparisonCommit], _, onCleanup) => {
+	sequence++;
 	lines.value = [];
 	html.value = [];
 	isTruncated.value = false;
@@ -122,6 +131,11 @@ watch([absolutePath, root, isStatusRead], async ([file, comparisonRoot, isReady]
 		error.value = t('diffPane.outsideRepository', {
 			path: file,
 		});
+		return;
+	}
+
+	if (comparisonCommit !== null) {
+		await load();
 		return;
 	}
 
@@ -201,7 +215,7 @@ async function openInVisualStudioCode() {
 <template>
   <div class="diff-pane">
     <Teleport v-if="controlsHost !== null" :to="controlsHost">
-      <DiffPaneInformationCard :lines="lines" :path="path" :git-status="git.status[pane.workspace_id] ?? null" />
+      <DiffPaneInformationCard :lines="lines" :path="path" :git-status="git.status[pane.workspace_id] ?? null" :commit="commit" />
       <div class="btn-group btn-group-sm" role="group" :aria-label="t('diffPane.display')">
         <label class="btn small btn-check btn-outline theme-secondary" :title="t('diffPane.unifiedTitle')">
           <input v-model="diffMode" type="radio" :name="diffModeName" autocomplete="off" value="unified" />

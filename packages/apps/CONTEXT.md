@@ -28,3 +28,5 @@ The packages that produce the application Heidrun Code. Nothing else lives here.
 
 ## Background
 - The folder `packages` was split into `apps` and `auxiliary` in [issue #120](https://github.com/heidrun-org/heidrun/issues/120).
+
+- The left sidebar Git Log reads recent commits, commit details, and committed file changes from the selected Workspace through the read-only commands in `git_source_control.rs`. `GitLogAuthors` reads hosted avatars for the displayed commits through the shared hosting-service cache. The commit Information card uses the same folder tree as Source Control. See [Git Log sidebar section](../../docs/symbio_spec/user_interface/sidebars.md#4-git-log-sidebar-section).

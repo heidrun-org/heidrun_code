@@ -3,6 +3,7 @@
 // commit button, the group "Staged Changes", and the group "Changes". It shows only the local Git repository.
 // - issue #305
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
+import ChangedFilesViewMenu from "./ChangedFilesViewMenu.vue";
 import Icon from "./Icon.vue";
 import SourceControlMenu from "./SourceControlMenu.vue";
 import { currentGit, git, refreshGit } from "../stores/git";
@@ -111,30 +112,6 @@ const rows = computed(() => Object.fromEntries(groupNames.map((group) => {
     }];
   })];
 })));
-
-const viewItems = computed(() => [
-  {
-    id: 'list',
-    label: t('sourceControlPanel.viewMenu.list'),
-    icon: settings.sourceControlView === 'list' ? 'check2' : undefined,
-  },
-  {
-    id: 'tree',
-    label: t('sourceControlPanel.viewMenu.tree'),
-    icon: settings.sourceControlView === 'tree' ? 'check2' : undefined,
-  },
-  {
-    id: 'expandAll',
-    label: t('sourceControlPanel.viewMenu.expandAll'),
-    hasDividerBefore: true,
-    isDisabled: settings.sourceControlView === 'list',
-  },
-  {
-    id: 'collapseAll',
-    label: t('sourceControlPanel.viewMenu.collapseAll'),
-    isDisabled: settings.sourceControlView === 'list',
-  },
-]);
 
 /**
  * Applies an item from the Source Control view menu.
@@ -377,13 +354,7 @@ function chooseMore(id: string) {
         >
           <Icon name="arrow-clockwise" />
         </button>
-        <SourceControlMenu
-          button-class="btn icon btn-sm icon-button"
-          :icon="settings.sourceControlView === 'tree' ? 'diagram-3' : 'list-ul'"
-          :label="t('sourceControlPanel.viewActions')"
-          :items="viewItems"
-          @choose="chooseView"
-        />
+        <ChangedFilesViewMenu :view="settings.sourceControlView" @choose="chooseView" />
         <SourceControlMenu
           button-class="btn icon btn-sm icon-button"
           icon="three-dots-vertical"

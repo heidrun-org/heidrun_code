@@ -1,7 +1,7 @@
 # Rule: every support for GitHub is also a support for GitLab
 
 - Created: 13 October 2026
-- Last updated: 28 November 2026
+- Last updated: 14 December 2026
 - Status: Maintained rules for agents and tools
 - Related framing: [Project instructions](../../AGENTS.md)
 - Related rules: [Symbiospec Glossary](../symbio_spec/glossary/index.md)
@@ -48,6 +48,7 @@ Each row gives the `gh` command and the matching `glab` command. In the `glab` o
 | Squash and merge | `gh pr merge <number> --squash` | `glab mr merge <number> --squash` |
 | Rebase and merge | `gh pr merge <number> --rebase` | `glab mr merge <number> --rebase` rebases the branch first; the method is a setting of the project (`merge_method`) |
 | Delete the source branch | `--delete-branch` | `--remove-source-branch` |
+| Read commit author accounts | Cached GitHub GraphQL query for a bounded set of full commit identifiers | Cached GitLab GraphQL query with the GET method for a bounded set of full commit identifiers |
 | Read the merge settings of the repository | `gh api repos/{owner}/{repo}` | `glab api projects/:fullpath` |
 
 The option `--attach` of `glab` takes a file path only. It has no alternative text after `#`.
