@@ -18,9 +18,13 @@ Selecting a changed file from Source control focuses the Tab that already shows 
 
 **Open the file** follows the [File view pane opening rules](file_view_pane.md#1-opening-files-and-following-markdown-links). If the file is closed, the new Tab opens in the Workspace that owns the Diff pane. The Diff pane and its Tab layout stay in place. [File opening tests](../../../packages/apps/web_frontend/src/components/DiffPane.test.ts).
 
+Selecting a changed file in [Git Log](../user_interface/sidebars.md#4-git-log-sidebar-section) opens or focuses a Diff pane for that file and commit in the selected Workspace. Herdr saves the selected commit with the Diff pane.
+
 ## 2. Reading the comparison
 
-The comparison is read-only. The Diff pane offers no editing, staging, or committing actions. The comparison uses the last commit of the current branch, called `HEAD` in Git. The comparison includes staged and unstaged content together, whichever sidebar group opened the Diff pane. A text file absent from the last commit is shown as entirely added. [Original Diff pane design](https://github.com/heidrun-org/heidrun_code/issues/885) · [Desktop Git comparison](../../../packages/apps/desktop_tauri/src/git.rs).
+The comparison is read-only. The Diff pane offers no editing, staging, or committing actions. For working changes, the comparison uses the last commit of the current branch, called `HEAD` in Git. The comparison includes staged and unstaged content together, whichever sidebar group opened the Diff pane. A text file absent from the last commit is shown as entirely added. [Original Diff pane design](https://github.com/heidrun-org/heidrun_code/issues/885) · [Desktop Git comparison](../../../packages/apps/desktop_tauri/src/git.rs).
+
+A Git Log comparison shows the selected commit relative to its first parent, or an empty tree for the first commit. A save to the working file does not reload the committed comparison.
 
 Heidrun Code reads the comparison when the Diff pane opens and when its file or repository root changes. If Git status has yet to arrive, the first status starts the read. A routine Git status check with the same repository root leaves the comparison in place. **Refresh** reads both the comparison and Git status for the Workspace of the Diff pane. A saved change to the file on disk automatically refreshes the comparison in the same Tab. The same check applies when an edit is undone and saved again. A result from an earlier read cannot replace the result of a newer read. [Decision 000016](../decisions/2026/12/decision-000016-diff-pane-refresh.md) · [Diff pane component and refresh logic](../../../packages/apps/web_frontend/src/components/DiffPane.vue).
 

@@ -41,10 +41,10 @@ export async function openChatInHeidrun(agent: ChatAgent, chat: Chat, folder: st
 }
 
 /**
- * Starts a chat about an issue or a pull request: a new tab of the selected workspace starts a coding agent, then the coding
+ * Starts a chat about an issue, a pull request, or a commit: a new tab of the selected workspace starts a coding agent, then the coding
  * agent gets the first message "Let's chat about <web address>". The coding agent is the one of the setting "New tab", or
  * Claude when this setting is a terminal (issue #851).
- * @param url - the web address of the issue or of the pull request
+ * @param url - the web address of the issue, pull request, or commit
  * @param label - the name of the new tab, for example "#851"
  * @param folder - the folder of the selected workspace, where the new tab starts
  */

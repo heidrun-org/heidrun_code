@@ -18,6 +18,8 @@ const props = defineProps<{
   path: string | null;
   /** The Git status of the workspace of the pane, or null when it is not read or when there is no Git repository. */
   gitStatus: GitStatus | null;
+  /** The full commit ID for a committed comparison. */
+  commit?: string | null;
 }>();
 
 /** The width of the card: it has a few short rows. */
@@ -72,11 +74,11 @@ function letterText(letter: string | null): string {
           <span class="text-body-secondary">{{ t("diffPane.card.file") }}</span>
           <span class="mono text-break text-end">{{ path ?? "" }}</span>
         </div>
-        <div class="list-group-item d-flex justify-content-between gap-3" data-field="staged">
+        <div v-if="commit == null" class="list-group-item d-flex justify-content-between gap-3" data-field="staged">
           <span class="text-body-secondary">{{ t("diffPane.card.staged") }}</span>
           <span>{{ letterText(letters.staged) }}</span>
         </div>
-        <div class="list-group-item d-flex justify-content-between gap-3" data-field="not-staged">
+        <div v-if="commit == null" class="list-group-item d-flex justify-content-between gap-3" data-field="not-staged">
           <span class="text-body-secondary">{{ t("diffPane.card.notStaged") }}</span>
           <span>{{ letterText(letters.changes) }}</span>
         </div>
@@ -88,14 +90,18 @@ function letterText(letter: string | null): string {
           <span class="text-body-secondary">{{ t("diffPane.card.removed") }}</span>
           <span class="mono minus">−{{ stats.removed }}</span>
         </div>
-        <div class="list-group-item d-flex flex-column gap-1" data-field="last-commit">
+        <div v-if="commit" class="list-group-item d-flex justify-content-between gap-3" data-field="commit">
+          <span class="text-body-secondary">{{ t("diffPane.card.commit") }}</span>
+          <span class="mono" :title="commit">{{ commit.slice(0, 7) }}</span>
+        </div>
+        <div v-if="commit == null" class="list-group-item d-flex flex-column gap-1" data-field="last-commit">
           <span class="text-body-secondary">{{ t("diffPane.card.lastCommit") }}</span>
           <span v-if="gitStatus?.last_sha" class="text-break">
             <span class="mono">{{ gitStatus.last_sha.slice(0, 7) }}</span> {{ gitStatus.last_subject ?? "" }}
           </span>
           <span v-else>{{ t("diffPane.card.noCommit") }}</span>
         </div>
-        <div v-if="lastCommitTime !== null" class="list-group-item d-flex justify-content-between gap-3" data-field="last-commit-date">
+        <div v-if="commit == null && lastCommitTime !== null" class="list-group-item d-flex justify-content-between gap-3" data-field="last-commit-date">
           <span class="text-body-secondary text-nowrap">{{ t("diffPane.card.lastCommitDate") }}</span>
           <span class="text-end"><AbbreviatedTime :milliseconds="lastCommitTime" /></span>
         </div>

@@ -1,0 +1,16 @@
+{
+  "title": "Historique Git",
+  "noRepository": "Aucun dépôt Git dans cet espace de travail.",
+  "loading": "Chargement…",
+  "empty": "Aucun commit pour le moment.",
+  "noMessage": "Aucun message de commit",
+  "files": "Fichiers modifiés",
+  "noFiles": "Aucun fichier modifié.",
+  "message": "Message",
+  "actions": "Actions du commit",
+  "noCommitAddress": "Adresse du commit indisponible",
+  "copyCommit": "Copier l’identifiant du commit",
+  "commitCopied": "Identifiant du commit copié",
+  "commitCopyFailed": "Impossible de copier l’identifiant du commit",
+  "chatAboutCommit": "Discuter de ce commit"
+}

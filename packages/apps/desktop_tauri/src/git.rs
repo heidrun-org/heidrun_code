@@ -482,6 +482,61 @@ pub async fn git_file(root: String, path: String, rev: Option<String>) -> Result
     }
 }
 
+/// True for a full Git object identifier used in a hosted commit lookup.
+fn isCommitIdentifier(commit: &str) -> bool {
+	matches!(commit.len(), 40 | 64) && commit.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+/// True for a project path with at least one group and no path traversal.
+fn isCommitProject(project: &str) -> bool {
+	project.contains('/') && project.split('/').all(|segment| {
+		segment.is_empty() == false && segment != "." && segment != ".."
+			&& segment.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+	})
+}
+
+/// True only for a bounded, read-only query of exact commit author accounts on GitHub or GitLab.
+fn isCommitAuthorsQuery(query: &str, isGitHub: bool) -> bool {
+	let ending = if isGitHub { "\n}\n}" } else { "\n}\n}\n}" };
+	let Some((repository, fields)) = query.strip_prefix("query=query {\n")
+		.and_then(|query| query.strip_suffix(ending))
+		.and_then(|query| query.split_once('\n')) else {
+		return false;
+	};
+	let (project, fieldPrefix, fieldSuffix, limit) = if isGitHub {
+		let Some((owner, name)) = repository.strip_prefix("repository(owner:\"")
+			.and_then(|repository| repository.strip_suffix("\"){"))
+			.and_then(|repository| repository.split_once("\",name:\"")) else {
+			return false;
+		};
+		let project = format!("{owner}/{name}");
+		if project.split('/').count() != 2 {
+			return false;
+		}
+		(project, "object(oid:\"", "\"){... on Commit{author{user{login avatarUrl}}}}", 50)
+	} else {
+		let Some(project) = repository.strip_prefix("project(fullPath:\"")
+			.and_then(|repository| repository.strip_suffix("\"){repository{")) else {
+			return false;
+		};
+		(project.to_owned(), "commit(ref:\"", "\"){author{username avatarUrl}}", 12)
+	};
+	if isCommitProject(&project) == false || fields.is_empty() || fields.lines().count() > limit {
+		return false;
+	}
+	fields.lines().enumerate().all(|(index, field)| {
+		field.strip_prefix(format!("c{index}:{fieldPrefix}").as_str())
+			.and_then(|field| field.strip_suffix(fieldSuffix))
+			.is_some_and(isCommitIdentifier)
+	})
+}
+
+/// True for a hosting service name passed as a separate CLI argument.
+fn isForgeHostname(hostname: &str) -> bool {
+	hostname.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
+		&& hostname.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
+}
+
 /// Read-only calls the app makes, and nothing else: `glab api <path>` (GET only, a path of a project, or the
 /// user who is signed in) and `gh pr list` / `gh issue list` / `gh run list`. `gh issue list` and `gh pr list`
 /// also accept `--search <text>` (issue #374). Anything that could change the forge or run
@@ -492,10 +547,10 @@ pub(crate) fn allowed(tool: &str, args: &[String]) -> bool {
         "glab" => match a.as_slice() {
             ["api", path] => path.starts_with("projects/") || *path == "user",
             ["api", path, "--hostname", hostname] => {
-                path.starts_with("projects/")
-                    && hostname.is_empty() == false
-                    && hostname.as_bytes()[0].is_ascii_alphanumeric()
-                    && hostname.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
+                path.starts_with("projects/") && isForgeHostname(hostname)
+            }
+            ["api", "graphql", "--method", "GET", "-f", query, "--hostname", hostname] => {
+                isCommitAuthorsQuery(query, false) && isForgeHostname(hostname)
             }
             _ => false,
         },
@@ -504,6 +559,9 @@ pub(crate) fn allowed(tool: &str, args: &[String]) -> bool {
             // branch (issue #570). A GET of this one path, with no flag.
             if a == ["api", "repos/{owner}/{repo}"] {
                 return true;
+            }
+            if let ["api", "graphql", "-f", query, "--hostname", hostname] = a.as_slice() {
+                return isCommitAuthorsQuery(query, true) && isForgeHostname(hostname);
             }
             let is_list = matches!(a.get(..2), Some(["pr", "list"]) | Some(["issue", "list"]));
             let read_only = is_list
@@ -824,6 +882,19 @@ Ratelimit-Remaining: 0\nRatelimit-Reset: 1793012400\nRetry-After: 47\n\nRetry la
         assert!(allowed("glab", &v(&["api", "projects/:fullpath/merge_requests?state=opened"])));
         assert!(!allowed("glab", &v(&["api", "-X", "DELETE", "projects/:fullpath"])));
         assert!(!allowed("glab", &v(&["mr", "merge", "1"])));
+        let commit = "0101010101010101010101010101010101010101";
+        let githubQuery = format!(
+            "query=query {{\nrepository(owner:\"team\",name:\"app\"){{\nc0:object(oid:\"{commit}\"){{... on Commit{{author{{user{{login avatarUrl}}}}}}}}\n}}\n}}"
+        );
+        let gitlabQuery = format!(
+            "query=query {{\nproject(fullPath:\"team/app\"){{repository{{\nc0:commit(ref:\"{commit}\"){{author{{username avatarUrl}}}}\n}}\n}}\n}}"
+        );
+        assert!(allowed("gh", &v(&["api", "graphql", "-f", &githubQuery, "--hostname", "github.com"])));
+        assert!(!allowed("gh", &v(&["api", "graphql", "-f", &githubQuery.replace("query {", "mutation {"), "--hostname", "github.com"])));
+        let extraField = gitlabQuery.replace("username avatarUrl", "username avatarUrl publicEmail");
+        assert!(allowed("glab", &v(&["api", "graphql", "--method", "GET", "-f", &gitlabQuery, "--hostname", "gitlab.com"])));
+        assert!(!allowed("glab", &v(&["api", "graphql", "--method", "GET", "-f", &extraField, "--hostname", "gitlab.com"])));
+        assert!(!allowed("glab", &v(&["api", "graphql", "--method", "POST", "-f", &gitlabQuery, "--hostname", "gitlab.com"])));
         assert!(allowed("gh", &v(&["api", "repos/{owner}/{repo}"])));
         assert!(!allowed("gh", &v(&["api", "-X", "PATCH", "repos/{owner}/{repo}"])));
         assert!(!allowed("gh", &v(&["api", "repos/{owner}/{repo}", "-f", "name=x"])));
