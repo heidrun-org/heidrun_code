@@ -543,6 +543,7 @@ const SAVED_OPTIONS: [string, unknown, unknown][] = [
   ["fileSearchMatchCase", false, true],
   ["fileSearchRegularExpression", false, true],
   ["diffMode", "unified", "split"],
+	['diffMarkdownDisplay', 'raw', 'preview'],
   ["agentsActivityScope", "all", "pane"],
   ["historyPeriod", "today", "90"],
   ["historyGroupBy", "ws", "feature"],

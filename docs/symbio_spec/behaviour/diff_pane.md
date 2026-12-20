@@ -1,7 +1,7 @@
 # Diff pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 14 December 2026
+- Last updated: 20 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
@@ -34,4 +34,4 @@ A comparison with no text change shows a message. Examples include an unchanged 
 
 The saved `diffMode` values are `unified` for **Diff**, the default, and `split` for **Side by side**. The old values `file`, `preview`, and `read` fall back to `unified`. **Wrap lines** uses the shared `codeWrap` setting, off by default. [Settings and migration tests](../../../packages/apps/web_frontend/src/stores/settings.test.ts) · [Settings defaults](../../../packages/apps/web_frontend/src/stores/settings.ts).
 
-The **Preview** or **Raw** choice is local to the current Diff pane and file. **Raw** is the default. Changing this choice leaves the layout in place. The preview renders the full versions of the document at the last commit and on disk. A new or deleted file uses an empty document for the missing version. Refresh and automatic file change detection apply while the preview is selected. [Feature request](https://github.com/heidrun-org/heidrun_code/issues/1271).
+Heidrun Code saves the **Preview** or **Raw** choice and uses the saved choice when another Diff pane opens for working changes to any Markdown file. **Raw** is the default until a choice is saved. [Saved display request](https://github.com/heidrun-org/heidrun_code/issues/1278). Changing this choice leaves the layout in place. The preview renders the full versions of the document at the last commit and on disk. A new or deleted file uses an empty document for the missing version. Refresh and automatic file change detection apply while the preview is selected. [Feature request](https://github.com/heidrun-org/heidrun_code/issues/1271).
