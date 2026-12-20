@@ -28,13 +28,13 @@ describe('IssueFixSkill', () => {
 			expect(IssueFixSkill.findMissingValues(skillText)).toEqual([]);
 		});
 
-		it('has a skill that warns and stops when the values are missing', () => {
+		it('reports missing values and stops the workflow steps that depend on them', () => {
 			const skillText = Fs.readFileSync(skillFilePath, 'utf8');
-			expect(skillText).toContain('### When the values are missing');
-			expect(skillText).toContain('The Issue Fix Workflow is not configured in this repository.');
-			expect(skillText).toContain('Do not start the Issue Fix Setup.');
-			expect(skillText).toContain('Never guess or silently apply a value');
-			expect(skillText).toContain('during an issue fix, use only the configured values');
+			const missingValuesSection = skillText.split(/^### When the values are missing\r?$/m)[1]?.split(/^#{1,3} /m)[0];
+			expect(missingValuesSection).toContain('list the missing values');
+			expect(missingValuesSection).toContain('before starting the Issue Fix Setup');
+			expect(missingValuesSection).toContain('before requesting review or merging');
+			expect(missingValuesSection).toContain('only after the developer agrees');
 		});
 
 		it('has a skill with the four parts of the Issue Fix Workflow', () => {
@@ -112,8 +112,14 @@ describe('IssueFixSkill', () => {
 	});
 
 	describe('findValuesNotNamedBySkill', () => {
-		it('finds a value that the skill does not name between quotation marks', () => {
-			const text = '"Target branch" "Worktree creation command" "Worktree folder" "Launch command" "Chat rename"';
+		it('accepts a configuration bullet and quoted names while reporting an omitted value', () => {
+			const text = [
+				'## The values of the repository',
+				'- Launch command: start the application.',
+				'### The template',
+				'- Issue tracker commands: template placeholder.',
+				'"Target branch" "Worktree creation command" "Worktree folder" "Chat rename"',
+			].join('\n');
 			expect(IssueFixSkill.findValuesNotNamedBySkill(text)).toEqual(['Issue tracker commands']);
 		});
 	});
