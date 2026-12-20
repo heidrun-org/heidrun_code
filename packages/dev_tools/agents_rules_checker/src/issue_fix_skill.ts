@@ -67,11 +67,16 @@ export class IssueFixSkill {
 	}
 
 	/**
-	 * Finds the values that a skill text does not name between quotation marks.
+	 * Finds the values that a skill neither lists as configuration nor names in quotation marks.
 	 * @param skillText The text of the file `SKILL.md`.
 	 * @returns The names of the values that the skill does not name.
 	 */
 	static findValuesNotNamedBySkill(skillText: string): string[] {
-		return SkillValues.findValuesNotNamedBySkill(skillText, IssueFixSkill.valueNames);
+		const unlistedValues = SkillValues.findMissingValues(
+			skillText,
+			'## The values of the repository',
+			IssueFixSkill.valueNames,
+		);
+		return SkillValues.findValuesNotNamedBySkill(skillText, unlistedValues);
 	}
 }
