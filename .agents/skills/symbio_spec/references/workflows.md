@@ -29,3 +29,7 @@ Propose screens and navigation derived from approved concepts and behaviour for 
 ## 7. [Create, review and maintain user scenarios](workflow_user_scenarios.md)
 
 Start product design from human goals or generate proposals from existing Symbiospec. Record human approval separately from specification gaps and software verification, and preserve approved journeys during revision and retirement.
+
+## 8. [Project Intent Interview](workflow_project_intent_interview.md)
+
+Use existing sources, ask about the gaps, save a draft that can be resumed, and confirm Project Intent in useful increments.
