@@ -56,7 +56,7 @@ const codeHostingIcon = computed(() => codeHostingForge.value ?? "cloud");
 
 /**
  * The buttons of the sidebar icon bar of the left sidebar: Workspace Explorer, Search in files, Launchers, Source control,
- * Code hosting, and Git Log sidebar sections, in this order.
+ * Git Log, and Code hosting sidebar sections, in this order.
  */
 const sidebarSections = computed((): SidebarSectionButton[] => [
   { id: "files", label: t("filesPanel.sidebarSection"), icon: "folder2", badge: 0 },
@@ -68,8 +68,8 @@ const sidebarSections = computed((): SidebarSectionButton[] => [
     icon: "git",
     badge: (currentGit.value?.changed ?? 0) + (currentGit.value?.untracked ?? 0),
   },
+  { id: "gitLog", label: t("gitLogPanel.title"), icon: "git", badge: 0 },
   { id: "codeHosting", label: t("codeHostingPanel.sidebarSection"), icon: codeHostingIcon.value, badge: 0 },
-  { id: "gitLog", label: t("gitLogPanel.title"), icon: "diagram-2", badge: 0 },
 ]);
 
 function selectSidebarSection(id: string) {

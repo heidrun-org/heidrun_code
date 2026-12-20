@@ -1,10 +1,10 @@
 # Sidebar controls, Needs you, and Clipboard
 
 - Created: 28 November 2026
-- Last updated: 14 December 2026
+- Last updated: 20 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
-- Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155), [issue 1192](https://github.com/heidrun-org/heidrun_code/issues/1192), [issue 1270](https://github.com/heidrun-org/heidrun_code/issues/1270), [issue 1274](https://github.com/heidrun-org/heidrun_code/issues/1274)
+- Related issue: [issue 1155](https://github.com/heidrun-org/heidrun_code/issues/1155), [issue 1192](https://github.com/heidrun-org/heidrun_code/issues/1192), [issue 1270](https://github.com/heidrun-org/heidrun_code/issues/1270), [issue 1274](https://github.com/heidrun-org/heidrun_code/issues/1274), [issue 1277](https://github.com/heidrun-org/heidrun_code/issues/1277)
 
 ## 0. Introduction
 
@@ -18,10 +18,10 @@ Each sidebar shows one [Sidebar section](../glossary/sidebars.md#23-sidebar-sect
 
 | Sidebar | Sections in order from top to bottom |
 | --- | --- |
-| Left sidebar | Workspace Explorer, Search in files, Launchers, Source control, Code hosting, Git Log |
+| Left sidebar | Workspace Explorer, Search in files, Launchers, Source Control, Git Log, Code hosting |
 | Right sidebar | Needs you, Clipboard, Past chats, User activity |
 
-The left side uses a folder, magnifying glass, play button, Git logo, hosting service logo, and branch diagram. Source Control uses the Git diamond and Git Log uses the Bootstrap `diagram-2` icon. Code hosting uses the GitHub or GitLab logo when known and a cloud while the hosting service is unknown. The right side uses a bell, note, chat bubble, and stopwatch.
+The left side uses a folder, magnifying glass, play button, Git diamond for both Source Control and Git Log, and hosting service logo. Code hosting uses the GitHub or GitLab logo when known and a cloud while the hosting service is unknown. The right side uses a bell, note, chat bubble, and stopwatch.
 
 The first button of each Sidebar icon bar collapses or expands that sidebar. Its arrow points toward the edge of the window when expanded and toward the Viewport when collapsed. Command+B toggles the left sidebar. Option+Command+B toggles the right sidebar.
 
@@ -56,4 +56,4 @@ The [Input image previews setting](text_detection.md#3-input-image-previews) con
 
 ## 4. Git Log sidebar section
 
-**Git Log** shows up to 50 recent commits reachable from the selected Workspace's current Git revision. Each row shows a circular author avatar, the commit subject, and a relative date on one line. The subject scrolls sideways on hover when it does not fit. A person icon appears when the author has no available avatar. Selecting a commit opens an Information card to the right of the row with the date and time and the author beneath it. The author row shows the handle and avatar when the hosting service identifies an account, or the Git author name and a person icon. The header has actions to open the commit on its hosting service, copy the full commit identifier, and start a chat with the commit address. The header, full message, and changed files are separated by dividers. The **View changes** menu beside **Changed files** offers **List** and **Tree**, with **Expand All** and **Collapse All** available in Tree. List shows each file icon and name followed by its containing folder. Tree groups files into folders using the same order as [Source Control](source_control.md#2-change-groups-and-rows). Folders begin expanded when the Information card opens and can be folded individually. Git Log remembers its own view preference. Selecting a changed file opens a [Diff pane in the Viewport](../behaviour/diff_pane.md#1-opening-and-restoration) for that commit and keeps the Information card open with its current folder state. The comparison for a merge commit uses the first parent. For the first commit the comparison uses an empty tree. Reading Git Log leaves the Workspace files and Git state unchanged.
+**Git Log** shows up to 50 recent commits reachable from the selected Workspace's current Git revision. Each row begins with a circular author avatar followed by the commit title. The relative time appears immediately after the commit title on the same line when both fit. If only the full commit title fits, the row hides the relative time. If the commit title is too long, the row shortens the commit title with an ellipsis at the right edge and hides the relative time. A person icon appears when the author has no available avatar. Selecting a commit opens an Information card to the right of the row with the date and time and the author beneath it. The author row shows the handle and avatar when the hosting service identifies an account, or the Git author name and a person icon. The header has actions to open the commit on its hosting service, copy the full commit identifier, and start a chat with the commit address. The header, full message, and changed files are separated by dividers. The **View changes** menu beside **Changed files** offers **List** and **Tree**, with **Expand All** and **Collapse All** available in Tree. List shows each file icon and name followed by its containing folder. Tree groups files into folders using the same order as [Source Control](source_control.md#2-change-groups-and-rows). Folders begin expanded when the Information card opens and can be folded individually. Git Log remembers its own view preference. Selecting a changed file opens a [Diff pane in the Viewport](../behaviour/diff_pane.md#1-opening-and-restoration) for that commit and keeps the Information card open with its current folder state. The comparison for a merge commit uses the first parent. For the first commit the comparison uses an empty tree. Reading Git Log leaves the Workspace files and Git state unchanged.
