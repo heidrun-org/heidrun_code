@@ -119,7 +119,7 @@ describe("Sidebar icon bar of the left sidebar", () => {
   it("shows the six left sidebar sections in order", async () => {
     const { wrapper } = await mountSidebar();
     const buttons = wrapper.findAll(".sidebar-icon-bar [role=tab]");
-    expect(buttons.map((button) => button.attributes("aria-label"))).toEqual(["Workspace Explorer", "Search in files", "Launchers", "Source Control", "Code hosting", "Git Log"]);
+    expect(buttons.map((button) => button.attributes("aria-label"))).toEqual(["Workspace Explorer", "Search in files", "Launchers", "Source Control", "Git Log", "Code hosting"]);
     expect(buttons[0].attributes("title")).toBe("Workspace Explorer");
     expect(buttons.map((button) => button.attributes("role"))).toEqual(["tab", "tab", "tab", "tab", "tab", "tab"]);
     expect(wrapper.get(".sidebar-icon-bar .icons").attributes("aria-label")).toBe("Left sidebar");
@@ -129,7 +129,7 @@ describe("Sidebar icon bar of the left sidebar", () => {
 		const { wrapper } = await mountSidebar();
 		const icons = wrapper.findAll('.sidebar-icon-bar [role=tab] i.bi');
 		expect(icons.map((icon) => icon.classes()[1])).toEqual([
-			'bi-folder2', 'bi-search', 'bi-play-circle', 'bi-git', 'bi-cloud', 'bi-diagram-2',
+			'bi-folder2', 'bi-search', 'bi-play-circle', 'bi-git', 'bi-git', 'bi-cloud',
 		]);
 	});
 
@@ -199,18 +199,11 @@ describe("Sidebar icon bar of the left sidebar", () => {
 		await flushPromises();
 
 		const firstRow = wrapper.get('.git-log-row');
-		expect(firstRow.get('[data-scroll]').text()).toBe('Update the guide');
+		expect(firstRow.get('.git-log-subject').text()).toBe('Update the guide');
 		expect(firstRow.get('time').text()).toBe('3 days ago');
 		expect(firstRow.get('img').attributes('src')).toBe(avatar);
 		expect(wrapper.findAll('.git-log-row img')).toHaveLength(2);
 		expect(vi.mocked(invoke).mock.calls.filter(([command]) => command === 'forge_cli_cached')).toHaveLength(1);
-		const subject = firstRow.get('[data-scroll]');
-		Object.defineProperty(subject.element, 'clientWidth', { value: 100 });
-		Object.defineProperty(subject.element.firstElementChild, 'scrollWidth', { value: 200 });
-		await firstRow.trigger('pointerenter');
-		expect(subject.classes()).toContain('is-scrolling');
-		await firstRow.trigger('pointerleave');
-		expect(subject.classes()).not.toContain('is-scrolling');
 		await wrapper.get('.git-log-row').trigger('click');
 		await flushPromises();
 		const card = wrapper.get('.git-log-card .bs-popover-end');
@@ -373,9 +366,9 @@ describe("Sidebar icon bar of the left sidebar", () => {
 
   it("shows the sidebar section Code hosting after a click on its button, and remembers it", async () => {
     const { wrapper } = await mountSidebar();
-    await wrapper.findAll(".sidebar-icon-bar [role=tab]")[4].trigger("click");
+    await wrapper.findAll(".sidebar-icon-bar [role=tab]")[5].trigger("click");
     expect(settings.leftSidebarSection).toBe("codeHosting");
-    expect(wrapper.findAll(".sidebar-icon-bar [role=tab]").map((button) => button.classes("on"))).toEqual([false, false, false, false, true, false]);
+    expect(wrapper.findAll(".sidebar-icon-bar [role=tab]").map((button) => button.classes("on"))).toEqual([false, false, false, false, false, true]);
     expect(wrapper.find("launchers-panel-stub").exists()).toBe(false);
     expect(wrapper.find("source-control-panel-stub").exists()).toBe(false);
     expect(wrapper.find("files-panel-stub").exists()).toBe(false);

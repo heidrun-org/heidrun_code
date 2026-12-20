@@ -6,7 +6,6 @@ import { writeToClipboard } from '../lib/clipboard';
 import { agoText } from '../lib/chat_dates';
 import { GitLogAuthors, type GitLogAuthor } from '../lib/git_log_authors';
 import { refContext, type RefContext } from '../lib/refs';
-import { startScrolling, stopScrolling } from '../lib/scroll_on_hover';
 import { locale, t } from '../i18n/index';
 import { chatAboutReference } from '../stores/chat_open';
 import { currentGit } from '../stores/git';
@@ -15,7 +14,6 @@ import { state, toast } from '../stores/session';
 import GitLogChangedFiles from './GitLogChangedFiles.vue';
 import Icon from './Icon.vue';
 import InformationCard from './InformationCard.vue';
-import ScrollingLine from './ScrollingLine.vue';
 
 /** A commit row returned by Git. */
 type GitLogCommit = {
@@ -245,7 +243,7 @@ async function openFileDiff(commit: string, file: string): Promise<void> {
             :prepare="() => prepareCommit(commit.id)"
             @dismiss="dismissCommit(commit.id)"
           >
-            <div class="git-log-row d-flex align-items-center gap-2" @pointerenter="startScrolling" @pointerleave="stopScrolling">
+            <div class="git-log-row d-flex align-items-center gap-2">
               <img
                 v-if="avatarFor(authors.get(commit.id))"
                 class="git-log-avatar"
@@ -256,12 +254,14 @@ async function openFileDiff(commit: string, file: string): Promise<void> {
                 @error="brokenAvatars.add(authors.get(commit.id)?.avatarUrl ?? '')"
               />
               <Icon v-else name="person-circle" class="git-log-avatar text-body-secondary" />
-              <ScrollingLine class="git-log-subject">{{ commit.subject || t('gitLogPanel.noMessage') }}</ScrollingLine>
-              <time
-                class="git-log-relative-date text-body-secondary"
-                :datetime="commit.date"
-                :title="fullDate.format(new Date(commit.date))"
-              >{{ agoText(Date.parse(commit.date), Date.now()) }}</time>
+              <div class="git-log-row-text">
+                <span class="git-log-subject">{{ commit.subject || t('gitLogPanel.noMessage') }}</span>
+                <time
+                  class="git-log-relative-date text-body-secondary"
+                  :datetime="commit.date"
+                  :title="fullDate.format(new Date(commit.date))"
+                >{{ agoText(Date.parse(commit.date), Date.now()) }}</time>
+              </div>
             </div>
             <template #card="{ close }">
               <div v-if="commitId === commit.id" class="git-log-details">
@@ -344,7 +344,18 @@ async function openFileDiff(commit: string, file: string): Promise<void> {
 .git-log-card.information-card-part { margin: 0; padding: 0; border-radius: 0; }
 .git-log-card:focus-visible { outline-offset: -2px; }
 .git-log-row { min-width: 0; padding: 4px 14px; white-space: nowrap; }
-.git-log-subject { min-width: 0; flex: 0 1 auto; }
+/* The date wraps as a whole and is clipped below the first line when space runs out. */
+.git-log-row-text {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 0.5rem;
+  height: 1.5em;
+  line-height: 1.5em;
+  overflow: hidden;
+}
+.git-log-subject { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .git-log-relative-date { flex: 0 0 auto; font-size: 0.85em; }
 .git-log-details { padding: 12px 16px; max-height: 70vh; overflow: auto; }
 .git-log-byline { min-width: 0; overflow-wrap: anywhere; }
