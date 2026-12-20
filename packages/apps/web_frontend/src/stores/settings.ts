@@ -250,6 +250,8 @@ const defaults = {
   showStatusItem: true,
   /** Diff pane: the "unified" diff or the "split" diff, side by side. */
   diffMode: "unified" as "unified" | "split",
+	/** Diff pane: the saved display for working changes to Markdown files. */
+	diffMarkdownDisplay: 'raw' as 'raw' | 'preview',
   /** Side-by-side diff: share of the width for the old version (0.5 = middle). */
   splitRatio: 0.5,
   /** Language of the user interface. */
@@ -381,6 +383,7 @@ const defaults = {
 const ALLOWED_VALUES: Record<string, readonly unknown[]> = {
   rightSidebarSection: ["toHandle", "notes", "chats", "userActivity"],
   diffMode: ["unified", "split"],
+	diffMarkdownDisplay: ['raw', 'preview'],
   filesOutsideWorkspace: ["ask", "open", "openDefault", "never"],
   sourceControlView: ['list', 'tree'],
   gitLogFilesView: ['list', 'tree'],

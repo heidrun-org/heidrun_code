@@ -60,8 +60,7 @@ const isTruncated = ref(false);
 const error = ref("");
 const isLoading = ref(false);
 const canPreviewMarkdown = computed(() => commit.value === null && isMarkdown(path.value));
-const markdownDisplay = ref<'raw' | 'preview'>('raw');
-const isMarkdownPreview = computed(() => canPreviewMarkdown.value && markdownDisplay.value === 'preview');
+const isMarkdownPreview = computed(() => canPreviewMarkdown.value && settings.diffMarkdownDisplay === 'preview');
 const previewVersions = ref<{ before: string; after: string } | null>(null);
 const previewError = ref('');
 const previewHtml = computed(() => {
@@ -71,8 +70,8 @@ const previewHtml = computed(() => {
 	const { before, after } = previewVersions.value;
 	return MarkdownDiff.render(before, after, settings.diffMode);
 });
-watch(isMarkdownPreview, (isPreview) => {
-	if (isPreview) {
+watch(() => settings.diffMarkdownDisplay, () => {
+	if (isMarkdownPreview.value) {
 		previewVersions.value = null;
 		previewError.value = '';
 		void load();
@@ -162,7 +161,6 @@ async function loadPreview(root: string, path: string, patch: string, request: n
 // A routine Git status poll with the same root leaves the comparison and its file watch in place.
 watch([absolutePath, root, isStatusRead, commit], async ([file, comparisonRoot, isReady, comparisonCommit], _, onCleanup) => {
 	sequence++;
-	markdownDisplay.value = 'raw';
 	previewVersions.value = null;
 	previewError.value = '';
 	lines.value = [];
@@ -279,11 +277,11 @@ async function openInVisualStudioCode() {
       </div>
       <div v-if="canPreviewMarkdown" class="btn-group btn-group-sm" role="group" :aria-label="t('diffPane.markdownDisplay')">
         <label class="btn small btn-check btn-outline theme-secondary" :title="t('diffPane.previewTitle')">
-          <input v-model="markdownDisplay" type="radio" :name="markdownDisplayName" autocomplete="off" value="preview" />
+          <input v-model="settings.diffMarkdownDisplay" type="radio" :name="markdownDisplayName" autocomplete="off" value="preview" />
           {{ t('diffPane.preview') }}
         </label>
         <label class="btn small btn-check btn-outline theme-secondary" :title="t('diffPane.rawTitle')">
-          <input v-model="markdownDisplay" type="radio" :name="markdownDisplayName" autocomplete="off" value="raw" />
+          <input v-model="settings.diffMarkdownDisplay" type="radio" :name="markdownDisplayName" autocomplete="off" value="raw" />
           {{ t('diffPane.raw') }}
         </label>
       </div>
@@ -329,8 +327,8 @@ async function openInVisualStudioCode() {
         <div v-if="previewError !== ''" class="empty err">{{ previewError }}</div>
         <article
           v-else-if="previewHtml !== null"
-          class="md-doc markdown-preview"
-          :class="{ 'markdown-preview-split full': settings.diffMode === 'split' }"
+          class="md-doc full markdown-preview"
+          :class="{ 'markdown-preview-split': settings.diffMode === 'split' }"
           :style="{ '--markdown-split-ratio': settings.splitRatio }"
           v-html="previewHtml"
           @click.prevent

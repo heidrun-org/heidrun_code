@@ -121,6 +121,7 @@ beforeEach(() => {
   listenMock.mockResolvedValue(unlistenMock);
   git.status = { w1: makeStatus([{ path: "src/main.ts", status: ".M" }]) };
   settings.diffMode = "unified";
+	settings.diffMarkdownDisplay = 'raw';
   settings.codeWrap = false;
 });
 
@@ -174,7 +175,7 @@ describe("DiffPane (issue #885)", () => {
 		await controls().get('input[value="preview"]').setValue();
 		await flushPromises();
 
-		expect(wrapper.get('.markdown-preview h1').text()).toBe('Guide');
+		expect(wrapper.get('.markdown-preview.full h1').text()).toBe('Guide');
 		expect(wrapper.get('.markdown-preview li').text()).toBe('Keep this item.');
 		expect(wrapper.findAll('.diff-block-added')).toHaveLength(1);
 		expect(wrapper.findAll('.diff-block-removed')).toHaveLength(0);
@@ -189,7 +190,7 @@ describe("DiffPane (issue #885)", () => {
 		await split.setValue();
 		expect(settings.diffMode).toBe('split');
 		expect(preview.element.checked).toBe(true);
-		const cells = wrapper.findAll('.markdown-preview-split .markdown-preview-cell');
+		const cells = wrapper.findAll('.markdown-preview-split.full .markdown-preview-cell');
 		expect(cells).toHaveLength(6);
 		expect(cells[0].get('h1').text()).toBe('Guide');
 		expect(cells[1].get('h1').text()).toBe('Guide');
@@ -197,12 +198,21 @@ describe("DiffPane (issue #885)", () => {
 		expect(cells[3].get('p.diff-block-added a .diff-text-added').text()).toBe('production');
 
 		await controls().get('input[value="raw"]').setValue();
+		expect(settings.diffMarkdownDisplay).toBe('raw');
 		expect(wrapper.find('.markdown-preview').exists()).toBe(false);
 		expect(split.element.checked).toBe(true);
 		expect(wrapper.findAll('.split2 .side')).toHaveLength(2);
 		await controls().get('input[value="unified"]').setValue();
 		expect(wrapper.find('tr.add').exists()).toBe(true);
 		expect(controls().get<HTMLInputElement>('input[value="raw"]').element.checked).toBe(true);
+
+		await controls().get('input[value="preview"]').setValue();
+		wrapper.unmount();
+		const otherFile = mountDiffPane('Heidrun diff: /work/project/CONTRIBUTING.md');
+		await flushPromises();
+
+		expect(controls().get<HTMLInputElement>('input[value="preview"]').element.checked).toBe(true);
+		expect(otherFile.get('.markdown-preview h1').text()).toBe('Guide');
 	});
 
 	it('shows replaced words and highlights only the changed item of a rendered list', async () => {

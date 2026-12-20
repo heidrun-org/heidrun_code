@@ -1,7 +1,7 @@
 # Diff pane controls
 
 - Created: 28 November 2026
-- Last updated: 14 December 2026
+- Last updated: 20 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1150](https://github.com/heidrun-org/heidrun_code/issues/1150)
@@ -32,4 +32,4 @@ The comparison occupies the place of the terminal. While the first comparison is
 
 For a pair of removed and added lines, the Diff pane gives each changed part of the text a stronger red or green background over the existing line color. Text between edits keeps the line background, and syntax colors stay visible. The highlights appear in both **Diff** and **Side by side**, with **Wrap lines** on or off. Lines without a corresponding line use the existing line color. [Decision 000010](../decisions/2026/11/decision-000010-diff-pane-highlights.md).
 
-**Preview** shows the formatted document with unchanged content in place. In **Side by side**, the committed version is on the left and the working version is on the right. Corresponding document blocks share a row. A light green or red background spans each changed paragraph, heading, or list item. A stronger background marks the added or removed words within that block when the two blocks can be paired. When a source change has no visible effect on the preview, the area says so. [Feature request and visual reference](https://github.com/heidrun-org/heidrun_code/issues/1271).
+**Preview** shows the formatted document with unchanged content in place. Text wraps at the available width of the Diff pane in **Diff** and at the available width of each column in **Side by side**. [Preview width request](https://github.com/heidrun-org/heidrun_code/issues/1278). In **Side by side**, the committed version is on the left and the working version is on the right. Corresponding document blocks share a row. A light green or red background spans each changed paragraph, heading, or list item. A stronger background marks the added or removed words within that block when the two blocks can be paired. When a source change has no visible effect on the preview, the area says so. [Feature request and visual reference](https://github.com/heidrun-org/heidrun_code/issues/1271).
