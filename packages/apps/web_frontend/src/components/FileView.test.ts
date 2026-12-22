@@ -89,7 +89,7 @@ function answer(command: string, args: Record<string, string>) {
   if (command === "file_image") {
     return { url: 'data:image/png;base64,AAAA', camera: 'Sample Camera', capturedAt: null };
   }
-  if (command === 'html_preview_open' || command === 'videoPreviewOpen') {
+  if (command === 'html_preview_open' || command === 'mediaPreviewOpen') {
     return { key: "secret-1", address: "http://127.0.0.1:52000/secret-1/" };
   }
   return null;
@@ -411,7 +411,7 @@ describe("FileView (issue #714)", () => {
     const player = wrapper.get('video');
     expect(player.attributes('src')).toBe('http://127.0.0.1:52000/secret-1/movies/sample%20clip.MP4?revision=0');
     expect(player.attributes('controls')).toBeDefined();
-    expect(invokeMock).toHaveBeenCalledWith('videoPreviewOpen', { root: '/work/project', path: 'movies/sample clip.MP4' });
+    expect(invokeMock).toHaveBeenCalledWith('mediaPreviewOpen', { root: '/work/project', path: 'movies/sample clip.MP4' });
     expect(wrapper.find('.code-editor-stub').exists()).toBe(false);
 
     await player.trigger('error');
@@ -419,6 +419,45 @@ describe("FileView (issue #714)", () => {
     wrapper.unmount();
     expect(invokeMock).toHaveBeenCalledWith('html_preview_close', { key: 'secret-1' });
   });
+
+	it.each(['MP3', 'wav', 'webm'])('plays %s audio in the File view pane', async (extension) => {
+		const path = `audio/sample clip.${extension}`;
+		const wrapper = mountFileView(`Heidrun file view: /work/project/${path}`);
+		await flushPromises();
+
+		if (extension === 'webm') {
+			const video = wrapper.get('video');
+			Object.defineProperty(video.element, 'videoWidth', {
+				value: 640,
+				configurable: true,
+			});
+			await video.trigger('loadedmetadata');
+			expect(wrapper.find('audio').exists()).toBe(false);
+
+			Object.defineProperties(video.element, {
+				videoWidth: { value: 0 },
+				videoHeight: { value: 0 },
+			});
+			await video.trigger('loadedmetadata');
+		}
+
+		const player = wrapper.get('audio');
+		expect(player.attributes('src')).toBe(`http://127.0.0.1:52000/secret-1/audio/sample%20clip.${extension}?revision=0`);
+		expect(player.attributes('controls')).toBeDefined();
+		expect(player.attributes('autoplay')).toBeUndefined();
+		expect(invokeMock).toHaveBeenCalledWith('mediaPreviewOpen', {
+			root: '/work/project',
+			path,
+		});
+		expect(wrapper.find('.code-editor-stub').exists()).toBe(false);
+
+		await player.trigger('error');
+		expect(wrapper.get('[role="alert"]').text()).toBe('This audio file could not be played.');
+		wrapper.unmount();
+		expect(invokeMock).toHaveBeenCalledWith('html_preview_close', {
+			key: 'secret-1',
+		});
+	});
 
   it("shows the error of the backend when the file cannot be read", async () => {
     invokeMock.mockImplementation(async (command: string) => {

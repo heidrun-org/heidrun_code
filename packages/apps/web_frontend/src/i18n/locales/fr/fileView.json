@@ -47,6 +47,7 @@
   "provenance.field.signedAt": "Heure de signature",
   "provenance.actions": "Actions déclarées",
   "provenance.unavailable": "Impossible de lire les informations d’identification du contenu localement.",
+  "audioLoadFailed": "Ce fichier audio ne peut pas être lu.",
   "videoLoadFailed": "Cette vidéo ne peut pas être lue.",
   "markdownLabel": "Affichage Markdown",
   "preview": "Aperçu",
