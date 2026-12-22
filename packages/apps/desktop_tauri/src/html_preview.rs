@@ -2,7 +2,7 @@
 //! project, and the images, the style sheets, the scripts, and the data files next to it, to a frame of the file view
 //! pane (issues #925 and #930).
 //!
-//! A video preview uses the same server with a key limited to one file and supports byte ranges for seeking.
+//! A media preview uses the same server with a key limited to one file and supports byte ranges for seeking.
 //!
 //! The address is `http://127.0.0.1:<port>/<secret key>/<path inside the project>`. The server runs only while an HTML
 //! preview is open, on a free port. Each preview gets its own random secret key, and the key gives the project folder,
@@ -60,11 +60,11 @@ document.addEventListener("click", function (event) {
 </script>
 "#;
 
-/// An HTML preview can read its project. A video preview can read only the selected file.
+/// An HTML preview can read its project. A media preview can read only the selected file.
 #[derive(Clone)]
 struct PreviewScope {
     root: String,
-    videoPath: Option<String>,
+    mediaPath: Option<String>,
 }
 
 type Keys = Arc<Mutex<HashMap<String, PreviewScope>>>;
@@ -102,19 +102,20 @@ pub async fn html_preview_open(state: State<'_, HtmlPreviewState>, root: String)
     state.open(root).await
 }
 
-/// Opens a preview of one supported video chosen in the File view pane.
+/// Opens a preview of one supported audio or video file chosen in the File view pane.
 #[tauri::command]
-pub async fn videoPreviewOpen(
+pub async fn mediaPreviewOpen(
     state: State<'_, HtmlPreviewState>,
     root: String,
     path: String,
 ) -> Result<HtmlPreviewOpening, String> {
-    if mime_type(&path).starts_with("video/") == false {
-        return Err("unsupported video format".into());
+    let mime = mime_type(&path);
+    if mime.starts_with("video/") == false && mime.starts_with("audio/") == false {
+        return Err("unsupported audio or video format".into());
     }
     not_in_git_dir(&path)?;
     full_path(&root, &path)?;
-    state.openScoped(PreviewScope { root, videoPath: Some(path) }).await
+    state.openScoped(PreviewScope { root, mediaPath: Some(path) }).await
 }
 
 /// Closes an HTML preview: forgets its secret key, and stops the server when no preview is open.
@@ -126,7 +127,7 @@ pub fn html_preview_close(state: State<'_, HtmlPreviewState>, key: String) {
 impl HtmlPreviewState {
     async fn open(&self, root: String) -> Result<HtmlPreviewOpening, String> {
         crate::git::known_root(&root)?;
-        self.openScoped(PreviewScope { root, videoPath: None }).await
+        self.openScoped(PreviewScope { root, mediaPath: None }).await
     }
 
     /// Registers the key while holding the server lock, so closing another preview cannot stop the server in between.
@@ -194,7 +195,7 @@ fn router(keys: Keys, port: u16) -> Router {
 }
 
 enum PreviewContent {
-    Video(&'static str, PathBuf),
+    Media(&'static str, PathBuf),
     Document(Response<Vec<u8>>),
 }
 
@@ -206,14 +207,14 @@ async fn serve(AxumState((keys, port)): AxumState<(Keys, u16)>, request: Request
     }
     let path = request.uri().path().to_string();
     let content = tokio::task::spawn_blocking(move || match resolveFile(&keys, &path) {
-        Ok((mime, file)) if mime.starts_with("video/") => PreviewContent::Video(mime, file),
+        Ok((mime, file)) if mime.starts_with("video/") || mime.starts_with("audio/") => PreviewContent::Media(mime, file),
         Ok((mime, file)) => PreviewContent::Document(readFile(mime, file)),
         Err((status, message)) => PreviewContent::Document(error(status, message)),
     }).await;
     match content {
-        Ok(PreviewContent::Video(mime, file)) => {
-            // The browser requests parts of a video when loading metadata and seeking.
-            let mime = mime.parse().expect("fixed video media type");
+        Ok(PreviewContent::Media(mime, file)) => {
+            // The browser requests parts of a media file when loading metadata and seeking.
+            let mime = mime.parse().expect("fixed audio or video media type");
             let mut response = ServeFile::new_with_mime(file, &mime).oneshot(request).await.unwrap().map(Body::new);
             setPreviewHeaders(response.headers_mut());
             response
@@ -265,7 +266,7 @@ fn error(status: StatusCode, message: String) -> Response<Vec<u8>> {
 fn resolveFile(keys: &Keys, addressPath: &str) -> Result<(&'static str, PathBuf), (StatusCode, String)> {
     let (key, path) = split(addressPath).ok_or((StatusCode::NOT_FOUND, "bad address".to_string()))?;
     let scope = keys.lock().unwrap().get(&key).cloned().ok_or((StatusCode::NOT_FOUND, "unknown key".to_string()))?;
-    if scope.videoPath.as_ref().is_some_and(|videoPath| videoPath != &path) {
+    if scope.mediaPath.as_ref().is_some_and(|mediaPath| mediaPath != &path) {
         return Err((StatusCode::NOT_FOUND, "unknown file".into()));
     }
     not_in_git_dir(&path).map_err(|error| (StatusCode::FORBIDDEN, error))?;
@@ -274,7 +275,7 @@ fn resolveFile(keys: &Keys, addressPath: &str) -> Result<(&'static str, PathBuf)
     Ok((mime_type(&path), file))
 }
 
-/// Reads a non-video file, with the link script for an HTML page.
+/// Reads a non-media file, with the link script for an HTML page.
 fn read(mime: &'static str, real: PathBuf) -> Result<Vec<u8>, (StatusCode, String)> {
     let meta = std::fs::metadata(&real).map_err(|e| (StatusCode::NOT_FOUND, e.to_string()))?;
     if meta.is_file() == false {
@@ -365,7 +366,7 @@ mod tests {
 
     /// The keys of a server with one key, `secret`, for the project.
     fn keys_of(root: &str) -> Keys {
-        Arc::new(Mutex::new(HashMap::from([("secret".to_string(), PreviewScope { root: root.to_string(), videoPath: None })])))
+        Arc::new(Mutex::new(HashMap::from([("secret".to_string(), PreviewScope { root: root.to_string(), mediaPath: None })])))
     }
 
     fn request(
@@ -458,26 +459,28 @@ mod tests {
     }
 
     #[test]
-    fn streams_video_ranges_and_limits_the_key_to_the_selected_file() {
-        let root = project("video");
-        let path = "reports/sample clip.mp4";
-        std::fs::write(PathBuf::from(&root).join(path), b"0123456789").unwrap();
-        let keys = Arc::new(Mutex::new(HashMap::from([(
-            "secret".to_string(),
-            PreviewScope { root, videoPath: Some(path.to_string()) },
-        )])));
-        let address = "/secret/reports/sample%20clip.mp4";
+    fn streamsMediaRangesAndLimitsTheKeyToTheSelectedFile() {
+        for (extension, expectedContentType) in [("mp4", "video/mp4"), ("mp3", "audio/mpeg"), ("wav", "audio/wav")] {
+            let root = project(extension);
+            let path = format!("reports/sample clip.{extension}");
+            std::fs::write(PathBuf::from(&root).join(&path), b"0123456789").unwrap();
+            let keys = Arc::new(Mutex::new(HashMap::from([(
+                "secret".to_string(),
+                PreviewScope { root, mediaPath: Some(path) },
+            )])));
+            let address = format!("/secret/reports/sample%20clip.{extension}");
 
-        let response = request(&keys, 4000, &Method::GET, "127.0.0.1:4000", address, Some("bytes=2-5"));
-        assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
-        assert_eq!(response.headers()[header::CONTENT_TYPE], "video/mp4");
-        assert_eq!(response.headers()[header::CONTENT_RANGE], "bytes 2-5/10");
-        assert_eq!(response.body(), b"2345");
+            let response = request(&keys, 4000, &Method::GET, "127.0.0.1:4000", &address, Some("bytes=2-5"));
+            assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+            assert_eq!(response.headers()[header::CONTENT_TYPE], expectedContentType);
+            assert_eq!(response.headers()[header::CONTENT_RANGE], "bytes 2-5/10");
+            assert_eq!(response.body(), b"2345");
 
-        let head = respond(&keys, 4000, &Method::HEAD, "127.0.0.1:4000", address);
-        assert_eq!(head.headers()[header::CONTENT_LENGTH], "10");
-        assert!(head.body().is_empty());
-        assert_eq!(get(&keys, "reports/index.html").status(), StatusCode::NOT_FOUND);
+            let head = respond(&keys, 4000, &Method::HEAD, "127.0.0.1:4000", &address);
+            assert_eq!(head.headers()[header::CONTENT_LENGTH], "10");
+            assert!(head.body().is_empty());
+            assert_eq!(get(&keys, "reports/index.html").status(), StatusCode::NOT_FOUND);
+        }
     }
 
     #[test]

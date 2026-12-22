@@ -69,7 +69,9 @@ type PreviewOpening = { key: string; address: string };
 const absolutePath = computed(() => FileViewLabel.parse(props.pane.label));
 const isMarkdownFile = computed(() => isMarkdown(absolutePath.value));
 const fileName = computed(() => absolutePath.value?.split('/').pop() ?? '');
-const isVideoFile = computed(() => /\.(mp4|m4v|mov|webm|ogv)$/i.test(fileName.value));
+const isAudioFile = computed(() => /\.(mp3|wav)$/i.test(fileName.value));
+const isWebmFile = computed(() => /\.webm$/i.test(fileName.value));
+const isVideoFile = computed(() => /\.(mp4|m4v|mov|ogv)$/i.test(fileName.value));
 const isHtmlFile = computed(() => HtmlPreview.isHtml(absolutePath.value));
 /** A Markdown file and an HTML file have the buttons "Preview" and "Raw" (issue #925). */
 const hasPreview = computed(() => isMarkdownFile.value || isHtmlFile.value);
@@ -149,8 +151,11 @@ watch([isMetadataOpen, image], async ([isOpen, fileImage], _, onCleanup) => {
   metadataStatus.value = metadataResult.status === 'fulfilled' ? 'ready' : 'unavailable';
 });
 
-const videoAddress = ref('');
-const videoRevision = ref(0);
+const isMediaFile = computed(() => isAudioFile.value || isVideoFile.value || isWebmFile.value);
+const isAudioOnlyWebm = ref(false);
+const isAudioPlayer = computed(() => isAudioFile.value || isAudioOnlyWebm.value);
+const mediaAddress = ref('');
+const mediaRevision = ref(0);
 const mediaFailed = ref(false);
 const imageDetails = computed(() => [
   fileName.value,
@@ -158,6 +163,13 @@ const imageDetails = computed(() => [
   image.value?.camera,
   image.value?.capturedAt,
 ].filter(Boolean).join(' · '));
+
+function readVideoDimensions(event: Event) {
+  const video = event.currentTarget;
+  if (isWebmFile.value && video instanceof HTMLVideoElement && video.videoWidth === 0 && video.videoHeight === 0) {
+    isAudioOnlyWebm.value = true;
+  }
+}
 
 function readImageDimensions(event: Event) {
   // A vector image has no fixed pixel resolution. WebKit can report its displayed size as naturalWidth.
@@ -171,7 +183,7 @@ function readImageDimensions(event: Event) {
 }
 /** The address of the HTML file in Preview, `http://127.0.0.1:<port>/<secret key>/<path>`, or an empty text. */
 const htmlAddress = ref("");
-/** The secret key of the open HTML or video preview, which the desktop application forgets when the preview closes, or null. */
+/** The secret key of the open HTML or media preview, which the desktop application forgets when the preview closes, or null. */
 let previewKey: string | null = null;
 const htmlFrame = ref<HTMLIFrameElement | null>(null);
 const error = ref("");
@@ -191,7 +203,7 @@ const markdownMode = computed({
 const markdownModeName = `file-view-markdown-mode-${useId()}`;
 /** The Markdown preview uses the whole width of the pane, or a column of about 80 characters (issue 897). */
 const markdownWidthClass = computed(() => (settings.markdownWrapAt80Columns ? "wrap-at-80-columns" : "full"));
-const isCodeShown = computed(() => isLoading.value === false && error.value === "" && image.value === null && videoAddress.value === '' && isPreview.value === false);
+const isCodeShown = computed(() => isLoading.value === false && error.value === "" && image.value === null && mediaAddress.value === '' && isPreview.value === false);
 /** The reason why the file cannot be edited, for example a binary file, or an empty text when it can be edited. */
 const readOnlyReason = ref("");
 /** The edit of the pane, when the file of the pane can be edited and is shown as code. */
@@ -222,8 +234,9 @@ async function load() {
   isMetadataOpen.value = false;
   image.value = null;
   imageDimensions.value = '';
-  videoAddress.value = '';
-  videoRevision.value = 0;
+  mediaAddress.value = '';
+  isAudioOnlyWebm.value = false;
+  mediaRevision.value = 0;
   mediaFailed.value = false;
   htmlAddress.value = "";
   closePreview();
@@ -252,9 +265,9 @@ async function load() {
       }
       return;
     }
-    if (isVideoFile.value || (isPreview.value && isHtmlFile.value)) {
-      const opening = isVideoFile.value
-        ? await invoke<PreviewOpening>('videoPreviewOpen', resolved)
+    if (isMediaFile.value || (isPreview.value && isHtmlFile.value)) {
+      const opening = isMediaFile.value
+        ? await invoke<PreviewOpening>('mediaPreviewOpen', resolved)
         : await invoke<PreviewOpening>('html_preview_open', { root: resolved.root });
       if (mine !== sequence) {
         void invoke("html_preview_close", { key: opening.key }).catch(() => {});
@@ -262,8 +275,8 @@ async function load() {
       }
       previewKey = opening.key;
       const address = HtmlPreview.fileAddress(opening.address, resolved.path);
-      if (isVideoFile.value) {
-        videoAddress.value = address;
+      if (isMediaFile.value) {
+        mediaAddress.value = address;
       } else {
         htmlAddress.value = address;
       }
@@ -381,10 +394,11 @@ async function onFileChanged() {
   if (resolved === null || isLoading.value) {
     return;
   }
-  if (videoAddress.value !== '') {
+  if (mediaAddress.value !== '') {
     // Reload through the media player without reading or hashing the whole file.
     mediaFailed.value = false;
-    videoRevision.value++;
+    isAudioOnlyWebm.value = false;
+    mediaRevision.value++;
     showChangedOnDisk(true);
     return;
   }
@@ -762,17 +776,19 @@ function scrollToAnchor(anchor: string) {
           <img :key="image.url" :src="image.url" :alt="fileName" @load="readImageDimensions" @error="mediaFailed = true" />
         </div>
       </div>
-      <div v-else-if="videoAddress !== ''" class="media-view">
-        <div v-if="mediaFailed" class="empty err" role="alert">{{ t('fileView.videoLoadFailed') }}</div>
-        <video
+      <div v-else-if="mediaAddress !== ''" class="media-view">
+        <div v-if="mediaFailed" class="empty err" role="alert">{{ t(isAudioPlayer ? 'fileView.audioLoadFailed' : 'fileView.videoLoadFailed') }}</div>
+        <component
           v-else
-          :src="`${videoAddress}?revision=${videoRevision}`"
+          :is="isAudioPlayer ? 'audio' : 'video'"
+          :src="`${mediaAddress}?revision=${mediaRevision}`"
           :aria-label="fileName"
           controls
           playsinline
           preload="metadata"
+          @loadedmetadata="readVideoDimensions"
           @error="mediaFailed = true"
-        ></video>
+        />
       </div>
       <iframe
         v-else-if="htmlAddress !== ''"
@@ -844,6 +860,7 @@ function scrollToAnchor(anchor: string) {
 .media-details { padding: 4px 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-2); font-family: var(--sans); }
 .img { flex: 1; min-height: 0; display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: repeating-conic-gradient(var(--image-checker-light) 0% 25%, var(--image-checker-dark) 0% 50%) 50% / 20px 20px; }
 .img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.media-view audio { width: 100%; }
 .media-view video { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .md-doc { padding: 24px 36px 60px; }
 /* The web page fills the body of the pane, on a white page as in a browser. */

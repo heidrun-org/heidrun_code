@@ -1,7 +1,7 @@
 # File view pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 7 December 2026
+- Last updated: 22 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -69,3 +69,7 @@ The File view pane fits an entire image within the available width and height wh
 When a JPEG, PNG, or WebP image contains Content Credentials (C2PA), the **Image metadata** dialog shows the active record and its local validation result. The dialog shows the title, software, signer, certificate issuer, signature time, and declared actions when those fields are available. Reading uses the image in the preview and does not fetch remote credentials. If the credentials cannot be read, the dialog reports that separately and still displays any other readable metadata.
 
 The browser’s built-in video player plays supported video files with controls for playing, pausing, seeking, and changing volume. The local preview address for a selected video can read only that file. A file that the browser cannot display or play shows a message in the Pane. [Image and video preview request](https://github.com/heidrun-org/heidrun_code/issues/1240)
+
+## 8. Audio previews
+
+The File view pane plays MP3, WAV, and audio-only WebM files in an audio player with controls for playing, pausing, moving to a different position, and changing volume. Playback starts when the developer presses Play. The local preview address can read only the selected audio file. If playback fails, the Pane shows a message. [Audio playback request](https://github.com/heidrun-org/heidrun_code/issues/1284)

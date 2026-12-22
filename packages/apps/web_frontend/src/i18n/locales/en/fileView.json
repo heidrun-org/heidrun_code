@@ -47,6 +47,7 @@
   "provenance.field.signedAt": "Signature time",
   "provenance.actions": "Declared actions",
   "provenance.unavailable": "Content Credentials could not be read locally.",
+  "audioLoadFailed": "This audio file could not be played.",
   "videoLoadFailed": "This video could not be played.",
   "markdownLabel": "Markdown display",
   "preview": "Preview",
