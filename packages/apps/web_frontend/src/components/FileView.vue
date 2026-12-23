@@ -5,6 +5,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import CodeEditor from "./CodeEditor.vue";
+import PdfPreview from './PdfPreview.vue';
 import FileViewMenu from "./FileViewMenu.vue";
 import { FileViewLabel } from "../lib/file_view_label";
 import { ImageMetadata } from "../lib/image_metadata";
@@ -69,6 +70,8 @@ type PreviewOpening = { key: string; address: string };
 const absolutePath = computed(() => FileViewLabel.parse(props.pane.label));
 const isMarkdownFile = computed(() => isMarkdown(absolutePath.value));
 const fileName = computed(() => absolutePath.value?.split('/').pop() ?? '');
+const isPdfFile = computed(() => /\.pdf$/i.test(fileName.value));
+const pdfRevision = ref(0);
 const isAudioFile = computed(() => /\.(mp3|wav)$/i.test(fileName.value));
 const isWebmFile = computed(() => /\.webm$/i.test(fileName.value));
 const isVideoFile = computed(() => /\.(mp4|m4v|mov|ogv)$/i.test(fileName.value));
@@ -203,7 +206,7 @@ const markdownMode = computed({
 const markdownModeName = `file-view-markdown-mode-${useId()}`;
 /** The Markdown preview uses the whole width of the pane, or a column of about 80 characters (issue 897). */
 const markdownWidthClass = computed(() => (settings.markdownWrapAt80Columns ? "wrap-at-80-columns" : "full"));
-const isCodeShown = computed(() => isLoading.value === false && error.value === "" && image.value === null && mediaAddress.value === '' && isPreview.value === false);
+const isCodeShown = computed(() => isLoading.value === false && isPdfFile.value === false && error.value === "" && image.value === null && mediaAddress.value === '' && isPreview.value === false);
 /** The reason why the file cannot be edited, for example a binary file, or an empty text when it can be edited. */
 const readOnlyReason = ref("");
 /** The edit of the pane, when the file of the pane can be edited and is shown as code. */
@@ -258,6 +261,9 @@ async function load() {
       return;
     }
     location.value = resolved;
+    if (isPdfFile.value) {
+      return;
+    }
     if (isImage(resolved.path)) {
       const fileImage = await invoke<FileImage>('file_image', resolved);
       if (mine === sequence) {
@@ -392,6 +398,11 @@ onBeforeUnmount(() => {
 async function onFileChanged() {
   const resolved = location.value;
   if (resolved === null || isLoading.value) {
+    return;
+  }
+  if (isPdfFile.value) {
+    pdfRevision.value++;
+    showChangedOnDisk(true);
     return;
   }
   if (mediaAddress.value !== '') {
@@ -769,6 +780,12 @@ function scrollToAnchor(anchor: string) {
     <div ref="body" class="code" :class="[codeThemeClass, { editing: isCodeShown, preview: isPreview }]" @scroll.capture="selection = null">
       <div v-if="error !== ''" class="empty err">{{ error }}</div>
       <div v-else-if="isLoading" class="empty">{{ t("fileView.loading") }}</div>
+      <PdfPreview
+        v-else-if="isPdfFile && location !== null"
+        :key="`${absolutePath}:${pdfRevision}`"
+        :root="location.root"
+        :path="location.path"
+      />
       <div v-else-if="image !== null" class="media-view">
         <div class="media-details" :title="imageDetails">{{ imageDetails }}</div>
         <div v-if="mediaFailed" class="empty err" role="alert">{{ t('fileView.imageLoadFailed') }}</div>

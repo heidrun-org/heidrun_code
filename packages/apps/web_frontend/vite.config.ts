@@ -52,9 +52,32 @@ function localeMessagesPlugin(): Plugin {
   };
 }
 
+/**
+ * Bundles the local font and decoder assets that PDF.js requests by their original file names.
+ * @returns The Vite plugin.
+ */
+function pdfAssetsPlugin(): Plugin {
+	return {
+		name: 'pdf-assets',
+		apply: 'build',
+		generateBundle() {
+			for (const folder of ['cmaps', 'standard_fonts', 'wasm']) {
+				const sourceFolder = Path.join(__dirname, 'node_modules/pdfjs-dist', folder);
+				for (const name of Fs.readdirSync(sourceFolder)) {
+					this.emitFile({
+						type: 'asset',
+						fileName: `pdf-assets/${folder}/${name}`,
+						source: Fs.readFileSync(Path.join(sourceFolder, name)),
+					});
+				}
+			}
+		},
+	};
+}
+
 // Tauri expects a fixed port and does not want Vite to clear its output.
 export default defineConfig({
-  plugins: [vue(), localeMessagesPlugin()],
+  plugins: [vue(), localeMessagesPlugin(), pdfAssetsPlugin()],
   clearScreen: false,
   // The date and time of the build, for the window "About Heidrun Code". In development, it is the start of the dev server.
   define: {

@@ -2,6 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 
+const readPdfDocumentMock = vi.hoisted(() => vi.fn());
+vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
+	GlobalWorkerOptions: {},
+	getDocument: readPdfDocumentMock,
+}));
+
 const invokeMock = vi.hoisted(() => vi.fn(async (_command: string, _args: Record<string, string>): Promise<unknown> => null));
 const writeTextMock = vi.hoisted(() => vi.fn(async (_text: string) => {}));
 const openUrlMock = vi.hoisted(() => vi.fn(async (_url: string) => {}));
@@ -95,8 +101,9 @@ function answer(command: string, args: Record<string, string>) {
   return null;
 }
 
-function mountFileView(label = LABEL) {
+function mountFileView(label = LABEL, attachTo?: HTMLElement) {
   return mount(FileView, {
+    attachTo,
     props: {
       pane: { pane_id: "w1:p2", terminal_id: "t2", workspace_id: "w1", tab_id: "w1:t1", focused: false, agent_status: "unknown", revision: 1, label, cwd: "/work/project" },
       controlsHost: host,
@@ -1069,4 +1076,87 @@ describe("FileView changes on the disk (issue #931)", () => {
     expect(preview.get("[data-state='deleted']").text()).toBe("The file was deleted");
     expect(preview.get(".md-doc h1").text()).toBe("Title");
   });
+});
+
+describe('FileView PDF preview', () => {
+	it('opens a PDF from the resolved path and navigates to the next page', async () => {
+		const originalAnswer = invokeMock.getMockImplementation();
+		invokeMock.mockImplementation(async (command, args) => {
+			if (command === 'filePdf') {
+				return new ArrayBuffer(4);
+			}
+			return originalAnswer?.(command, args);
+		});
+		const getPage = vi.fn(async () => ({
+			getViewport: () => ({
+				width: 100,
+				height: 150,
+			}),
+			render: () => ({
+				promise: Promise.resolve(),
+			}),
+			cleanup: vi.fn(),
+		}));
+		const destroy = vi.fn(async () => {});
+		readPdfDocumentMock.mockReturnValue({
+			promise: Promise.resolve({
+				numPages: 2,
+				getPage,
+			}),
+			destroy,
+		});
+
+		const wrapper = mountFileView('Heidrun file view: /work/project/reports/Report.PDF', host);
+		await vi.waitFor(() => expect(wrapper.get('.pdf-controls').text()).toContain('Page 1 of 2'));
+		expect(invokeMock).toHaveBeenCalledWith('filePdf', {
+			root: '/work/project',
+			path: 'reports/Report.PDF',
+		});
+		expect(wrapper.find('.code-editor-stub').exists()).toBe(false);
+		expect(getPage).toHaveBeenCalledWith(1);
+		const page = wrapper.get('.pdf-page');
+		const [fitWindow, fitWidth] = wrapper.findAll('.pdf-toolbar [aria-pressed]');
+		expect(fitWindow.text()).toBe('Fit to window');
+		expect(fitWindow.attributes('aria-pressed')).toBe('true');
+		expect(page.classes()).toContain('fit-window');
+		await fitWidth.trigger('click');
+		expect(fitWidth.attributes('aria-pressed')).toBe('true');
+		expect(document.activeElement).toBe(fitWidth.element);
+		expect(page.classes()).not.toContain('fit-window');
+
+		await page.trigger('keydown', {
+			key: 'ArrowLeft',
+		});
+		await page.trigger('keydown', {
+			key: 'ArrowRight',
+			metaKey: true,
+		});
+		expect(getPage).toHaveBeenCalledTimes(1);
+
+		await fitWidth.trigger('keydown', {
+			key: 'ArrowRight',
+		});
+		await vi.waitFor(() => expect(wrapper.get('.pdf-controls').text()).toContain('Page 2 of 2'));
+		expect(document.activeElement).toBe(page.element);
+		expect(getPage).toHaveBeenLastCalledWith(2);
+		expect(page.classes()).not.toContain('fit-window');
+
+		await page.trigger('keydown', {
+			key: 'ArrowLeft',
+		});
+		await vi.waitFor(() => expect(getPage).toHaveBeenLastCalledWith(1));
+		await fitWindow.trigger('click');
+		expect(page.classes()).toContain('fit-window');
+		wrapper.unmount();
+		expect(destroy).toHaveBeenCalledOnce();
+	});
+
+	it('shows an error when the renderer cannot read the PDF', async () => {
+		readPdfDocumentMock.mockImplementation(() => ({
+			promise: Promise.reject(new Error('Invalid PDF')),
+			destroy: vi.fn(async () => {}),
+		}));
+		const wrapper = mountFileView('Heidrun file view: /work/project/reports/invalid.pdf');
+		await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toBe('This PDF cannot be displayed.'));
+	});
 });

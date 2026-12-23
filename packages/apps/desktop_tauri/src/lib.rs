@@ -564,6 +564,7 @@ pub fn run() {
             html_preview::mediaPreviewOpen,
             html_preview::html_preview_close,
             files::file_image,
+            files::filePdf,
             files::fileImageProvenance,
             files::file_open_external,
             files::file_open_default,
