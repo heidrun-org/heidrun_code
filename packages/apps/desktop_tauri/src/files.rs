@@ -541,6 +541,39 @@ pub(crate) fn watch_path(root: &str, path: &str) -> Result<PathBuf, String> {
     Ok(parent.join(full.file_name().ok_or("invalid name")?))
 }
 
+/// Reads the selected PDF, identified by its resolved root and relative path.
+/// Returns binary bytes for the read-only preview, or an error if the file cannot be read.
+#[tauri::command(async)]
+pub fn filePdf(root: String, path: String) -> Result<tauri::ipc::Response, String> {
+	use std::io::Read;
+
+	let filePath = full_path(&root, &path)?;
+	if filePath.extension().and_then(|extension| extension.to_str())
+		.is_some_and(|extension| extension.eq_ignore_ascii_case("pdf")) == false
+	{
+		return Err("Expected a PDF file.".into());
+	}
+	let maximumBytes = 64 * 1024 * 1024;
+	let metadata = std::fs::metadata(&filePath).map_err(|error| error.to_string())?;
+	if metadata.is_file() == false {
+		return Err("Expected a regular PDF file.".into());
+	}
+	if metadata.len() > maximumBytes {
+		return Err("The PDF exceeds the 64 MiB preview limit.".into());
+	}
+
+	let mut bytes = Vec::new();
+	std::fs::File::open(filePath)
+		.map_err(|error| error.to_string())?
+		.take(maximumBytes + 1)
+		.read_to_end(&mut bytes)
+		.map_err(|error| error.to_string())?;
+	if bytes.len() as u64 > maximumBytes {
+		return Err("The PDF exceeds the 64 MiB preview limit.".into());
+	}
+	Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[derive(Serialize)]
 pub struct FileImage {
     url: String,
@@ -1073,6 +1106,29 @@ mod tests {
         assert!(fileGitRevision(root, "a #é.txt".into()).await.unwrap().unwrap().3.is_none());
         std::fs::remove_dir_all(directory).unwrap();
     }
+
+	#[test]
+	fn readsOnlyTheSelectedPdfWithinThePreviewLimit() {
+		use tauri::ipc::{InvokeResponseBody, IpcResponse};
+
+		let directory = tempfile::tempdir().unwrap();
+		let root = directory.path().canonicalize().unwrap().display().to_string();
+		let pdfBytes = b"%PDF-1.7";
+		std::fs::write(directory.path().join("selected.PDF"), pdfBytes).unwrap();
+		std::fs::write(directory.path().join("other.pdf"), pdfBytes).unwrap();
+		crate::git::remember_outside_file(&root, "selected.PDF");
+
+		let response = filePdf(root.clone(), "selected.PDF".into()).unwrap();
+		assert!(matches!(response.body().unwrap(), InvokeResponseBody::Raw(bytes) if bytes == pdfBytes));
+		assert!(filePdf(root.clone(), "other.pdf".into()).is_err());
+
+		let file = std::fs::File::options().write(true).open(directory.path().join("selected.PDF")).unwrap();
+		file.set_len(64 * 1024 * 1024 + 1).unwrap();
+		assert_eq!(
+			filePdf(root, "selected.PDF".into()).err().as_deref(),
+			Some("The PDF exceeds the 64 MiB preview limit."),
+		);
+	}
 
     #[test]
     fn refuses_home_and_root() {

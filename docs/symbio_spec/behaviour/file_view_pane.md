@@ -1,7 +1,7 @@
 # File view pane behaviour
 
 - Created: 28 November 2026
-- Last updated: 22 December 2026
+- Last updated: 23 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [Behaviour](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -73,3 +73,7 @@ The browser’s built-in video player plays supported video files with controls 
 ## 8. Audio previews
 
 The File view pane plays MP3, WAV, and audio-only WebM files in an audio player with controls for playing, pausing, moving to a different position, and changing volume. Playback starts when the developer presses Play. The local preview address can read only the selected audio file. If playback fails, the Pane shows a message. [Audio playback request](https://github.com/heidrun-org/heidrun_code/issues/1284)
+
+## 9. PDF previews
+
+Opening a PDF in the File view pane displays the document locally in a read-only preview. **Fit to window** is the default and fits the entire page inside the available preview area while keeping its proportions. **Fit to width** fits the page to the available width and lets the developer scroll vertically. For a document with multiple pages, the developer can move to the previous or next page and see the current page number and total page count. While focus is in the PDF viewer, the Left Arrow moves to the previous page and the Right Arrow moves to the next page. The pane displays an error if the document cannot be read or rendered, including when the file exceeds the 64 mebibyte preview limit. [PDF viewer request](https://github.com/heidrun-org/heidrun_code/issues/1286)

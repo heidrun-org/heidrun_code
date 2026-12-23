@@ -1,7 +1,7 @@
 # File view pane controls
 
 - Created: 28 November 2026
-- Last updated: 22 December 2026
+- Last updated: 23 December 2026
 - Status: Transferred rules with source evidence
 - Related framing: [User Interface](README.md)
 - Related issue: [issue 1149](https://github.com/heidrun-org/heidrun_code/issues/1149)
@@ -40,7 +40,7 @@ Command-F in the editor opens the same search panel as **Search**. Command-S in 
 
 ## 3. File content
 
-The editor shows code and the source of Markdown and HTML files in Raw. The editor shows a **Read only** line above the text when the editing read fails but the file can still be displayed. An image shows its details above the picture. Audio and video files show the browser’s built-in playback controls. See [image and video previews](../behaviour/file_view_pane.md#7-image-and-video-previews) and [audio previews](../behaviour/file_view_pane.md#8-audio-previews). A read error takes the place of content that cannot be displayed. See [editability and saves](../behaviour/file_view_pane.md#2-editability-and-saves).
+The editor shows code and the source of Markdown and HTML files in Raw. The editor shows a **Read only** line above the text when the editing read fails but the file can still be displayed. An image shows its details above the picture. Audio and video files show the browser’s built-in playback controls. See [image and video previews](../behaviour/file_view_pane.md#7-image-and-video-previews) and [audio previews](../behaviour/file_view_pane.md#8-audio-previews). A PDF shows one page at a time. The toolbar offers **Fit to window** and **Fit to width**. For a document with multiple pages, the pane shows **Previous page**, **Next page**, and a page count. See [PDF previews](../behaviour/file_view_pane.md#9-pdf-previews). A read error takes the place of content that cannot be displayed. See [editability and saves](../behaviour/file_view_pane.md#2-editability-and-saves).
 
 ### 3.1. Markdown Preview
 
